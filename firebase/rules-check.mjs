@@ -218,6 +218,23 @@ await no('제한된 사람이 탈퇴한 뒤 다시 가입', (async () => { await
 await yes('운영자가 제한 풀기', F.deleteDoc(F.doc(as('boss'), 'bans', leftId('dan'))));
 await yes('풀린 뒤 가입', join_('dan', '댄이'));
 await no('남의 글 지우기', F.deleteDoc(F.doc(as('bob'), 'posts', p1)));
+// 대댓글
+{
+  await raw(async (db) => { for (const u of ['rep', 'rip']) await F.setDoc(F.doc(db, 'users', u), { name: u, key: leftId(u), joinedAt: old(), lastAt: old() }); });
+  const seed = (col, id, x) => raw((db) => F.setDoc(F.doc(db, col, id), { uid: 'rip', name: 'rip', staff: false, body: '글', createdAt: old(), hidden: false, reports: 0, ...x }));
+  const q1 = pid(), q2 = pid(), r1 = cid(), r2 = cid(), r3 = cid(), base = { board: 'user', title: '제목', tag: '일상' };
+  await seed('posts', q1, base); await seed('posts', q2, base);
+  await seed('comments', r1, { parent: q1 }); await seed('comments', r2, { parent: q2 }); await seed('comments', r3, { parent: q1, hidden: true });
+  const to = async (replyTo, parent = q1) => { await rest('rep'); return write('rep', { parent, replyTo }); };
+  await yes('답글 쓰기', to(r1));
+  await no('다른 글의 댓글에 답글', to(r2));
+  await no('없는 댓글에 답글', to(cid()));
+  await no('숨긴 댓글에 답글', to(r3));
+  await no('이상한 답글 번호', to('../x'));
+  await no('답글 번호가 숫자', to(1));
+  await rest('rep');
+  await no('글에 답글 번호 넣기', write('rep', { replyTo: r1 }));
+}
 await no('남의 댓글 지우기', F.deleteDoc(F.doc(as('cat'), 'comments', c1)));
 await yes('내 글의 댓글 지우기', F.deleteDoc(F.doc(as('ann'), 'comments', c1)));
 await yes('내 글 지우기', F.deleteDoc(F.doc(as('ann'), 'posts', p1)));

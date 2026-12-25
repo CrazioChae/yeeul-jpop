@@ -77,7 +77,10 @@ service cloud.firestore {
       allow get: if canRead();
       allow list: if canList();
       allow create: if member() && id.matches('^[0-9]{13}[A-Za-z0-9]{8}$') && near(int(id[0:13]))
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'staff', 'parent', 'body', 'createdAt', 'hidden', 'reports'])
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'staff', 'parent', 'replyTo', 'body', 'createdAt', 'hidden', 'reports'])
+        && (!('replyTo' in request.resource.data) || (request.resource.data.replyTo is string && request.resource.data.replyTo.matches('^[0-9]{13}[A-Za-z0-9]{8}$')
+          && get(/databases/$(db)/documents/comments/$(request.resource.data.replyTo)).data.parent == request.resource.data.parent
+          && get(/databases/$(db)/documents/comments/$(request.resource.data.replyTo)).data.hidden == false))
         && len(request.resource.data.body, 300) && validNew(request.resource.data)
         && get(/databases/$(db)/documents/posts/$(request.resource.data.parent)).data.hidden == false;
       allow update: if isModeration() || isReport('comments', id);

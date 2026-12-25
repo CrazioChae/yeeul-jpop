@@ -6,7 +6,10 @@ export async function connect(_, onUser) {
   let all = [
     make({ uid: 'a', name: '견본 이용자 1', title: '견본 글입니다', tag: '일상', body: '게시판이 어떻게 보이는지 확인하는 글입니다.\n줄을 바꿔도 그대로 나옵니다.' }),
     make({ uid: 'b', name: '견본 이용자 2', title: '댓글이 있는 견본 글', tag: '곡 추천', body: '아래에 견본 댓글이 있습니다.' }),
-    make({ uid: 'a', name: '견본 이용자 1', parent: '2', body: '견본 댓글입니다.' }),
+    make({ uid: 'a', name: '견본 이용자 1', parent: '2', body: '견본 댓글입니다. 아래에서 대댓글을 펼쳐 볼 수 있어요!' }),
+    make({ uid: 'b', name: '견본 이용자 2', parent: '2', replyTo: '3', body: '저도 이 곡 진짜 좋아해요!' }),
+    make({ uid: 'a', name: '견본 이용자 1', parent: '2', replyTo: '3', body: '@견본 이용자 2 라이브 버전도 꼭 들어보세요 🙌' }),
+    make({ uid: 'd', name: '예을이팬', parent: '2', replyTo: '3', body: '추천 감사합니다! 플레이리스트에 바로 넣었어요.' }),
     make({ uid: 'c', name: '견본 이용자 3', title: '신고로 숨긴 견본 글', body: '운영자에게만 보입니다.', hidden: true, reports: 3 }),
   ];
   const reported = new Set();

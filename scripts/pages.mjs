@@ -53,7 +53,7 @@ const boardHtml = `<ul class="bd-list bd-hidden-list" id="board-hidden" hidden><
           <details class="bd-rules"><summary>${b('안내/운영 규칙 제목')}</summary>${b.block('안내/운영 규칙')}</details>
           <template id="board-privacy">${b('안내/개인정보 안내')}</template>
         </section>
-        <div class="out" id="board-out" role="status"></div>
+        <div class="bd-toast" id="board-out" role="status" aria-live="polite" hidden></div>
         <p class="bd-empty" id="board-fail" hidden>${b('알림/회원 글을 불러오지 못했을 때')}</p>`;
 
 const escText = (s) => s.replace(/[&<>"]/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[x]);

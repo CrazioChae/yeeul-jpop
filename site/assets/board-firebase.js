@@ -84,11 +84,11 @@ export async function connect(config, onUser) {
       onUser({ state: 'in', me });
     },
     hidden: async () => [...await rows('posts', F.where('hidden', '==', true), F.limit(50)), ...await rows('comments', F.where('hidden', '==', true), F.limit(50))],
-    async add({ parent, title, body, tag, video, photos = [] }) {
+    async add({ parent, replyTo, title, body, tag, video, photos = [] }) {
       const col = parent ? 'comments' : 'posts', t = Date.now();
       const id = `${String(parent ? t : 9999999999999 - t).padStart(13, '0')}${rand()}`;
       const batch = F.writeBatch(db);
-      batch.set(ref(col, id), { uid: me.uid, name: me.name, staff: me.admin, ...(parent ? { parent } : { board: 'user', title, tag, ...(video && { video }), ...(photos.length && { photos: photos.length }) }), body, createdAt: now(), hidden: false, reports: 0 });
+      batch.set(ref(col, id), { uid: me.uid, name: me.name, staff: me.admin, ...(parent ? { parent, ...(replyTo && { replyTo }) } : { board: 'user', title, tag, ...(video && { video }), ...(photos.length && { photos: photos.length }) }), body, createdAt: now(), hidden: false, reports: 0 });
       photos.forEach((x, i) => batch.set(ref('photos', `${id}_${i}`), { uid: me.uid, data: F.Bytes.fromUint8Array(x), createdAt: now() }));
       batch.update(ref('users', me.uid), { lastAt: now() });
       await batch.commit();
