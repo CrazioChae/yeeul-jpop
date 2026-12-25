@@ -103,7 +103,10 @@
 .bd-note { margin: 0; font-size: var(--t-sm); line-height: 1.6; color: var(--ink-soft); }
 .tool .bd-check { display: flex; gap: 10px; align-items: flex-start; font-size: var(--t-sm); }
 .bd-check input { width: 20px; height: 20px; min-height: 0; flex: none; margin: 1px 0 0; accent-color: var(--accent); }
-.bd-bar:not([hidden]) { position: relative; display: inline-flex; align-items: center; }
+/* 사용자 게시판: 글쓰기는 왼쪽, 계정 단추는 오른쪽 끝. 계정 단추와 숨긴 글은 글쓰기 칸을 열었을 때만 보입니다. */
+.cb-head .btn-row:has(#cb-write:not([hidden])) { flex-basis: 100%; }
+.bd-bar:not([hidden]) { position: relative; display: inline-flex; align-items: center; margin-left: auto; }
+#posts:has(#cb-write[aria-expanded="false"]) :is(#board-bar, #board-hidden) { display: none; }
 .bd-acc-btn {
   display: inline-flex; align-items: center; gap: 7px;
   min-height: 36px; padding: 0 11px; border-radius: 999px;
@@ -116,7 +119,7 @@
 .bd-acc-dot { width: 8px; height: 8px; border-radius: 50%; background: #149664; flex: none; }
 .bd-acc-caret { font-size: var(--t-xs); color: var(--ink-soft); }
 .bd-acc-menu:not([hidden]) {
-  position: absolute; left: 0; top: calc(100% + 6px); z-index: 30;
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 30;
   min-width: 176px; padding: 6px; border-radius: 12px;
   background: var(--paper-elev); border: 1.5px solid var(--paper-line);
   box-shadow: 0 14px 36px rgba(0, 0, 0, .24);

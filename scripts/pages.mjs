@@ -116,10 +116,10 @@ const postsHtml = `<section id="posts" aria-label="${m.plain('화면 위쪽/큰 
           <p${boardOn ? ' data-noboard' : ''}>${m('커뮤니티 게시판/설명')}</p>${boardOn ? `
           <p data-for="channel" data-guide hidden>${b('안내/유튜브 커뮤니티 설명')}</p>
           <p data-for="user" data-guide hidden>${b('안내/사용자 게시판 설명')}</p>` : ''}
-          <div class="btn-row">${boardOn ? `
-            <div class="bd-bar" id="board-bar" hidden></div>` : ''}
+          <div class="btn-row">
             <button class="btn btn-accent btn-sm" type="button" id="cb-write" aria-expanded="false" aria-controls="cb-form">${m('커뮤니티 게시판/글쓰기 버튼')}</button>
-            ${ext(YT + '/community', m('커뮤니티 게시판/전체 보기 버튼'), 'btn btn-ghost btn-sm').replace('<a ', '<a data-for="channel" ')}
+            ${ext(YT + '/community', m('커뮤니티 게시판/전체 보기 버튼'), 'btn btn-ghost btn-sm').replace('<a ', '<a data-for="channel" ')}${boardOn ? `
+            <div class="bd-bar" id="board-bar" hidden></div>` : ''}
           </div>
         </div>
         <form id="cb-form" hidden>

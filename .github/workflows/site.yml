@@ -9,6 +9,10 @@ on:
         description: 새 영상 목록을 읽지 못해도 배포하기
         type: boolean
         default: false
+      auto:
+        description: 자동 갱신(바뀐 것이 있을 때만 배포)
+        type: boolean
+        default: false
   push:
     branches: [main]
 
@@ -68,16 +72,16 @@ jobs:
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
       - uses: actions/configure-pages@v6
-        if: steps.save.outputs.changed == 'true' || github.event_name != 'schedule'
+        if: steps.save.outputs.changed == 'true' || !(github.event_name == 'schedule' || inputs.auto == true)
       - uses: actions/upload-pages-artifact@v5
-        if: steps.save.outputs.changed == 'true' || github.event_name != 'schedule'
+        if: steps.save.outputs.changed == 'true' || !(github.event_name == 'schedule' || inputs.auto == true)
         with:
           path: site
       - uses: actions/deploy-pages@v5
         id: deploy
-        if: steps.save.outputs.changed == 'true' || github.event_name != 'schedule'
+        if: steps.save.outputs.changed == 'true' || !(github.event_name == 'schedule' || inputs.auto == true)
       - name: 문구에 잘못된 곳이 있으면 알리기
-        if: steps.pages.outcome == 'failure' && github.event_name != 'schedule'
+        if: steps.pages.outcome == 'failure' && !(github.event_name == 'schedule' || inputs.auto == true)
         run: |
           echo '문구가 반영되지 않았습니다. "문구를 화면에 반영" 단계에 적힌 문서와 항목을 고쳐 주세요.'
           exit 1
