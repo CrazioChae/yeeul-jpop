@@ -12,7 +12,7 @@ http://localhost:8090 을 엽니다.
 
 ## 새 영상이 등록되는 방식
 
-GitHub Actions([.github/workflows/site.yml](.github/workflows/site.yml))가 30분마다 채널을 확인하고, 바뀐 것이 있으면 목록을 `auto-data` 브랜치에 저장한 뒤 다시 배포합니다. `main`에는 채널주가 승인한 것만 들어갑니다. GitHub이 붐비면 늦어질 수 있습니다. 바로 반영하려면 저장소의 Actions 탭에서 **Run workflow**를 누릅니다.
+GitHub Actions([.github/workflows/site.yml](.github/workflows/site.yml))가 30분마다 채널을 확인하고, 바뀐 것이 있으면 목록을 `auto-data` 브랜치에 저장한 뒤 다시 배포합니다. `main`에는 직접 고친 것만 들어갑니다. GitHub이 붐비면 늦어질 수 있습니다. 바로 반영하려면 저장소의 Actions 탭에서 **Run workflow**를 누릅니다.
 
 | | API 키 없음 (지금) | API 키 있음 |
 |---|---|---|
@@ -48,17 +48,12 @@ $env:YOUTUBE_API_KEY = Read-Host "API 키"; npm run update; Remove-Item Env:YOUT
 
 ## 고친 내용을 공개하기
 
-제작자가 수정안을 보내고 채널주가 승인합니다. 승인하기 전에는 홈페이지가 바뀌지 않습니다.
-
 | 명령 | 하는 일 |
 |---|---|
-| `npm run connect -- 아이디/저장소` | 처음 한 번, 채널주의 저장소와 연결 |
-| `npm run sync` | 채널주 쪽에서 바뀐 내용 가져오기 |
-| `npm run send -- "무엇을 바꿨는지"` | 시험하고, 수정안과 확인용 화면 보내기 |
+| `npm run sync` | GitHub에서 바뀐 내용 가져오기 |
+| `npm run send -- "무엇을 바꿨는지"` | 시험한 뒤 홈페이지에 반영하기 |
 
-- 확인용 화면은 `홈페이지주소/preview/번호/`에 열립니다. 검색에는 나오지 않게 했지만 주소를 아는 사람은 볼 수 있습니다.
-- 승인을 기다리는 동안 다시 보내면 같은 수정안에 더해지고, 이미 한 승인은 취소됩니다.
-- 새 영상과 라이브 표시는 승인 없이 자동으로 반영됩니다.
+보내면 승인 없이 몇 분 뒤 바로 공개됩니다. 보내기 전에 `npm run dev`로 화면을 확인하세요. 새 영상과 라이브 표시는 자동으로 반영됩니다.
 
 ## 고치고 싶을 때
 

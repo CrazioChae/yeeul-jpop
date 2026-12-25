@@ -187,7 +187,7 @@ async function design(live) {
     const code = el('pre', { className: 'code' });
     const here = button('이 기기에서 보기', () => { try { localStorage.setItem('yeeul-design', JSON.stringify(d)); say('이 기기에 적용한 뒤'); } catch { say('저장하지 못했을 때'); } });
     const copy = button('설정 복사', () => navigator.clipboard.writeText(code.textContent).then(() => say('설정을 복사한 뒤'), () => say('복사하지 못했을 때')), 'btn btn-main');
-    const git = el('a', { className: 'btn btn-ghost', href: 'https://github.com/YeEul95/YeEul95.github.io/edit/main/channel.config.json', target: '_blank', rel: 'noopener', textContent: t('버튼/GitHub 열기') });
+    const git = el('a', { className: 'btn btn-ghost', href: 'https://github.com/CrazioChae/yeeul-jpop/edit/main/channel.config.json', target: '_blank', rel: 'noopener', textContent: t('버튼/GitHub 열기') });
     return { kids: [state, el('div', { className: 'btn-row' }, here, reset), el('p', { textContent: t('디자인/직접 적용 안내') }), code, el('div', { className: 'btn-row' }, copy, git)], draw: () => { code.textContent = `"theme": ${JSON.stringify(d, null, 2)}`; } };
   }
   side.replaceChildren(el('div', {}, el('h2', { className: 'sec-title', textContent: t('디자인/색 제목') }), swatches),

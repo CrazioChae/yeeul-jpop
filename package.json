@@ -8,7 +8,6 @@
     "pages": "node scripts/pages.mjs",
     "dev": "node scripts/serve.mjs",
     "test": "node --test",
-    "connect": "node scripts/send.mjs connect",
     "sync": "node scripts/send.mjs sync",
     "send": "node scripts/send.mjs send"
   }

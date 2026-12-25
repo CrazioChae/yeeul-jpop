@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 자동으로 모은 목록(영상, 게시물, 라이브)을 auto-data 브랜치에 따로 둡니다.
-# main은 채널주가 승인한 것만 들어가므로 자동 실행이 main에 쓰지 않습니다.
+# 직접 고친 것과 섞이지 않도록 자동 실행은 main에 쓰지 않습니다.
 #   bash scripts/auto-data.sh load   마지막으로 저장한 목록 가져오기
 #   bash scripts/auto-data.sh save   바뀌었으면 저장하고 GITHUB_OUTPUT에 changed=true
 set -euo pipefail

@@ -9,7 +9,7 @@
 1. 채널 Google 계정으로 https://console.firebase.google.com 에서 **새 프로젝트**를 만듭니다. Google 애널리틱스는 끕니다. 전에 만든 Google Cloud 프로젝트에 결제가 켜져 있으면 유료 요금제로 묶이므로 쓰지 않습니다.
 2. **Firestore Database**를 만듭니다. 에디션은 Standard, 위치는 서울(`asia-northeast3`, 나중에 바꿀 수 없음), 모드는 **프로덕션 모드**로 고릅니다.
 3. Firestore의 **규칙** 탭에 [firestore.rules](firestore.rules)의 내용을 모두 붙여 넣고 게시합니다. **이 단계를 빼면 안 됩니다.** 문의를 누가 볼 수 있는지 이 규칙이 정합니다.
-4. **Authentication**에서 로그인 방법으로 **Google**을 켜고, 설정의 승인된 도메인에 `yeeul95.github.io`를 더합니다.
+4. **Authentication**에서 로그인 방법으로 **Google**을 켜고, 설정의 승인된 도메인에 `craziochae.github.io`를 더합니다.
 5. 프로젝트 설정에서 웹 앱을 추가하고 `apiKey`, `authDomain`, `projectId`, `appId`를 제작자에게 보냅니다. 홈페이지에 공개되는 값이라 비밀번호가 아닙니다. 제작자가 [channel.config.json](../channel.config.json)의 `firebase`에 넣습니다.
 6. 반영되면 `admin.html`에서 Google로 로그인합니다. 처음에는 "등록되지 않은 계정"이라는 글과 긴 번호가 나옵니다.
 7. Firestore에서 컬렉션 `admins`를 만들고, 문서 ID에 그 번호를 넣어 저장합니다. 필드는 비워 둡니다. 새로 고침하면 관리자 화면이 나옵니다.

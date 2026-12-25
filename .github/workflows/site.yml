@@ -14,7 +14,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: read
   pages: write
   id-token: write
 
@@ -68,14 +67,6 @@ jobs:
           GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
-      - name: 승인을 기다리는 수정안의 확인용 화면 만들기
-        if: steps.save.outputs.changed == 'true' || github.event_name != 'schedule'
-        # 확인용 화면을 만들지 못해도 홈페이지는 배포합니다.
-        continue-on-error: true
-        run: bash scripts/previews.sh
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
       - uses: actions/configure-pages@v6
         if: steps.save.outputs.changed == 'true' || github.event_name != 'schedule'
       - uses: actions/upload-pages-artifact@v5
