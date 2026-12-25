@@ -1,0 +1,174 @@
+// 커뮤니티 게시판 화면. 저장과 권한은 board-firebase.js와 firebase/firestore.rules가 맡습니다.
+const $ = (s) => document.querySelector(s);
+const { config, words = [], t: TXT = {} } = JSON.parse($('#page-text')?.textContent ?? '{}').board ?? {};
+const t = (key) => TXT[key] ?? key;
+const box = $('#board'), view = $('#board-view'), out = $('#board-out');
+const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+const FLAG = 'yeeul-board'; // 전에 로그인한 기기인지. 처음 온 사람에게는 Firebase를 불러오지 않습니다.
+const flag = (v) => { try { if (v === undefined) return localStorage.getItem(FLAG); if (v) localStorage.setItem(FLAG, '1'); else localStorage.removeItem(FLAG); } catch { /* 저장소를 막아 둔 브라우저 */ } };
+const fmt = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+let store, opening, me;
+
+function el(tag, props = {}, ...kids) {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...kids.filter((k) => k != null));
+  return n;
+}
+const button = (text, onclick, cls = 'btn btn-ghost btn-sm') => el('button', { type: 'button', className: cls, textContent: text, onclick });
+const say = (key) => { out.textContent = key ? t(key) : ''; };
+
+// 처리하는 동안 단추를 잠그고, 실패하면 알립니다.
+async function run(btn, fn, fail = '알림/저장하지 못했을 때') {
+  if (btn.disabled) return;
+  btn.disabled = true;
+  say('');
+  try { await fn(); } catch (e) { console.warn(e.code ?? e.message); say(e.message === 'already' ? '알림/이미 신고했을 때' : fail); } finally { btn.disabled = false; }
+}
+
+function open() {
+  return opening ??= import(config ? './board-firebase.js' : './board-demo.js')
+    .then((m) => m.connect(config, onUser)).then((s) => { store = s; })
+    .catch((e) => { opening = null; throw e; });
+}
+
+const squeeze = (s) => s.toLowerCase().replace(/[\s._\-*~!@#0-9]/g, '');
+export function problem(text, list = words) {
+  if (/01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}|\d{6}[-\s]?[1-8]\d{6}/.test(text)) return '알림/연락처가 있을 때';
+  const s = squeeze(text);
+  return list.some((w) => s.includes(squeeze(w))) ? '알림/막을 단어가 있을 때' : '';
+}
+
+/* 화면 */
+function showOut() {
+  const login = el('button', { type: 'button', className: 'btn btn-accent', textContent: t('버튼/로그인'), disabled: true });
+  const agree = el('input', { type: 'checkbox' });
+  // 로그인 창이 막히지 않도록 동의할 때 미리 불러옵니다.
+  agree.onchange = async () => {
+    login.disabled = true;
+    say('');
+    if (!agree.checked) return;
+    try { await open(); login.disabled = !agree.checked; } catch { agree.checked = false; say('알림/불러오지 못했을 때'); }
+  };
+  login.onclick = () => run(login, async () => { await store.login(); flag(true); }, '알림/로그인하지 못했을 때');
+  view.replaceChildren(el('div', { className: 'bd-gate' },
+    el('p', { className: 'bd-note', innerHTML: $('#board-privacy').innerHTML }),
+    el('label', { className: 'bd-check' }, agree, el('span', { textContent: t('안내/동의') })),
+    login));
+}
+
+function showJoin() {
+  const name = el('input', { maxLength: 12, required: true, autocomplete: 'off', id: 'bd-name' });
+  const ok = el('button', { className: 'btn btn-accent', textContent: t('버튼/시작') });
+  const form = el('form', { className: 'bd-gate' },
+    el('label', {}, el('span', { textContent: `${t('칸 이름/별명')} ` }, el('small', { textContent: t('칸 이름/별명 설명') })), name),
+    el('div', { className: 'btn-row' }, ok, button(t('버튼/로그아웃'), signOut)));
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const v = name.value.trim();
+    if (!/^[가-힣A-Za-z0-9ぁ-んァ-ヶ一-龥_ ]{2,12}$/.test(v) || problem(v)) return say('알림/별명을 쓸 수 없을 때');
+    run(ok, () => store.join(v), '알림/별명을 쓸 수 없을 때');
+  };
+  view.replaceChildren(form);
+}
+
+async function signOut() { flag(false); say(''); await store.logout(); }
+
+function field(label, input) { return el('label', {}, el('span', { textContent: label }), input); }
+
+function composer({ parent, done }) {
+  const body = el('textarea', { rows: parent ? 2 : 4, maxLength: parent ? 300 : 1000, required: true });
+  const title = parent ? null : el('input', { maxLength: 60, required: true, autocomplete: 'off' });
+  const ok = el('button', { className: `btn btn-accent${parent ? ' btn-sm' : ''}`, textContent: t(parent ? '버튼/댓글 올리기' : '버튼/글 올리기') });
+  const form = el('form', { className: 'bd-form' }, title && field(t('칸 이름/제목'), title), field(t(parent ? '칸 이름/댓글' : '칸 이름/내용'), body), el('div', { className: 'btn-row' }, ok));
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const x = { body: body.value.trim(), ...(parent ? { parent } : { title: title.value.trim() }) };
+    if (!x.body || (!parent && !x.title)) return;
+    const bad = problem(`${x.title ?? ''} ${x.body}`);
+    if (bad) return say(bad);
+    run(ok, async () => { await store.add(x); form.reset(); await done(); say('알림/올린 뒤'); });
+  };
+  return form;
+}
+
+function card(x, refresh) {
+  const reply = x.col === 'comments';
+  const act = el('div', { className: 'bd-act' });
+  const node = el('li', { className: reply ? 'bd-reply' : 'bd-post' },
+    reply ? null : el('h3', { textContent: x.title }),
+    el('div', { className: 'bd-meta' }, el('strong', { textContent: x.name }), x.staff ? el('span', { className: 'hub-badge', textContent: t('알림/운영자 표시') }) : null, el('time', { dateTime: x.at.toISOString(), textContent: fmt.format(x.at) })),
+    el('p', { className: 'bd-body', textContent: x.body }), act);
+  if (!reply && !x.hidden) act.append(replies(x, node));
+  if (x.uid !== me.uid && !x.hidden) {
+    const b = button(t('버튼/신고'), () => confirm(t('알림/신고 확인')) && run(b, async () => { await store.report(x); say('알림/신고한 뒤'); b.remove(); }, '알림/이미 신고했을 때'), 'bd-link');
+    act.append(b);
+  }
+  if (x.uid === me.uid || me.admin) {
+    const b = button(t('버튼/삭제'), () => confirm(t('알림/삭제 확인')) && run(b, async () => { await store.remove(x); await refresh(); }), 'bd-link');
+    act.append(b);
+  }
+  if (me.admin && x.hidden) { const b = button(t('버튼/다시 보이기'), () => run(b, async () => { await store.restore(x); await refresh(); }), 'bd-link'); act.append(b); }
+  if (me.admin && x.uid !== me.uid) { const b = button(t('버튼/이용 제한'), () => confirm(t('알림/이용 제한 확인')) && run(b, async () => { await store.ban(x.uid); b.remove(); }), 'bd-link'); act.append(b); }
+  return node;
+}
+
+function replies(post, node) {
+  const area = el('div', { className: 'bd-replies', hidden: true });
+  const list = el('ul', { className: 'bd-list' });
+  const load = async () => {
+    const xs = await store.comments(post.id);
+    list.replaceChildren(...(xs.length ? xs.map((x) => card(x, load)) : [el('li', { className: 'bd-empty', textContent: t('알림/댓글이 없을 때') })]));
+  };
+  const b = button(t('버튼/댓글 보기'), () => run(b, async () => {
+    if (area.hidden) { if (!area.childElementCount) area.append(list, composer({ parent: post.id, done: load })); await load(); }
+    area.hidden = !area.hidden;
+    b.setAttribute('aria-expanded', String(!area.hidden));
+  }, '알림/불러오지 못했을 때'), 'bd-link');
+  b.setAttribute('aria-expanded', 'false');
+  node.append(area);
+  return b;
+}
+
+async function showBoard() {
+  const list = el('ul', { className: 'bd-list' });
+  const more = button(t('버튼/더 보기'), () => run(more, () => load(true), '알림/불러오지 못했을 때'));
+  more.hidden = true;
+  let last = null, onlyHidden = false;
+  const load = async (append = false) => {
+    const { items, more: next } = onlyHidden ? { items: await store.hidden(), more: false } : await store.list(append ? last : null);
+    if (!append) list.replaceChildren();
+    if (items.length) last = items.at(-1).id;
+    list.append(...items.map((x) => card(x, () => load())));
+    if (!list.childElementCount) list.append(el('li', { className: 'bd-empty', textContent: t(onlyHidden ? '알림/숨긴 글이 없을 때' : '알림/글이 없을 때') }));
+    more.hidden = !next;
+  };
+  const leave = button(t('버튼/탈퇴'), () => confirm(t('알림/탈퇴 확인')) && run(leave, async () => { await store.leave(); flag(false); say('알림/탈퇴한 뒤'); }), 'bd-link');
+  const bar = el('div', { className: 'bd-bar' }, el('strong', { textContent: me.name }));
+  if (me.admin) {
+    const h = button(t('버튼/숨긴 글 보기'), () => run(h, async () => { onlyHidden = !onlyHidden; h.setAttribute('aria-pressed', String(onlyHidden)); await load(); }, '알림/불러오지 못했을 때'), 'bd-link');
+    h.setAttribute('aria-pressed', 'false');
+    bar.append(h);
+  }
+  bar.append(button(t('버튼/로그아웃'), signOut, 'bd-link'), leave);
+  view.replaceChildren(bar, composer({ done: () => { onlyHidden = false; return load(); } }), list, more);
+  list.append(el('li', { className: 'bd-empty', textContent: t('알림/불러오는 중') }));
+  try { await load(); } catch (e) { console.warn(e.code ?? e.message); list.replaceChildren(); say('알림/불러오지 못했을 때'); }
+}
+
+function onUser(u) {
+  me = u.me;
+  if (u.state === 'in') return showBoard();
+  if (u.state === 'new') return showJoin();
+  if (u.state === 'banned') { view.replaceChildren(el('p', { className: 'bd-empty', textContent: t('알림/이용이 제한됐을 때') }), button(t('버튼/로그아웃'), signOut)); return undefined; }
+  if (u.state === 'error') { showOut(); return say('알림/불러오지 못했을 때'); }
+  if (!view.querySelector('.bd-check')) showOut(); // 동의 칸을 누른 직후에는 다시 그리지 않습니다.
+  return undefined;
+}
+
+if (box && (config || local)) {
+  box.hidden = false;
+  if (!config) $('#board-demo').hidden = false;
+  showOut();
+  if (config && flag()) { view.replaceChildren(el('p', { className: 'bd-empty', textContent: t('알림/불러오는 중') })); open().catch(() => { showOut(); say('알림/불러오지 못했을 때'); }); }
+}

@@ -1,0 +1,6203 @@
+{
+ "updatedAt": 1798157879643,
+ "complete": false,
+ "videos": [
+  {
+   "id": "nf1RDUN8rkg",
+   "title": "일본 영크크 늙크크 크리스마스 노래 인기 투표 TOP 4",
+   "published": "2026-12-24T09:03:09.000Z",
+   "format": "short",
+   "views": 27464,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "rank",
+   "artists": [],
+   "date": "2026-12-24T09:03:09.000Z"
+  },
+  {
+   "id": "PjpcLiaom1Y",
+   "title": "크리스마스 JPOP 추천 13선",
+   "published": "2026-12-24T02:58:35.000Z",
+   "format": "short",
+   "views": 29607,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "playlist",
+   "artists": [],
+   "date": "2026-12-24T02:58:35.000Z"
+  },
+  {
+   "id": "DQ39H5PefTQ",
+   "title": "261224 십덕의 노래방(개못부름)",
+   "published": "2026-09-25T17:46:38.000Z",
+   "format": "live",
+   "views": 19178,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "cover",
+   "artists": [],
+   "date": "2026-12-24T00:00:00.000Z"
+  },
+  {
+   "id": "OH0rmfAnmwY",
+   "title": "츠키 악마의 아이 커버",
+   "published": "2026-12-23T09:03:00.000Z",
+   "format": "short",
+   "views": 109885,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "cover",
+   "artists": [
+    "tuki."
+   ],
+   "date": "2026-12-23T09:03:00.000Z"
+  },
+  {
+   "id": "647I7898m2k",
+   "title": "요루시카 감성의 도쿄구울 unravel",
+   "published": "2026-12-23T02:58:34.000Z",
+   "format": "short",
+   "views": 74851,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "story",
+   "artists": [
+    "요루시카"
+   ],
+   "date": "2026-12-23T02:58:34.000Z"
+  },
+  {
+   "id": "ryfBVFF1RmI",
+   "title": "요아소비 데뷔 전 이쿠라의 백일 커버",
+   "published": "2026-12-22T09:03:32.000Z",
+   "format": "short",
+   "views": 40419,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "cover",
+   "artists": [
+    "YOASOBI"
+   ],
+   "date": "2026-12-22T09:03:32.000Z"
+  },
+  {
+   "id": "hzzWtYPGDkE",
+   "title": "11년 전 프랑스 파리에 울려퍼진 이케의 목소리",
+   "published": "2026-12-22T02:58:39.000Z",
+   "format": "short",
+   "views": 7106,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "story",
+   "artists": [
+    "이케(IKE)"
+   ],
+   "date": "2026-12-22T02:58:39.000Z"
+  },
+  {
+   "id": "37jW0o2hrCY",
+   "title": "유우리 레오 여자가수 음색 비교",
+   "published": "2026-12-21T09:03:23.000Z",
+   "format": "short",
+   "views": 38378,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "compare",
+   "artists": [
+    "유우리"
+   ],
+   "date": "2026-12-21T09:03:23.000Z"
+  },
+  {
+   "id": "-h7I88KcA_U",
+   "title": "결혼식에서 유우리 부르는 연인이 아니게 된 날",
+   "published": "2026-12-21T02:58:15.000Z",
+   "format": "short",
+   "views": 146613,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "cover",
+   "artists": [
+    "유우리"
+   ],
+   "date": "2026-12-21T02:58:15.000Z"
+  },
+  {
+   "id": "VfiCm3LBPlo",
+   "title": "앙탈부리는 나토리 초침을 깨물다 커버",
+   "published": "2026-12-20T13:00:03.000Z",
+   "format": "short",
+   "views": 62290,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "cover",
+   "artists": [
+    "나토리"
+   ],
+   "date": "2026-12-20T13:00:03.000Z"
+  },
+  {
+   "id": "yHLQY40RMCQ",
+   "title": "유우리 레오 여자 버튜버 음색 비교",
+   "published": "2026-12-20T07:30:32.000Z",
+   "format": "short",
+   "views": 22366,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "compare",
+   "artists": [
+    "유우리"
+   ],
+   "date": "2026-12-20T07:30:32.000Z"
+  },
+  {
+   "id": "0oaRK5U257M",
+   "title": "Ado가 부르는 도쿄구울 unravel",
+   "published": "2026-12-20T02:00:36.000Z",
+   "format": "short",
+   "views": 43578,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "cover",
+   "artists": [
+    "Ado"
+   ],
+   "date": "2026-12-20T02:00:36.000Z"
+  },
+  {
+   "id": "TrAcL6DFeYY",
+   "title": "2026 홍백가합전 노래 세트리스트 라인업",
+   "published": "2026-12-20T00:00:27.000Z",
+   "format": "short",
+   "views": 896559,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "news",
+   "artists": [],
+   "date": "2026-12-20T00:00:27.000Z"
+  },
+  {
+   "id": "EPWh-P7oEq4",
+   "title": "유우리 레오 일본 남자가수 음색 비교",
+   "published": "2026-12-19T12:00:15.000Z",
+   "format": "short",
+   "views": 38750,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "compare",
+   "artists": [
+    "유우리"
+   ],
+   "date": "2026-12-19T12:00:15.000Z"
+  },
+  {
+   "id": "jTiIM-VzvEk",
+   "title": "요루시카 스이 츠키 아포리아 음색 비교",
+   "published": "2026-12-19T07:00:10.000Z",
+   "format": "short",
+   "views": 36714,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "compare",
+   "artists": [
+    "요루시카",
+    "tuki."
+   ],
+   "date": "2026-12-19T07:00:10.000Z"
+  },
+  {
+   "id": "lZb1_zV97BA",
+   "title": "한국 현 체급 1위 JPOP 히로인",
+   "published": "2026-12-19T02:00:14.000Z",
+   "format": "short",
+   "views": 41007,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "story",
+   "artists": [],
+   "date": "2026-12-19T02:00:14.000Z"
+  },
+  {
+   "id": "IOnSJIkvWd8",
+   "title": "우타이테 출신 JPOP 가수 과거 현재 비교 2탄",
+   "format": "short",
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "k8ONRlWKAbA",
+   "title": "모토키 졸업 다음날 만들어진 노래",
+   "format": "short",
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "-ozdY__TOtg",
+   "title": "목 긁는 나토리 아도 미러 커버",
+   "format": "short",
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "cover",
+   "artists": [
+    "Ado",
+    "나토리"
+   ]
+  },
+  {
+   "id": "tNwf5vz8wII",
+   "title": "미레이 에메 이쿠라 오모카게 라이브",
+   "format": "short",
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "cover",
+   "artists": [
+    "YOASOBI"
+   ]
+  },
+  {
+   "id": "Ola7jfOcnv8",
+   "title": "JPOP 내한콘 폰딧불이",
+   "format": "short",
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "gTLH212A8Kg",
+   "title": "요네즈켄시가 주목한 프로듀서 나부나",
+   "format": "short",
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": [
+    "요루시카",
+    "요네즈 켄시"
+   ]
+  },
+  {
+   "id": "es-6jJKa3Xs",
+   "title": "우타이테 출신 JPOP 가수 과거 현재 비교 1탄",
+   "format": "short",
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "cJyaVlRNDJ0",
+   "title": "츠키 졸업 앨범 발표",
+   "format": "short",
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": [
+    "tuki."
+   ]
+  },
+  {
+   "id": "nMblIKEleiU",
+   "title": "보컬로이드 황금기 우타이테 니코동 랭킹 TOP 12",
+   "format": "short",
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "rank",
+   "artists": []
+  },
+  {
+   "id": "sotZTMa6JFk",
+   "title": "호시마치 스이세이 데뷔 8년 만에 메이저 데뷔",
+   "format": "short",
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "PSHO_Q9Wb6g",
+   "title": "요루시카 히치콕 8년 전후 음색 차이",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": [
+    "요루시카"
+   ]
+  },
+  {
+   "id": "78ZWvziVyow",
+   "title": "2026년을 돌아보며 요네즈 켄시가 전하는 말",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": [
+    "요네즈 켄시"
+   ]
+  },
+  {
+   "id": "WwhXn3E8zSI",
+   "title": "SPYAIR 빗 속 레전드 사무라이하트 라이브",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "cover",
+   "artists": []
+  },
+  {
+   "id": "AI-HHIlrFS0",
+   "title": "드라마는 몰라도 노래는 아는 제이팝 킹누 백일",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": [
+    "King Gnu"
+   ]
+  },
+  {
+   "id": "a3FG0iFwYqI",
+   "title": "히게단 숨은명곡 스타더스트 라이브",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "cover",
+   "artists": [
+    "Official髭男dism"
+   ]
+  },
+  {
+   "id": "QBZjf83Rhi0",
+   "title": "겨울만 되면 백넘버를 찾는 이유",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": [
+    "back number"
+   ]
+  },
+  {
+   "id": "ZUVENdFQrpw",
+   "title": "2026 일본 가라오케 노래방 아티스트 순위",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "rank",
+   "artists": []
+  },
+  {
+   "id": "aEGyLW9-odk",
+   "title": "나토리 백넘버 크리스마스 송 커버",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "cover",
+   "artists": [
+    "back number",
+    "나토리"
+   ]
+  },
+  {
+   "id": "nSXSVd8c-yc",
+   "title": "2026 빌보드 재팬 나라별 제이팝 1위",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "j9i4wYiPTL4",
+   "title": "SPYAIR My Friend 어쿠스틱 라이브",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "cover",
+   "artists": []
+  },
+  {
+   "id": "SiYExYkNDrc",
+   "title": "2026 빌보드 재팬 보컬로이드 랭킹 TOP 12",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "rank",
+   "artists": []
+  },
+  {
+   "id": "X2yB6gLj8QU",
+   "title": "후지이카제 관객 0명 닛산스타디움 키라리 라이브",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "cover",
+   "artists": []
+  },
+  {
+   "id": "MG4pZcY8ass",
+   "title": "2026 빌보드 재팬 아티스트 랭킹 TOP 12",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "rank",
+   "artists": []
+  },
+  {
+   "id": "K26l8vGZtiM",
+   "title": "유기견 보호시설에서 부른 유우리 레오",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "cover",
+   "artists": [
+    "유우리"
+   ]
+  },
+  {
+   "id": "iJn9EuRYEAY",
+   "title": "🎸느낌 좋은 한국형 J-POP 걸밴드 떴다!",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "mx8pn2UyUDc",
+   "title": "유우리 레오 피아노 버전",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": [
+    "유우리"
+   ]
+  },
+  {
+   "id": "T92gyxfUGVk",
+   "title": "유우리가 부른 히게단 프리텐더",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "cover",
+   "artists": [
+    "유우리",
+    "Official髭男dism"
+   ]
+  },
+  {
+   "id": "wWA1bafY9QA",
+   "title": "2026 빌보드 연말차트 미세스 그린 애플 몰아보기",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "9GkJcXoN3jg",
+   "title": "2026 한국 JPOP TOP 12",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "rank",
+   "artists": []
+  },
+  {
+   "id": "MltlkN_qRL0",
+   "title": "유우리 드라이플라워 생목 라이브",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "cover",
+   "artists": [
+    "유우리"
+   ]
+  },
+  {
+   "id": "t_htV8iPywQ",
+   "title": "츠키가 부른 백 넘버 블루앰버",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "cover",
+   "artists": [
+    "tuki."
+   ]
+  },
+  {
+   "id": "R3SBiK8O9Hk",
+   "title": "더 퍼스트 테이크 조회수 1위 딧슈 네코",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "cV5fywVNmhs",
+   "title": "Ado 버전 메탈리카 엔터샌드맨",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": [
+    "Ado"
+   ]
+  },
+  {
+   "id": "BL10pCHR7K8",
+   "title": "귀 뚫어주는 원오크락 타카의 고음",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "famLEnmER80",
+   "title": "오피셜히게단디즘 포켓몬 30주년 에버그린",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": [
+    "Official髭男dism"
+   ]
+  },
+  {
+   "id": "gta6039qFpk",
+   "title": "아도가 말아주는 루비짱 아이스크림",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": [
+    "Ado"
+   ]
+  },
+  {
+   "id": "gsoRGhCnZiU",
+   "title": "원더리벳에 나타난 키타니 타츠야",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "8nklyFBlsbw",
+   "title": "보기만 해도 땀 나는 요아소비 세븐틴 라이브",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "cover",
+   "artists": [
+    "YOASOBI"
+   ]
+  },
+  {
+   "id": "TilhOvyW-dY",
+   "title": "Ado 미나미 목마름을 외치다 불법콜라보",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "cover",
+   "artists": [
+    "Ado"
+   ]
+  },
+  {
+   "id": "KEaMmfpbrIc",
+   "title": "음원 발매한 37살 레이와 공주님",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "nwocDHOdmOA",
+   "title": "아이묭 마리골드 415주 차트인 기록",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": [
+    "아이묭"
+   ]
+  },
+  {
+   "id": "YePx2WhzM6s",
+   "title": "Ado 감성 목마름을 외치다",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": [
+    "Ado"
+   ]
+  },
+  {
+   "id": "mWDjOX-9N0A",
+   "title": "츠키가 부른 강풍 올백",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "cover",
+   "artists": [
+    "tuki."
+   ]
+  },
+  {
+   "id": "B1jrYLJldOs",
+   "title": "삼보마스터가 한국으로 온 이유",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "pZhRiDh1V5c",
+   "title": "일본 가수 yama, 가면 벗는다 선언",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "7ZCdXON-wnM",
+   "title": "원더리벳 치코 프라이드 혁명 라이브",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "cover",
+   "artists": []
+  },
+  {
+   "id": "Orb0jTurZBs",
+   "title": "나토리가 부른 IRIS OUT",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "cover",
+   "artists": [
+    "나토리"
+   ]
+  },
+  {
+   "id": "FG_aA3lYhHs",
+   "title": "잔혹한 천사의 테제 타카하시 요코 내한?",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "Mg4zswO2bhw",
+   "title": "폴 블랑코가 참여한 일본 걸그룹 노래",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "-7VjD-2JUC8",
+   "title": "호시마치 스이세이 한국어 공부 선언",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "lyrics",
+   "artists": []
+  },
+  {
+   "id": "lRSY9ZjCsT8",
+   "title": "뭔가 좋은 느낌을 주는 미세스 프로젝트 4 뮤비",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "mjzWxkZcKyg",
+   "title": "원더리벳 관객들의 심상치 않은 응원법",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "y3KBVlgInyA",
+   "title": "원더리벳 치코 나 아이돌 선언 라이브",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "cover",
+   "artists": []
+  },
+  {
+   "id": "FY9Qojtvaxw",
+   "title": "원더리벳 삼보마스터 계속 친구",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "PFe4CeOJcXo",
+   "title": "한국인 떼창 지리는 프레데릭 오도루프",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "Dne7YPzQeSk",
+   "title": "JPOP 페스티벌 제대로 즐기기 슬램핏 써클핏",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "1YXZeMxYxeg",
+   "title": "백넘버 크리스마스송 여자버튜버 음색 비교",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "compare",
+   "artists": [
+    "back number"
+   ]
+  },
+  {
+   "id": "aFCv9oHKlA0",
+   "title": "백넘버 크리스마스송 여자가수 음색 비교",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "compare",
+   "artists": [
+    "back number"
+   ]
+  },
+  {
+   "id": "abvX1BR1m0c",
+   "title": "수능을 마친 분들에게 바치는 가사",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "lyrics",
+   "artists": []
+  },
+  {
+   "id": "w6RI-HH4Uds",
+   "title": "백넘버 크리스마스송 남자가수 음색 비교",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "compare",
+   "artists": [
+    "back number"
+   ]
+  },
+  {
+   "id": "xL53b2anbi0",
+   "title": "요아소비, 최초로 고양종합운동장 내한 발표",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "story",
+   "artists": [
+    "YOASOBI"
+   ]
+  },
+  {
+   "id": "RtE2Jqcxjmo",
+   "title": "JPOP 여자 아티스트 키 순위",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-12-19T02:00:14.000Z",
+   "topic": "rank",
+   "artists": []
+  },
+  {
+   "id": "Op7-pXH4ajs",
+   "title": "JPOP 남자 아티스트 키 순위",
+   "published": "2026-11-15T03:00:07.000Z",
+   "format": "short",
+   "views": 4030026,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "rank",
+   "artists": [],
+   "date": "2026-11-15T03:00:07.000Z"
+  },
+  {
+   "id": "6UQGT5RX2V4",
+   "title": "2026 홍백가합전 출장 아티스트 라인업",
+   "published": "2026-11-14T03:00:03.000Z",
+   "format": "short",
+   "views": 2095086,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "news",
+   "artists": [],
+   "date": "2026-11-14T03:00:03.000Z"
+  },
+  {
+   "id": "rbgjGQxxGWY",
+   "title": "호시마치 스이세이 메이저 가수 데뷔",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-11-14T03:00:03.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "VSXEWfKurN8",
+   "title": "후지이 카제 마츠리 라이브 피아노 추락 사건",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-11-14T03:00:03.000Z",
+   "topic": "cover",
+   "artists": []
+  },
+  {
+   "id": "JTYi3E4so70",
+   "title": "유우리 주름맞추기 커버",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-11-14T03:00:03.000Z",
+   "topic": "cover",
+   "artists": [
+    "유우리"
+   ]
+  },
+  {
+   "id": "fyivvltEQyg",
+   "title": "King Gnu 이구치 역몽 생목 라이브",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-11-14T03:00:03.000Z",
+   "topic": "cover",
+   "artists": [
+    "King Gnu"
+   ]
+  },
+  {
+   "id": "YTa-4FZA3S4",
+   "title": "토키노 메리 만찬가 라이브 커버",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-11-14T03:00:03.000Z",
+   "topic": "cover",
+   "artists": []
+  },
+  {
+   "id": "mFCcRZa7yqQ",
+   "title": "2026 KGMA 수상한 노벨브라이트 워킹 위드 유 라이브",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-11-14T03:00:03.000Z",
+   "topic": "cover",
+   "artists": [
+    "Novelbright"
+   ]
+  },
+  {
+   "id": "KUL5G7NJCBI",
+   "title": "즛토마요 미러 튠 라이브",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-11-14T03:00:03.000Z",
+   "topic": "cover",
+   "artists": []
+  },
+  {
+   "id": "rwtmdJWzzmA",
+   "title": "요아소비 라이브 한국인 떼창",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-11-14T03:00:03.000Z",
+   "topic": "cover",
+   "artists": [
+    "YOASOBI"
+   ]
+  },
+  {
+   "id": "tiNBDT5SkxE",
+   "title": "요네즈켄시 레몬 라이브 최초 업로드",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-11-14T03:00:03.000Z",
+   "topic": "cover",
+   "artists": [
+    "요네즈 켄시"
+   ]
+  },
+  {
+   "id": "84RJAlQj2uE",
+   "title": "일본 가수 최초로 조회수 10억 찍은 요네즈켄시",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-11-14T03:00:03.000Z",
+   "topic": "story",
+   "artists": [
+    "요네즈 켄시"
+   ]
+  },
+  {
+   "id": "68MRblkj9j8",
+   "title": "고기능 자폐를 가진 요네즈 켄시의 이야기",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-11-14T03:00:03.000Z",
+   "topic": "story",
+   "artists": [
+    "요네즈 켄시"
+   ]
+  },
+  {
+   "id": "1XRZfWa45Ww",
+   "title": "봇치 더 록! 2027 내한 그리고 극장판 결정",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-11-14T03:00:03.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "dlZFruO-ioU",
+   "title": "에반게리온 감독이 지브리 성우가 된 이유",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-11-14T03:00:03.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "S7g9k_gmxAY",
+   "title": "아도가 부르는 헤이즈 And July",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-11-14T03:00:03.000Z",
+   "topic": "cover",
+   "artists": [
+    "Ado"
+   ]
+  },
+  {
+   "id": "svvzwsSA_wA",
+   "title": "Ado 감성의 KICK BACK",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-11-14T03:00:03.000Z",
+   "topic": "story",
+   "artists": [
+    "Ado"
+   ]
+  },
+  {
+   "id": "CDCE-zMgbDk",
+   "title": "가을에 듣기 좋은 미세스 노래 주황빛(다이다이)",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-11-14T03:00:03.000Z",
+   "topic": "story",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "anx0L-tpvjo",
+   "title": "녹황색사회 무반주 Shout Baby",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-11-14T03:00:03.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "rRd1DUXqHe8",
+   "title": "요아소비 이쿠라 버스킹 비교",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-11-14T03:00:03.000Z",
+   "topic": "story",
+   "artists": [
+    "YOASOBI"
+   ]
+  },
+  {
+   "id": "zwJ1n_CpL7c",
+   "title": "이쿠타리라X성시경 차오른다 cover",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-11-14T03:00:03.000Z",
+   "topic": "cover",
+   "artists": []
+  },
+  {
+   "id": "Wtpl1IomjwU",
+   "title": "미세스 나라는 것 여보컬 음색 비교",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-11-14T03:00:03.000Z",
+   "topic": "compare",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "6U6JnXjkv2k",
+   "title": "약사의 혼잣말 주제가 봄이 밝아오고 담당 요네즈 켄시",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-11-14T03:00:03.000Z",
+   "topic": "story",
+   "artists": [
+    "요네즈 켄시"
+   ]
+  },
+  {
+   "id": "Z64p5ma0xMY",
+   "title": "24살이 된 아도의 생일 서프라이즈 신곡",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-11-14T03:00:03.000Z",
+   "topic": "story",
+   "artists": [
+    "Ado"
+   ]
+  },
+  {
+   "id": "FYBpvIL8qqU",
+   "title": "드디어 공개된 미세스 신데렐라 뮤비",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-11-14T03:00:03.000Z",
+   "topic": "story",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "X6DhLIdVs4k",
+   "title": "미세스 나라는 것 남보컬 음색 비교",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-11-14T03:00:03.000Z",
+   "topic": "compare",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "oAGckFIoeUU",
+   "title": "제목도 없던 만찬가로 역대 최연소 1위가 된 츠키",
+   "published": "2026-10-22T09:00:02.000Z",
+   "format": "short",
+   "views": 3113102,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "story",
+   "artists": [
+    "tuki."
+   ],
+   "date": "2026-10-22T09:00:02.000Z"
+  },
+  {
+   "id": "p9a4XfWkVwg",
+   "title": "아도 10주년 기념 불러보았다 투어 개최",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "news",
+   "artists": [
+    "Ado"
+   ]
+  },
+  {
+   "id": "Gr2DHd0flR8",
+   "title": "진짜 심상치 않은 스텔 4기 메리의 노래실력",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "tHf8yd6yi9o",
+   "title": "🎤하마노 하루키 2026 내한 인터뷰",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "5VGMNhIRCRA",
+   "title": "케로로가 너무 좋아서 케론인이 된 아노짱",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "7vtMYsU_g8c",
+   "title": "일본 애니 노래 이상형 월드컵 TOP12",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "rank",
+   "artists": []
+  },
+  {
+   "id": "MeAQb5TzS20",
+   "title": "요네즈켄시 2027 무려 3일간 내한",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": [
+    "요네즈 켄시"
+   ]
+  },
+  {
+   "id": "96EG_fM6OOc",
+   "title": "이케한테 작사를 맡기면 생기는 일",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "QYc8rYmDSlY",
+   "title": "미세스 일주일도 안 돼서 1000만 찍은 공범 뮤비",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "akyXDEFBJs8",
+   "title": "미세스 랩퍼 멤버의 등장",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "lL8F7Sbc6Ng",
+   "title": "유다이 감성 백 넘버 깜빡임 커버",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "cover",
+   "artists": []
+  },
+  {
+   "id": "TRJK48FOdhU",
+   "title": "타카야x켄 만찬가 듀엣",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "wvwksJkI8T0",
+   "title": "미세스 덕후 조원상 공범 베이스 커버",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "cover",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "w_Du6jiplRc",
+   "title": "유명한 JPOP 이상형 월드컵 TOP12",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "rank",
+   "artists": []
+  },
+  {
+   "id": "DrySYV9tvVo",
+   "title": "14살 츠키가 말아주는 요루시카 좌우맹 커버",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "cover",
+   "artists": [
+    "요루시카",
+    "tuki."
+   ]
+  },
+  {
+   "id": "DbsB6PHP5QY",
+   "title": "Saucy Dog 신데렐라 보이 XMF 라이브",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "cover",
+   "artists": [
+    "Saucy Dog"
+   ]
+  },
+  {
+   "id": "il7dPWEl38k",
+   "title": "한일 합동 페스티벌! XMF 관객이 보러 온 아티스트는?",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "QOKvuOU5jxs",
+   "title": "XMF2026 원오크락 무대를 즐기는 법",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "rAS0NnTuwS8",
+   "title": "아프리오리 아포스테리오리 가사 교차편집",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "lyrics",
+   "artists": []
+  },
+  {
+   "id": "FmUOCSMWGoM",
+   "title": "바운디 내한 시와아와세 박제",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": [
+    "Vaundy"
+   ]
+  },
+  {
+   "id": "-NYsQ84uF_4",
+   "title": "지상파 방송 불가인 미세스 노래",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "IouIxUlJcuo",
+   "title": "요루시카 스이 '쯧' 낮도둑 라이브",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "cover",
+   "artists": [
+    "요루시카"
+   ]
+  },
+  {
+   "id": "Ts-X87V8WmQ",
+   "title": "🍏 미세스 팝업 'POPS' 관람객 인터뷰",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "vlog",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "HqVN8mH1GyY",
+   "title": "요루시카 나부나가 부른 개귀여운 우울 찬란",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "cover",
+   "artists": [
+    "요루시카"
+   ]
+  },
+  {
+   "id": "9ae83-DD3os",
+   "title": "미세스 정규 6집 POPS 선공개 풀림",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "6bfSsutC-zM",
+   "title": "바다에서 낭만 치사량 유우리 명곡 커버",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "cover",
+   "artists": [
+    "유우리"
+   ]
+  },
+  {
+   "id": "vZBrGbeI8gk",
+   "title": "성시경이 백넘버 내한 보고 느낀 킨텍스 음향",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": [
+    "back number"
+   ]
+  },
+  {
+   "id": "XKNeBhkZ5xE",
+   "title": "성시경이 백넘버 내한 보고 느낀 점",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": [
+    "back number"
+   ]
+  },
+  {
+   "id": "3cGddd3smWg",
+   "title": "8년 만에 다시 태어난 아이묭 마리골드",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": [
+    "아이묭"
+   ]
+  },
+  {
+   "id": "CRrTko8almU",
+   "title": "하타 모토히로 트리뷰트 앨범 레전드 라인업",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "news",
+   "artists": []
+  },
+  {
+   "id": "c31JDai4IWM",
+   "title": "⛓️인스파이어 터트린 체인소 블러드 라이브",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "cover",
+   "artists": []
+  },
+  {
+   "id": "rLx9_Q4YbvU",
+   "title": "이 세상을 나만의 색으로 칠하자!",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "G8CalHi1tXw",
+   "title": "바운디 내한 괴수의 꽃노래 떼창😎",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": [
+    "Vaundy"
+   ]
+  },
+  {
+   "id": "c2xZlaw0uYY",
+   "title": "바운디 내한 성불 라이브 1위 시와아와세",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "cover",
+   "artists": [
+    "Vaundy"
+   ]
+  },
+  {
+   "id": "3qa-ghKsQwE",
+   "title": "아노를 무시하던 놈들에게 전하는 메세지",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "Zd6Z-McM9j4",
+   "title": "바운디 내한에서 부르고 싶은 떼창",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": [
+    "Vaundy"
+   ]
+  },
+  {
+   "id": "UgCEmMXjs3s",
+   "title": "백넘버 수평선 버튜버 음색비교",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "compare",
+   "artists": [
+    "back number"
+   ]
+  },
+  {
+   "id": "cFmnMpTf21I",
+   "title": "백넘버 수평선 여자가수 음색비교",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "compare",
+   "artists": [
+    "back number"
+   ]
+  },
+  {
+   "id": "-IXBIc0zol8",
+   "title": "백넘버 수평선 남자가수 음색비교",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "compare",
+   "artists": [
+    "back number"
+   ]
+  },
+  {
+   "id": "pZ1Y5rjmIo4",
+   "title": "미세스가 록이 아니라고?",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "WZswAqGmHV8",
+   "title": "츠키감성 백 넘버 블루앰버 커버",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "cover",
+   "artists": [
+    "tuki."
+   ]
+  },
+  {
+   "id": "imyi13k1_gY",
+   "title": "백 넘버 망상 짝사랑 곡 높은 산의 하나코씨",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "HslVD8KnJp8",
+   "title": "제이팝 페스티벌 XMF 2026 라인업",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "news",
+   "artists": []
+  },
+  {
+   "id": "aUQd6C9JdnQ",
+   "title": "무대 위 이케의 진심",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": [
+    "이케(IKE)"
+   ]
+  },
+  {
+   "id": "jal1u9hPu9M",
+   "title": "JPOP 라이브 이상형 월드컵 TOP 12",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "rank",
+   "artists": []
+  },
+  {
+   "id": "u9wdf0bs8vM",
+   "title": "미세스의 여름 끝자락 노래",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "icpUqXHv92g",
+   "title": "편돌이 PTSD 오는 보컬로이드 노래",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "cgeuG0eNW1Y",
+   "title": "미세스가 페이즈3에서 느낀 것",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "meDk6B49tzc",
+   "title": "감스트 제이팝월드컵 TOP5",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "rank",
+   "artists": []
+  },
+  {
+   "id": "AQkBczSFaPU",
+   "title": "미세스 아 프리오리 라이브vs음원",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "cover",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "33ZEZ9NSF3U",
+   "title": "아노 성우실력",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "NNcGwAwKhBE",
+   "title": "아직 팬의 손을 놓지 않은 이케",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": [
+    "이케(IKE)"
+   ]
+  },
+  {
+   "id": "YJ-hOhhHVWQ",
+   "title": "제이팝 노래방 신곡(2026년 8월)",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "cover",
+   "artists": []
+  },
+  {
+   "id": "KOzmd1tvWjc",
+   "title": "내한대비 백넘버 노래추천 2탄",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "playlist",
+   "artists": [
+    "back number"
+   ]
+  },
+  {
+   "id": "6R3RdIXmAWc",
+   "title": "내한대비 백넘버 노래추천 1탄",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "playlist",
+   "artists": [
+    "back number"
+   ]
+  },
+  {
+   "id": "mf_i9KlgxBQ",
+   "title": "2026 원더리벳 라인업 히트곡 모음.zip 2",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "news",
+   "artists": []
+  },
+  {
+   "id": "h3nHeyu9Uss",
+   "title": "2026 원더리벳 라인업 히트곡 모음.zip 1",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "news",
+   "artists": []
+  },
+  {
+   "id": "ligCouAc0Z0",
+   "title": "노벨브라이트 라이브 보컬 드러머 시점비교",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "cover",
+   "artists": [
+    "Novelbright"
+   ]
+  },
+  {
+   "id": "GmtB1wexYX4",
+   "title": "츠키가 부른 바운디 도쿄플래시",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "cover",
+   "artists": [
+    "Vaundy",
+    "tuki."
+   ]
+  },
+  {
+   "id": "rRwU50C4_CA",
+   "title": "김범수도 인정한 유다이 라이브",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "cover",
+   "artists": []
+  },
+  {
+   "id": "ZaFkT-Dcigc",
+   "title": "백넘버 히로인 일본가수 음색 비교",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "compare",
+   "artists": [
+    "back number"
+   ]
+  },
+  {
+   "id": "9HG3hfumcVM",
+   "title": "백넘버 히로인 남자버튜버 음색 비교",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "compare",
+   "artists": [
+    "back number"
+   ]
+  },
+  {
+   "id": "bhBZqrLptao",
+   "title": "백넘버 히로인 여자버튜버 음색 비교",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "compare",
+   "artists": [
+    "back number"
+   ]
+  },
+  {
+   "id": "Pin-yIagLaQ",
+   "title": "SPYAIR SINGING 한국어 버전",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "lyrics",
+   "artists": []
+  },
+  {
+   "id": "ysyisa31t8g",
+   "title": "이쿠타리라X타카 Wherever you are",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-10-22T09:00:02.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "Mzy505POIdk",
+   "title": "[n-buna Acoustic Ver.]그래서 나는 음악을 그만두었다(だから僕は音楽を辞めた) 가사/해석/번역",
+   "published": "2026-10-10T17:02:40.000Z",
+   "format": "long",
+   "views": 3768,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "lyrics",
+   "artists": [
+    "요루시카"
+   ],
+   "date": "2026-10-10T17:02:40.000Z"
+  },
+  {
+   "id": "xpjwjymOPEI",
+   "title": "한국인의 떼창을 보여주마「Vaundy - 주름맞추기(しわあわせ) LIVE」가사/해석/번역",
+   "published": "2026-10-02T22:15:35.000Z",
+   "format": "long",
+   "views": 119356,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "lyrics",
+   "artists": [
+    "Vaundy"
+   ],
+   "date": "2026-10-02T22:15:35.000Z"
+  },
+  {
+   "id": "7NGVlDHtqow",
+   "title": "🔗너의 모든 것이 질투 나「요루시카 - 낮도둑(昼鳶) LIVE」가사/해석/번역",
+   "published": "2026-10-01T03:00:29.000Z",
+   "format": "long",
+   "views": 46266,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "요루시카"
+   ],
+   "date": "2026-10-01T03:00:29.000Z"
+  },
+  {
+   "id": "QWvQIQM-4Ck",
+   "title": "'미세스 팝업 POPS'에서 20만 원만 사려다가 82만 원 쓰고 온 V-log",
+   "published": "2026-09-27T12:05:56.000Z",
+   "format": "long",
+   "views": 7982,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "vlog",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2026-09-27T12:05:56.000Z"
+  },
+  {
+   "id": "gAk18lnXqN8",
+   "title": "𝐏𝐥𝐚𝐲𝐥𝐢𝐬𝐭 │ back number 내한 대비 플레이리스트",
+   "published": "2026-08-30T13:33:36.000Z",
+   "format": "long",
+   "views": 9169,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "playlist",
+   "artists": [
+    "back number"
+   ],
+   "date": "2026-08-30T13:33:36.000Z"
+  },
+  {
+   "id": "1YROXWHoI6s",
+   "title": "1억뷰 이상 JPOP 이상형 월드컵 TOP12",
+   "published": "2026-08-19T09:00:08.000Z",
+   "format": "short",
+   "views": 2320514,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "rank",
+   "artists": [],
+   "date": "2026-08-19T09:00:08.000Z"
+  },
+  {
+   "id": "A88s9cZKpYQ",
+   "title": "SPYAIR 스파이더맨 주제가 0GAME",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-08-19T09:00:08.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "ae15zet1LEo",
+   "title": "원작 고증 미쳤다는 야니네코 난모네 뮤비",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-08-19T09:00:08.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "FpyiPhbQIaA",
+   "title": "일본인은 일본 지역명을 얼마나 알고 있을까?",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-08-19T09:00:08.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "ylH-6_zTKUY",
+   "title": "츠키가 부른 킹누 백일",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-08-19T09:00:08.000Z",
+   "topic": "cover",
+   "artists": [
+    "tuki.",
+    "King Gnu"
+   ]
+  },
+  {
+   "id": "KEle6URrokM",
+   "title": "후지이카제: 히게단은 진짜 화가나요",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-08-19T09:00:08.000Z",
+   "topic": "story",
+   "artists": [
+    "Official髭男dism"
+   ]
+  },
+  {
+   "id": "OMg7lIlzIZM",
+   "title": "오피셜히게단디즘 I LOVE... 일본가수 음색비교",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-08-19T09:00:08.000Z",
+   "topic": "compare",
+   "artists": [
+    "Official髭男dism"
+   ]
+  },
+  {
+   "id": "FBcMxwlKnW4",
+   "title": "오피셜히게단디즘이 걸어온 12년",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-08-19T09:00:08.000Z",
+   "topic": "story",
+   "artists": [
+    "Official髭男dism"
+   ]
+  },
+  {
+   "id": "vRHVpnNyrn0",
+   "title": "미세스 케세라세라 찐생목 라이브",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-08-19T09:00:08.000Z",
+   "topic": "cover",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "uc2GuZUBrT0",
+   "title": "삶이 지치고 힘들 때 들어보세요",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-08-19T09:00:08.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "vQveDSvoJ3s",
+   "title": "히게단 대표 떼창곡 Stand By You",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-08-19T09:00:08.000Z",
+   "topic": "story",
+   "artists": [
+    "Official髭男dism"
+   ]
+  },
+  {
+   "id": "jD4D4CB-BeM",
+   "title": "히게단 프리텐더 라이브 무대 모음",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-08-19T09:00:08.000Z",
+   "topic": "cover",
+   "artists": [
+    "Official髭男dism"
+   ]
+  },
+  {
+   "id": "1VoDor68WWs",
+   "title": "노벨브라이트 Walking with you 버튜버 음색 비교",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-08-19T09:00:08.000Z",
+   "topic": "compare",
+   "artists": [
+    "Novelbright"
+   ]
+  },
+  {
+   "id": "JwmyTaAN-Uk",
+   "title": "성덕이 된 미세스의 스파이더맨 주제가 뮤직비디오",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-08-19T09:00:08.000Z",
+   "topic": "story",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "wwb3JAtOIt4",
+   "title": "헤비 Placebo, 드디어 밝혀진 진실?",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-08-19T09:00:08.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "hIgzszQsUp0",
+   "title": "유우리가 말아주는 115만 킬로의 필름",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-08-19T09:00:08.000Z",
+   "topic": "story",
+   "artists": [
+    "유우리"
+   ]
+  },
+  {
+   "id": "QO5sinFF2fI",
+   "title": "구독자 Pick！바운디 곡 TOP9",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-08-19T09:00:08.000Z",
+   "topic": "rank",
+   "artists": [
+    "Vaundy"
+   ]
+  },
+  {
+   "id": "_tcnO87D_q4",
+   "title": "제이팝 노래방 신곡(2026년7월)",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-08-19T09:00:08.000Z",
+   "topic": "cover",
+   "artists": []
+  },
+  {
+   "id": "mZa7xYA7r38",
+   "title": "기무라 타쿠야, 한국 첫 내한 결정!",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-08-19T09:00:08.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "9riYtYr4mpI",
+   "title": "의문의 노래 존잘 꼬맹이의 난데모나이야 커버",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-08-19T09:00:08.000Z",
+   "topic": "cover",
+   "artists": []
+  },
+  {
+   "id": "ua1P7HnuRug",
+   "title": "노벨브라이트 Walking with you 가수 음색 비교",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-08-19T09:00:08.000Z",
+   "topic": "compare",
+   "artists": [
+    "Novelbright"
+   ]
+  },
+  {
+   "id": "OAIsz6wgSv8",
+   "title": "미세스그린애플 극락곡 Soranji",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-08-19T09:00:08.000Z",
+   "topic": "story",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "lc5ygMgeBvc",
+   "title": "유씨가문 유다이 vs 유우리 노래방 대결 2탄",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-08-19T09:00:08.000Z",
+   "topic": "cover",
+   "artists": [
+    "유우리"
+   ]
+  },
+  {
+   "id": "nCIUzXp0UIo",
+   "title": "오피셜히게단디즘 프리텐더 버튜버 음색 비교",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-08-19T09:00:08.000Z",
+   "topic": "compare",
+   "artists": [
+    "Official髭男dism"
+   ]
+  },
+  {
+   "id": "EVJDvVyR3A8",
+   "title": "오피셜히게단디즘 프리텐더 한국가수 음색 비교",
+   "published": "2026-07-27T09:00:25.000Z",
+   "format": "short",
+   "views": 1703839,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "compare",
+   "artists": [
+    "Official髭男dism"
+   ],
+   "date": "2026-07-27T09:00:25.000Z"
+  },
+  {
+   "id": "lhMiwqgEwRI",
+   "title": "오피셜히게단디즘 프리텐더 여자가수 음색 비교",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-07-27T09:00:25.000Z",
+   "topic": "compare",
+   "artists": [
+    "Official髭男dism"
+   ]
+  },
+  {
+   "id": "TxxdC_cIQpU",
+   "title": "오피셜히게단디즘 프리텐더 남자가수 음색 비교",
+   "published": "2026-07-25T03:00:25.000Z",
+   "format": "short",
+   "views": 2713474,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "compare",
+   "artists": [
+    "Official髭男dism"
+   ],
+   "date": "2026-07-25T03:00:25.000Z"
+  },
+  {
+   "id": "ifw-p1JGoj4",
+   "title": "비오는 날 보카로 곡 비와 페트라",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-07-25T03:00:25.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "Te3fmjYuJSs",
+   "title": "2026 상반기 JPOP 내한공연 관객수 TOP10",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-07-25T03:00:25.000Z",
+   "topic": "rank",
+   "artists": []
+  },
+  {
+   "id": "qHKm6AbRL5c",
+   "title": "스파이더맨이 되고 새끼발가락을 잃은 미세스",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-07-25T03:00:25.000Z",
+   "topic": "story",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "M4n8krE3ib4",
+   "title": "2026 JPOP 내한 라인업 2탄",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-07-25T03:00:25.000Z",
+   "topic": "news",
+   "artists": []
+  },
+  {
+   "id": "5hqXPI9CM5k",
+   "title": "한국에서 뮤비 찍은 일본밴드",
+   "format": "short",
+   "checkedAt": 1798157879512,
+   "tr": false,
+   "near": "2026-07-25T03:00:25.000Z",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "DKMgSbg4jCE",
+   "title": "타케나카 유다이×여동생 - 점묘의 노래(点描の唄) cover │ 가사/해석/번역",
+   "published": "2026-07-16T03:00:12.000Z",
+   "format": "long",
+   "views": 4908,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [],
+   "date": "2026-07-16T03:00:12.000Z"
+  },
+  {
+   "id": "2s-sTAgBg6k",
+   "title": "바운디 괴수의 꽃노래 남자가수 음색 비교",
+   "published": "2026-07-13T09:00:29.000Z",
+   "format": "short",
+   "views": 1163926,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "compare",
+   "artists": [
+    "Vaundy"
+   ],
+   "date": "2026-07-13T09:00:29.000Z"
+  },
+  {
+   "id": "LRBFYSNuXaw",
+   "title": "Mrs. GREEN APPLE - Brand New | 가사/발음/자막",
+   "published": "2026-07-13T05:52:42.000Z",
+   "format": "long",
+   "views": 159674,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2026-07-13T05:52:42.000Z"
+  },
+  {
+   "id": "eHM8ViOOGLE",
+   "title": "함께 부르자🎤「바운디(Vaundy) - 괴수의 꽃노래 라이브│DOME TOUR 2026 \"SILENCE\" at TOKYO DOME」가사/해석/번역",
+   "published": "2026-05-11T15:02:10.000Z",
+   "format": "long",
+   "views": 112529,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "lyrics",
+   "artists": [
+    "Vaundy"
+   ],
+   "date": "2026-05-11T15:02:10.000Z"
+  },
+  {
+   "id": "zhJZi9rFpqU",
+   "title": "Mrs. GREEN APPLE(미세스 그린 애플) - WanteD! WanteD! 라이브」가사/해석/번역",
+   "published": "2026-05-10T15:06:08.000Z",
+   "format": "long",
+   "views": 4468,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2026-05-10T15:06:08.000Z"
+  },
+  {
+   "id": "aZWKDei8YD4",
+   "title": "이 사랑이 닿기를!💙 Mrs. GREEN APPLE(미세스 그린 애플) - 블루 앰비언스(ブルーアンビエンス) 라이브」가사/해석/번역",
+   "published": "2026-05-04T08:09:22.000Z",
+   "format": "long",
+   "views": 9076,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2026-05-04T08:09:22.000Z"
+  },
+  {
+   "id": "8F9mdHDiQi4",
+   "title": "나의 모습 그대로 있어도 괜찮아🌻Mrs. GREEN APPLE(미세스 그린 애플) - 달링(ダーリン) 라이브」가사/해석/번역",
+   "published": "2026-04-30T03:30:04.000Z",
+   "format": "long",
+   "views": 4547,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2026-04-30T03:30:04.000Z"
+  },
+  {
+   "id": "hExs4X50zc0",
+   "title": "오오모리 모토키(大森 元貴) - MOYOOSHI(催し, 모요오시)  | 가사/발음/자막",
+   "published": "2026-04-27T14:57:03.000Z",
+   "format": "long",
+   "views": 11222,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2026-04-27T14:57:03.000Z"
+  },
+  {
+   "id": "Aisu0zFTXiQ",
+   "title": "고려청자 성시경의 히로인 댓글 반응",
+   "published": "2026-04-09T09:40:42.000Z",
+   "format": "short",
+   "views": 2003380,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "story",
+   "artists": [],
+   "date": "2026-04-09T09:40:42.000Z"
+  },
+  {
+   "id": "7ydK_C3nSkY",
+   "title": "생명의 불꽃이 꺼질 때까지🔥「Mrs. GREEN APPLE - 인페르노(インフェルノ) 라이브」가사/해석/번역",
+   "published": "2026-04-05T02:48:49.000Z",
+   "format": "long",
+   "views": 8123,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2026-04-05T02:48:49.000Z"
+  },
+  {
+   "id": "P60YrnIUBy8",
+   "title": "나의 인생은 정말 멋져🌻「Mrs. GREEN APPLE - GOOD DAY 라이브」가사/해석/번역",
+   "published": "2026-03-28T02:17:02.000Z",
+   "format": "long",
+   "views": 7444,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2026-03-28T02:17:02.000Z"
+  },
+  {
+   "id": "0EwbiS_vqJk",
+   "title": "【𝐉𝐏𝐎𝐏 𝐏𝐥𝐚𝐲𝐥𝐢𝐬𝐭】벚꽃, 그 아래에서 듣는 봄🌸",
+   "published": "2026-03-24T03:00:00.000Z",
+   "format": "long",
+   "views": 2519,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "playlist",
+   "artists": [],
+   "date": "2026-03-24T03:00:00.000Z"
+  },
+  {
+   "id": "eh-6DZAu5ic",
+   "title": "🎵 Mrs. GREEN APPLE - Inferno │ Covered by 타케나카 유다이",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "near": "2026-03-24T03:00:00.000Z",
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "RoudYFQllQE",
+   "title": "상처마저 자랑스러운 꽃이 되자🌼「Mrs. GREEN APPLE - アポロドロス(아폴로도로스) 라이브」가사/해석/번역",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "near": "2026-03-24T03:00:00.000Z",
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "pnx3cmElLLA",
+   "title": "카구야 미쿠 개다리춤의 진실",
+   "published": "2026-02-10T03:01:02.000Z",
+   "format": "short",
+   "views": 1395115,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "story",
+   "artists": [],
+   "date": "2026-02-10T03:01:02.000Z"
+  },
+  {
+   "id": "8ZgDI4C6adM",
+   "title": "Mrs. GREEN APPLE(미세스 그린 애플) - lulu.  | 가사/발음/자막",
+   "published": "2026-01-12T15:36:35.000Z",
+   "format": "long",
+   "views": 20464,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2026-01-12T15:36:35.000Z"
+  },
+  {
+   "id": "qYqBCT0_2Fk",
+   "title": "나는 나로서 살아가❄️「Mrs. GREEN APPLE - 私(나, 와타시) 라이브」가사/해석/번역",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "near": "2026-01-12T15:36:35.000Z",
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "SbQ1TbnWnv4",
+   "title": "2025 일본 가라오케 노래방 순위",
+   "published": "2025-11-27T03:00:39.000Z",
+   "format": "short",
+   "views": 2427066,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "rank",
+   "artists": [],
+   "date": "2025-11-27T03:00:39.000Z"
+  },
+  {
+   "id": "4kqAmcVuXaM",
+   "title": "요아소비 보컬, 이쿠라가 걸어온 10년",
+   "published": "2025-10-18T03:00:09.000Z",
+   "format": "short",
+   "views": 1971643,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "story",
+   "artists": [
+    "YOASOBI"
+   ],
+   "date": "2025-10-18T03:00:09.000Z"
+  },
+  {
+   "id": "fyy2XPConEs",
+   "title": "2025 노벨브라이트 내한「Sunny drop」세션위주 직캠 번역",
+   "published": "2025-10-15T15:55:57.000Z",
+   "format": "long",
+   "views": 1536,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "lyrics",
+   "artists": [
+    "Novelbright"
+   ],
+   "date": "2025-10-15T15:55:57.000Z"
+  },
+  {
+   "id": "Cg-ZOxD4e2M",
+   "title": "「유다이가 한국 팬에게 전하는 메세지, 그리고 카노푸스」 한국어 번역│251011 노벨브라이트 내한영상 직캠",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "near": "2025-10-15T15:55:57.000Z",
+   "topic": "lyrics",
+   "artists": [
+    "Novelbright"
+   ]
+  },
+  {
+   "id": "tHsliIMHt34",
+   "title": "251011 노벨브라이트 내한 「Walking with you 직캠」 번역",
+   "published": "2025-10-12T06:24:31.000Z",
+   "format": "long",
+   "views": 11585,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "lyrics",
+   "artists": [
+    "Novelbright"
+   ],
+   "date": "2025-10-12T06:24:31.000Z"
+  },
+  {
+   "id": "njENJVKRuAM",
+   "title": "츠키가 부른 IRIS OUT",
+   "published": "2025-10-08T03:00:56.000Z",
+   "format": "short",
+   "views": 2004640,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "cover",
+   "artists": [
+    "tuki."
+   ],
+   "date": "2025-10-08T03:00:56.000Z"
+  },
+  {
+   "id": "201qjcdQT0A",
+   "title": "[JPOP추천💿] Mrs. GREEN APPLE(미세스 그린 애플) - GOOD DAY  | 가사/발음/자막",
+   "published": "2025-09-29T14:24:28.000Z",
+   "format": "long",
+   "views": 25421,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "playlist",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2025-09-29T14:24:28.000Z"
+  },
+  {
+   "id": "MhHtH4uuEu4",
+   "title": "절대 손을 놓지 않을거야🔥「Novelbright - Walking with you 라이브」가사/해석/번역",
+   "published": "2025-09-23T09:00:36.000Z",
+   "format": "long",
+   "views": 23209,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Novelbright"
+   ],
+   "date": "2025-09-23T09:00:36.000Z"
+  },
+  {
+   "id": "PGphJmSwpE8",
+   "title": "방구석, 길바닥. 그리고 가왕까지",
+   "published": "2025-09-05T03:00:20.000Z",
+   "format": "short",
+   "views": 4353711,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "story",
+   "artists": [],
+   "date": "2025-09-05T03:00:20.000Z"
+  },
+  {
+   "id": "PgAL8_tiWr4",
+   "title": "[JPOP추천💿] Novelbright - 상냥함의 검(優しさの剣)  | 가사/발음/자막",
+   "published": "2025-08-27T09:00:39.000Z",
+   "format": "long",
+   "views": 4006,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "playlist",
+   "artists": [
+    "Novelbright"
+   ],
+   "date": "2025-08-27T09:00:39.000Z"
+  },
+  {
+   "id": "NO7TW_qddQ0",
+   "title": "나는 나를 사랑해🍏「Mrs. GREEN APPLE - 라일락(ライラック) 라이브」가사/해석/번역",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "near": "2025-08-27T09:00:39.000Z",
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "27Y5ovCpijc",
+   "title": "[JPOP추천💿] UMEILO - 고공(高空)  | 가사/발음/자막",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "near": "2025-08-27T09:00:39.000Z",
+   "topic": "playlist",
+   "artists": []
+  },
+  {
+   "id": "hv48216MChE",
+   "title": "미세스 노래 중 평생 한 곡만 듣는다면?",
+   "published": "2025-08-20T03:00:47.000Z",
+   "format": "short",
+   "views": 1436748,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "rank",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2025-08-20T03:00:47.000Z"
+  },
+  {
+   "id": "2q8xIus2M0I",
+   "title": "패배자니까 추억 밖에 없거든🐕「요루시카 - 패배자에게 앵콜은 필요 없어 라이브」가사/해석/번역",
+   "published": "2025-08-19T09:00:04.000Z",
+   "format": "long",
+   "views": 10700,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "요루시카"
+   ],
+   "date": "2025-08-19T09:00:04.000Z"
+  },
+  {
+   "id": "_iAzonQO-NA",
+   "title": "[JPOP추천💿] Mrs. GREEN APPLE - 여름의 그림자(夏の影)  | 가사/발음/자막",
+   "published": "2025-08-15T11:30:32.000Z",
+   "format": "long",
+   "views": 6037,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "playlist",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2025-08-15T11:30:32.000Z"
+  },
+  {
+   "id": "0jDqoMZfexs",
+   "title": "기대를 하면 비참해질 뿐이야🩸「Mrs. GREEN APPLE - A priori(ア・プリオリ) 라이브」가사/해석/번역",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "near": "2025-08-15T11:30:32.000Z",
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "ZkezRTvbCGE",
+   "title": "[JPOP추천💿] BUMP OF CHICKEN - Fighter(ファイター)  | 가사/발음/자막",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "near": "2025-08-15T11:30:32.000Z",
+   "topic": "playlist",
+   "artists": []
+  },
+  {
+   "id": "GNCQI2VuWQA",
+   "title": "미래를 향해 달려갈게🛫「Novelbright - Canopus(카노푸스) 라이브」가사/해석/번역",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "near": "2025-08-15T11:30:32.000Z",
+   "topic": "lyrics",
+   "artists": [
+    "Novelbright"
+   ]
+  },
+  {
+   "id": "CSFvQlXfRpM",
+   "title": "[JPOP추천💿] Novelbright - 내일 또 만나(また明日)  | 가사/발음/자막",
+   "published": "2025-08-08T09:00:24.000Z",
+   "format": "long",
+   "views": 1646,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "playlist",
+   "artists": [
+    "Novelbright"
+   ],
+   "date": "2025-08-08T09:00:24.000Z"
+  },
+  {
+   "id": "PCi97MHVoCE",
+   "title": "변할 수 없어 우리는🐾「Vaundy - 주름맞추기(しわあわせ) 라이브」가사/해석/번역",
+   "published": "2025-07-25T09:00:40.000Z",
+   "format": "long",
+   "views": 330090,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Vaundy"
+   ],
+   "date": "2025-07-25T09:00:40.000Z"
+  },
+  {
+   "id": "3pkCzQHi0bQ",
+   "title": "[JPOP추천💿] Mrs. GREEN APPLE - Carrying Happiness  | 가사/발음/자막",
+   "published": "2025-07-22T15:01:15.000Z",
+   "format": "long",
+   "views": 13662,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "playlist",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2025-07-22T15:01:15.000Z"
+  },
+  {
+   "id": "vgYZTHQAwxE",
+   "title": "최고의 약은 바로 너야💊「Leina(레이나) - medicine(메디신) 라이브」가사/해석/번역",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "near": "2025-07-22T15:01:15.000Z",
+   "topic": "lyrics",
+   "artists": []
+  },
+  {
+   "id": "YIrFlR5B4hA",
+   "title": "[JPOP추천💿] 유우리(優里) - 연인이 아니게 된 날(恋人じゃなくなった日)  | 가사/발음/자막",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "near": "2025-07-22T15:01:15.000Z",
+   "topic": "playlist",
+   "artists": [
+    "유우리"
+   ]
+  },
+  {
+   "id": "3KaOOyUqKOI",
+   "title": "덧없이 아름다운 청춘🎐「Mrs. GREEN APPLE - soFt-dRink 라이브」가사/해석/번역",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "near": "2025-07-22T15:01:15.000Z",
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "mmXRnw4Zc9w",
+   "title": "[JPOP추천💿] Vaundy(바운디) - 괴수의 꽃노래(怪獣の花唄)  | 가사/발음/자막",
+   "published": "2025-07-14T09:01:17.000Z",
+   "format": "long",
+   "views": 2472,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "playlist",
+   "artists": [
+    "Vaundy"
+   ],
+   "date": "2025-07-14T09:01:17.000Z"
+  },
+  {
+   "id": "z4DuMYLdgfQ",
+   "title": "너를 알고 싶어🧸「Mrs. GREEN APPLE - 콜럼버스 Live」 가사/해석/번역",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "near": "2025-07-14T09:01:17.000Z",
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "JrEsQ5ba3LQ",
+   "title": "[JPOP추천💿] WANIMA(와니마) - 함께(ともに)  | 가사/발음/자막",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "near": "2025-07-14T09:01:17.000Z",
+   "topic": "playlist",
+   "artists": []
+  },
+  {
+   "id": "HHWEzzwmLyw",
+   "title": "미세스그린애플 레전드 무대실수?!",
+   "published": "2025-07-11T13:48:38.000Z",
+   "format": "short",
+   "views": 3022424,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "story",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2025-07-11T13:48:38.000Z"
+  },
+  {
+   "id": "P5rYR1W-j2E",
+   "title": "꽃으로 점치는 연가🌸「바운디(Vaundy) - 꽃점(花占い) Live」 가사/해석/번역",
+   "published": "2025-07-09T15:12:45.000Z",
+   "format": "long",
+   "views": 33662,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Vaundy"
+   ],
+   "date": "2025-07-09T15:12:45.000Z"
+  },
+  {
+   "id": "U1WjmwJLArY",
+   "title": "[JPOP추천💿] n-buna(나부나) - 해바라기(向日葵)  | 가사/발음/자막",
+   "published": "2025-07-06T10:24:52.000Z",
+   "format": "long",
+   "views": 24644,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "playlist",
+   "artists": [
+    "요루시카"
+   ],
+   "date": "2025-07-06T10:24:52.000Z"
+  },
+  {
+   "id": "8NRl6MXVYac",
+   "title": "맑고 맑아져라, 하늘아🌻「요루시카 - 맑은 날 Live」 가사/해석/번역",
+   "published": "2025-07-05T03:00:23.000Z",
+   "format": "long",
+   "views": 47293,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "요루시카"
+   ],
+   "date": "2025-07-05T03:00:23.000Z"
+  },
+  {
+   "id": "TDQIYb_K6hA",
+   "title": "[JPOP추천💿] 요루시카(ヨルシカ) - 노틸러스(ノーチラス)  | 가사/발음/자막",
+   "published": "2025-06-14T03:00:36.000Z",
+   "format": "long",
+   "views": 8412,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "playlist",
+   "artists": [
+    "요루시카"
+   ],
+   "date": "2025-06-14T03:00:36.000Z"
+  },
+  {
+   "id": "_wyr-knPxUs",
+   "title": "[JPOP추천💿] SPYAIR - 네가 있던 여름(君がいた夏)  | 가사/발음/자막",
+   "published": "2025-06-10T13:52:06.000Z",
+   "format": "long",
+   "views": 3836,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "playlist",
+   "artists": [],
+   "date": "2025-06-10T13:52:06.000Z"
+  },
+  {
+   "id": "rLJEt510ni8",
+   "title": "[JPOP추천💿] Mrs. GREEN APPLE - 나라는 것(僕のこと)  | 가사/발음/자막",
+   "published": "2025-06-08T10:24:21.000Z",
+   "format": "long",
+   "views": 32165,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "playlist",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2025-06-08T10:24:21.000Z"
+  },
+  {
+   "id": "nt9YICtvtlg",
+   "title": "지금 들어도 소름돋는 명곡🎤「LISA - Crossing Field 라이브」|  가사/해석/번역",
+   "published": "2025-06-07T03:00:54.000Z",
+   "format": "long",
+   "views": 5017,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [],
+   "date": "2025-06-07T03:00:54.000Z"
+  },
+  {
+   "id": "PPGwk8nG3P8",
+   "title": "[JPOP추천💿] Riria.(리리아.) - 실연 노래를 잔뜩 듣고 울기만 하는 나는 이제.  | 가사/해석/번역",
+   "published": "2025-06-06T09:00:41.000Z",
+   "format": "long",
+   "views": 3284,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "playlist",
+   "artists": [],
+   "date": "2025-06-06T09:00:41.000Z"
+  },
+  {
+   "id": "rwvbedMRyKE",
+   "title": "페이즈1 날것의 맛 미세스🍏 「Mrs. GREEN APPLE - 안전패(アンゼンパイ) 라이브」|  가사/해석/번역",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "near": "2025-06-06T09:00:41.000Z",
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "OX805rvYQT8",
+   "title": "[JPOP추천💿] 카와사키 타카야(川崎鷹也) - 엔딩 크레딧(エンドロール)  | 가사/해석/번역",
+   "published": "2025-06-03T17:32:24.000Z",
+   "format": "long",
+   "views": 3051,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "playlist",
+   "artists": [],
+   "date": "2025-06-03T17:32:24.000Z"
+  },
+  {
+   "id": "zTogwXumYlw",
+   "title": "당신을 생각할 때마다..🌀 바운디(Vaundy) - 풍신(風神) 라이브  | 가사/해석/번역",
+   "published": "2025-06-02T12:15:09.000Z",
+   "format": "long",
+   "views": 22850,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Vaundy"
+   ],
+   "date": "2025-06-02T12:15:09.000Z"
+  },
+  {
+   "id": "PiEaGOBwgA4",
+   "title": "나, 사실은 알고 있었어🫧 요루시카(ヨルシカ) - 말해줘(言って。) [한국어가사/발음/해석]",
+   "published": "2025-06-01T11:05:50.000Z",
+   "format": "long",
+   "views": 1391,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "lyrics",
+   "artists": [
+    "요루시카"
+   ],
+   "date": "2025-06-01T11:05:50.000Z"
+  },
+  {
+   "id": "pquPJAVnElE",
+   "title": "요루시카(ヨルシカ) - 말해줘(言って) 라이브  | 가사/해석/번역",
+   "published": "2025-05-30T13:37:33.000Z",
+   "format": "long",
+   "views": 15071,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "요루시카"
+   ],
+   "date": "2025-05-30T13:37:33.000Z"
+  },
+  {
+   "id": "N3J9P5fvREQ",
+   "title": "모든 게 다 엉망진창이야💫「유우리×Hiro(MY FIRST STORY) – I'm a mess 어쿠스틱 버전」 한글자막/가사",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "near": "2025-05-30T13:37:33.000Z",
+   "topic": "lyrics",
+   "artists": [
+    "유우리"
+   ]
+  },
+  {
+   "id": "tagnLKTRC9s",
+   "title": "아, 얼마나 근사한 날인가🌄「Mrs. GREEN APPLE(미세스 그린 애플) - 나라는 것(僕のこと) 라이브 4K」가사/해석/번역",
+   "published": "2025-03-25T13:30:41.000Z",
+   "format": "long",
+   "views": 318564,
+   "viewsAt": 1798151623860,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2025-03-25T13:30:41.000Z"
+  },
+  {
+   "id": "JKGTyFlujOQ",
+   "title": "유우리, 한국술집에서 「레오」를 불러보았다!",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "near": "2025-03-25T13:30:41.000Z",
+   "topic": "lyrics",
+   "artists": [
+    "유우리"
+   ]
+  },
+  {
+   "id": "ep4sMyMy4UI",
+   "title": "지금의 나를 만든 건 바로 너야🎆「아타라요(あたらよ) - 나는...(僕は...) 라이브」가사/해석/번역",
+   "published": "2025-03-16T22:00:26.000Z",
+   "format": "long",
+   "views": 6661,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "아타라요"
+   ],
+   "date": "2025-03-16T22:00:26.000Z"
+  },
+  {
+   "id": "2PHqcX13b4w",
+   "title": "빠져들어가, 깊은 곳으로🌌「Mrs. GREEN APPLE(미세스 그린 애플) - Loneliness 라이브」가사/해석/번역",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "near": "2025-03-16T22:00:26.000Z",
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "9SIKx_2LW8g",
+   "title": "힘든 오늘을 보낸 당신을 위한 노래🌇「Saucy Dog(사우시도그) - 상냥함이 넘치는 세상에서 라이브」가사/해석/번역",
+   "published": "2025-03-07T10:05:00.000Z",
+   "format": "long",
+   "views": 5314,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Saucy Dog"
+   ],
+   "date": "2025-03-07T10:05:00.000Z"
+  },
+  {
+   "id": "W13CKoWq1n4",
+   "title": "이젠 너희 차례야! 「Mrs. GREEN APPLE(미세스 그린 애플) - 푸름과 여름(青と夏) 라이브」 한국어/가사/자막",
+   "published": "2025-03-02T13:12:37.000Z",
+   "format": "long",
+   "views": 475046,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2025-03-02T13:12:37.000Z"
+  },
+  {
+   "id": "uxqag_b5vDA",
+   "title": "미세스 그린 애플│2025 한국 내한 라이브 풀버전│한글자막/번역│4K",
+   "published": "2025-02-23T01:00:54.000Z",
+   "format": "long",
+   "views": 271521,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2025-02-23T01:00:54.000Z"
+  },
+  {
+   "id": "OFPOM904aLI",
+   "title": "이젠 돌아갈 수 없어🔥 「Novelbright(노벨브라이트) - seeker 라이브」 가사/해석/번역",
+   "published": "2025-01-05T12:35:00.000Z",
+   "format": "long",
+   "views": 8044,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Novelbright"
+   ],
+   "date": "2025-01-05T12:35:00.000Z"
+  },
+  {
+   "id": "ysrs7pRHkwM",
+   "title": "올해는 모두 잘 될거야!🎉│J-POP 𝐏𝐥𝐚𝐲𝐥𝐢𝐬𝐭",
+   "published": "2025-01-01T14:21:37.000Z",
+   "format": "long",
+   "views": 2515,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "playlist",
+   "artists": [],
+   "date": "2025-01-01T14:21:37.000Z"
+  },
+  {
+   "id": "fKxMOOcJCqM",
+   "title": "추운 겨울, JPOP과 함께하다☃️│𝐏𝐥𝐚𝐲𝐥𝐢𝐬𝐭",
+   "published": "2024-12-24T16:57:34.000Z",
+   "format": "long",
+   "views": 1877,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "playlist",
+   "artists": [],
+   "date": "2024-12-24T16:57:34.000Z"
+  },
+  {
+   "id": "8XZC4yKXdDI",
+   "title": "「Mrs. GREEN APPLE(미세스 그린 애플) - Studio Session Live 3」 한국어/가사/자막",
+   "published": "2024-12-03T12:35:00.000Z",
+   "format": "long",
+   "views": 932704,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2024-12-03T12:35:00.000Z"
+  },
+  {
+   "id": "p6Ri6nvcMf0",
+   "title": "요루시카(ヨルシカ) - 그저 네게 맑아라(ただ君に晴れ) 라이브 4K  | 가사/해석/번역",
+   "published": "2024-11-21T09:15:04.000Z",
+   "format": "long",
+   "views": 56050,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "요루시카"
+   ],
+   "date": "2024-11-21T09:15:04.000Z"
+  },
+  {
+   "id": "dVujK4I6bM4",
+   "title": "떠오르는 초신성 제이팝 밴드🌠「GARDEN IN THE CITY - 동틀 녘의 별에게(夜明けのホシに)」 가사/해석/번역",
+   "published": "2024-11-20T09:15:01.000Z",
+   "format": "long",
+   "views": 4403,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [],
+   "date": "2024-11-20T09:15:01.000Z"
+  },
+  {
+   "id": "GdkY1VGX9uo",
+   "title": "KK(카미키타 켄)│ 2024 10주년 내한 라이브 영상 풀버전 4K",
+   "published": "2024-11-18T11:25:00.000Z",
+   "format": "long",
+   "views": 20800,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "cover",
+   "artists": [],
+   "date": "2024-11-18T11:25:00.000Z"
+  },
+  {
+   "id": "zw7zXLMgA48",
+   "title": "복제품이니까 재밌는거야🔥 「바운디 – 레플리카(replica) 라이브」가사/해석/자막",
+   "published": "2024-11-17T11:37:28.000Z",
+   "format": "long",
+   "views": 14734,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Vaundy"
+   ],
+   "date": "2024-11-17T11:37:28.000Z"
+  },
+  {
+   "id": "0gT24Ly0RWs",
+   "title": "변함없이 사랑 속에서 살아가겠지🎈「바운디 – 무희(踊り子) 라이브」 가사/해석/자막",
+   "published": "2024-11-16T12:30:01.000Z",
+   "format": "long",
+   "views": 85334,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Vaundy"
+   ],
+   "date": "2024-11-16T12:30:01.000Z"
+  },
+  {
+   "id": "dRqaSjYjFls",
+   "title": "나는 사랑을 했던 걸까🌇「요루시카 – 사양(斜陽) Live 4K」 가사/해석/자막",
+   "published": "2024-09-03T13:01:02.000Z",
+   "format": "long",
+   "views": 121425,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "요루시카"
+   ],
+   "date": "2024-09-03T13:01:02.000Z"
+  },
+  {
+   "id": "BKBjRY1qM4c",
+   "title": "아직 끝낼 순 없어!🔥「Mrs. GREEN APPLE(미세스그린애플) – Magic 라이브 4K」 가사/해석/자막",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "near": "2024-09-03T13:01:02.000Z",
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "U_ROY4xKE5c",
+   "title": "내가 미워질 때 꼭 들었으면 하는 노래🧸「요아소비(YOASOBI) – 군청(群青) 라이브 4K」 가사/해석/자막",
+   "published": "2024-09-02T09:00:26.000Z",
+   "format": "long",
+   "views": 329209,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "YOASOBI"
+   ],
+   "date": "2024-09-02T09:00:26.000Z"
+  },
+  {
+   "id": "qVuzFoEsA2k",
+   "title": "사랑의 꽃을 당신에게🌸「아이묭(AIMYON) - 사랑의 꽃(愛の花) 라이브 4K」 가사/해석/자막",
+   "published": "2024-08-28T13:45:08.000Z",
+   "format": "long",
+   "views": 59014,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "아이묭"
+   ],
+   "date": "2024-08-28T13:45:08.000Z"
+  },
+  {
+   "id": "7abQVAZzLIY",
+   "title": "이 사랑이 결실을 맺을 수 있길🎎「아이묭(AIMYON) - 벌거벗은 마음(裸の心) 라이브 4K」 가사/해석/자막",
+   "published": "2024-08-26T09:15:00.000Z",
+   "format": "long",
+   "views": 122195,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "아이묭"
+   ],
+   "date": "2024-08-26T09:15:00.000Z"
+  },
+  {
+   "id": "LBjIgOqWl6c",
+   "title": "보이지 않는 선을 이어나가자🌠「유우리(優里) – 베텔기우스 라이브 4K」 가사/자막/해석",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "near": "2024-08-26T09:15:00.000Z",
+   "topic": "lyrics",
+   "artists": [
+    "유우리"
+   ]
+  },
+  {
+   "id": "-0XdpOCsJrg",
+   "title": "사랑을 전할 방법을 찾아왔어💌「Novelbright(노벨브라이트) – 눈의 소리 라이브 4K」 한글자막/가사",
+   "published": "2024-08-24T03:00:00.000Z",
+   "format": "long",
+   "views": 31322,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Novelbright"
+   ],
+   "date": "2024-08-24T03:00:00.000Z"
+  },
+  {
+   "id": "h27Asy9l_6Q",
+   "title": "나는 꿈을 움켜쥐고 있어✊「Mrs. GREEN APPLE(미세스그린애플) – Dear 라이브 4K」 한글자막/가사",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "near": "2024-08-24T03:00:00.000Z",
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "za3IbEd0FsQ",
+   "title": "사우시도그 내한 예습🎸│Saucy Dog - 언젠가(いつか, 이츠카) 라이브 4K [가사/번역/해석]",
+   "published": "2024-08-21T14:26:09.000Z",
+   "format": "long",
+   "views": 30442,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Saucy Dog"
+   ],
+   "date": "2024-08-21T14:26:09.000Z"
+  },
+  {
+   "id": "HQ7WKnfIXAU",
+   "title": "이제와서 후회해도 늦었어💥「다이핀치(大ピンチ) - 적색편이(赤方偏移)」 가사/해석/번역",
+   "published": "2024-08-20T13:32:35.000Z",
+   "format": "long",
+   "views": 3335,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [],
+   "date": "2024-08-20T13:32:35.000Z"
+  },
+  {
+   "id": "WXicLdeqZcI",
+   "title": "우린 그날 그대로야🌇「Mrs. GREEN APPLE(미세스그린애플) – 주황빛(橙, 다이다이) 라이브」 한글자막/가사",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "near": "2024-08-20T13:32:35.000Z",
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "dw7c8doW1jg",
+   "title": "지금이야, 커튼콜!🎪 「유우리(Yuuri) – 커튼콜(カーテンコール) 어쿠스틱 버전」 한글자막/가사",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "near": "2024-08-20T13:32:35.000Z",
+   "topic": "lyrics",
+   "artists": [
+    "유우리"
+   ]
+  },
+  {
+   "id": "-TWqGSN5AVA",
+   "title": "여름아, 끝나지 말아줘🎆 「Mrs. GREEN APPLE(미세스그린애플) – 점묘의 노래(点描の唄) 라이브」 한글자막/가사",
+   "published": "2024-08-15T03:00:00.000Z",
+   "format": "long",
+   "views": 507320,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2024-08-15T03:00:00.000Z"
+  },
+  {
+   "id": "SAFkZzqkQ7k",
+   "title": "자, 사람이 되자!🌟 「Mrs. GREEN APPLE(미세스그린애플) – familie(파밀리에) 라이브」 한글자막/가사",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "near": "2024-08-15T03:00:00.000Z",
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "xHrMfduvYWI",
+   "title": "자, 시작해보자!☀「녹황색사회(緑黄色社会) - 시작의 노래(始まりの歌) 라이브」 가사/해석/번역",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "near": "2024-08-15T03:00:00.000Z",
+   "topic": "lyrics",
+   "artists": []
+  },
+  {
+   "id": "CaCA2GkDCPs",
+   "title": "Mrs. GREEN APPLE - 언러브리스(アンラブレス) 한글화 및 원본 영상 비교 영상",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "near": "2024-08-15T03:00:00.000Z",
+   "topic": "story",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "4DJn3uSThEg",
+   "title": "【LIVE】바운디(Vaundy) - 나폴리(napori)  | 가사/해석/번역",
+   "published": "2024-05-24T09:30:01.000Z",
+   "format": "long",
+   "views": 57554,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Vaundy"
+   ],
+   "date": "2024-05-24T09:30:01.000Z"
+  },
+  {
+   "id": "gB684mV8K20",
+   "title": "「유우리×마티(Let me know) - 거짓 사랑과 하이볼(偽愛とハイボール) 어쿠스틱 버전 콜라보」 가사/해석/번역",
+   "published": "2024-05-22T13:45:02.000Z",
+   "format": "long",
+   "views": 63438,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "유우리"
+   ],
+   "date": "2024-05-22T13:45:02.000Z"
+  },
+  {
+   "id": "527YGxMdlLI",
+   "title": "LET ME KNOW(렛미노우) 홍대역 버스킹 라이브 풀버전 | 자막/번역/가사",
+   "published": "2024-05-19T12:23:53.000Z",
+   "format": "long",
+   "views": 16493,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "lyrics",
+   "artists": [],
+   "date": "2024-05-19T12:23:53.000Z"
+  },
+  {
+   "id": "xwJdqwbe-Cs",
+   "title": "애매하게 한 당신이 나쁜거야🥃 LET ME KNOW - 거짓 사랑과 하이볼(偽愛とハイボール) 뮤직비디오 가사/해석/번역",
+   "published": "2024-05-18T17:45:01.000Z",
+   "format": "long",
+   "views": 277179,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [],
+   "date": "2024-05-18T17:45:01.000Z"
+  },
+  {
+   "id": "IJ8QJjS8CLM",
+   "title": "Novelbright(노벨브라이트) 강남역 버스킹 라이브 풀버전 | 자막/번역/가사",
+   "published": "2024-05-08T16:19:22.000Z",
+   "format": "long",
+   "views": 148046,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "lyrics",
+   "artists": [
+    "Novelbright"
+   ],
+   "date": "2024-05-08T16:19:22.000Z"
+  },
+  {
+   "id": "wkRWNO94SpA",
+   "title": "즛토마요(ZUTOMAYO) - 네가 있어 물거품이 돼(君がいて水になる) LIVE 한글자막",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "near": "2024-05-08T16:19:22.000Z",
+   "topic": "lyrics",
+   "artists": []
+  },
+  {
+   "id": "7AFazC5DFDY",
+   "title": "나는 계속 노래하고 있어🎤 「Amberʼs × IKE - 브라더 브라더」 가사/해석/번역",
+   "published": "2024-04-28T14:07:53.000Z",
+   "format": "long",
+   "views": 10925,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "이케(IKE)"
+   ],
+   "date": "2024-04-28T14:07:53.000Z"
+  },
+  {
+   "id": "laymyusVOoY",
+   "title": "Novelbright - 모습(面影) 라이브 | 가사/해석/번역",
+   "published": "2024-04-12T10:15:02.000Z",
+   "format": "long",
+   "views": 15430,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Novelbright"
+   ],
+   "date": "2024-04-12T10:15:02.000Z"
+  },
+  {
+   "id": "QaqX9CiZJaw",
+   "title": "Mrs. GREEN APPLE - ANTENNA(안테나) 라이브 《“Atlantis” on WOWOW》 가사/번역",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "near": "2024-04-12T10:15:02.000Z",
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "g85ESwxwZao",
+   "title": "내게 다시 돌아와줘..🧸│riria.(りりあ。) - 그럼, 다음에 봐(じゃあね、またね。) 가사/번역",
+   "published": "2024-04-06T13:38:39.000Z",
+   "format": "long",
+   "views": 2559,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [],
+   "date": "2024-04-06T13:38:39.000Z"
+  },
+  {
+   "id": "RY9NcikIvm0",
+   "title": "푸들이 노래도 잘하네?🐶 「바운디(Vaundy) - 괴수의 꽃노래 라이브」가사/해석/번역",
+   "published": "2024-04-02T10:15:01.000Z",
+   "format": "long",
+   "views": 26466,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Vaundy"
+   ],
+   "date": "2024-04-02T10:15:01.000Z"
+  },
+  {
+   "id": "UcjwN7iJuVQ",
+   "title": "슬픔은 반드시 지나갈거야🎆│이케(IKE) × Hi-yunk - Good Bye Forever 가사/해석/번역",
+   "published": "2024-03-31T16:37:32.000Z",
+   "format": "long",
+   "views": 21864,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "이케(IKE)"
+   ],
+   "date": "2024-03-31T16:37:32.000Z"
+  },
+  {
+   "id": "6EXXzpncnzE",
+   "title": "신주쿠에서 청춘을 노래하다🔥│아라타(新大, あらた) - 스트라이프(ストライプ)",
+   "published": "2024-03-29T10:00:04.000Z",
+   "format": "short",
+   "views": 8826,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "story",
+   "artists": [],
+   "date": "2024-03-29T10:00:04.000Z"
+  },
+  {
+   "id": "u_6d2xFuqSQ",
+   "title": "계속 너의 곁에 있고싶어🎎│Novelbright - 내일 또 만나(また明日) 라이브  | 가사/해석/번역",
+   "published": "2024-03-28T11:33:06.000Z",
+   "format": "long",
+   "views": 78745,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Novelbright"
+   ],
+   "date": "2024-03-28T11:33:06.000Z"
+  },
+  {
+   "id": "ipdOOURC-vU",
+   "title": "내가 너의 우산이 되어줄게☂️ 「Mrs. GREEN APPLE - umbrella Live」 가사/해석/번역",
+   "format": "long",
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "near": "2024-03-28T11:33:06.000Z",
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "bFcwC-2y7zM",
+   "title": "웃을 수 있는 날은 반드시 올거야!🌈「Mrs. GREEN APPLE(미세스 그린 애플) - 케세라세라(ケセラセラ) Live」 가사/해석/번역",
+   "published": "2024-01-03T10:00:40.000Z",
+   "format": "long",
+   "views": 1024993,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2024-01-03T10:00:40.000Z"
+  },
+  {
+   "id": "a_5bLeAdlLs",
+   "title": "유우리(優里)×타니 유우키(Tani Yuuki) - 몽식(바쿠, 夢喰) 콜라보 버전 | 가사/해석/번역",
+   "published": "2024-01-02T10:00:00.000Z",
+   "format": "long",
+   "views": 14719,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "유우리"
+   ],
+   "date": "2024-01-02T10:00:00.000Z"
+  },
+  {
+   "id": "THw7X_dPWPk",
+   "title": "무조건 가사 알고 들어야 하는 노래🎵「아이묭(AIMYON) - 살아왔던 거구나 라이브」가사/해석/번역",
+   "published": "2023-12-31T08:00:13.000Z",
+   "format": "long",
+   "views": 66210,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "아이묭"
+   ],
+   "date": "2023-12-31T08:00:13.000Z"
+  },
+  {
+   "id": "Jt_L_aXdOeE",
+   "title": "괴물신인 밴드 떴다..🔥 「다이핀치(大ピンチ) - 간바리야상(頑張り屋さん)」 가사/해석/번역",
+   "published": "2023-12-27T10:00:21.000Z",
+   "format": "long",
+   "views": 53264,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [],
+   "date": "2023-12-27T10:00:21.000Z"
+  },
+  {
+   "id": "So__bhbZr9k",
+   "title": "이케와 함께하는 크리스마스☃ 「IKE(이케) - MY DEAREST(마이 디어리스트)」 가사/해석/번역",
+   "published": "2023-12-24T10:52:55.000Z",
+   "format": "long",
+   "views": 14325,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "이케(IKE)"
+   ],
+   "date": "2023-12-24T10:52:55.000Z"
+  },
+  {
+   "id": "NDJ5FSsD2Zk",
+   "title": "이 세계는 댄스홀이야🎶 『Mrs. GREEN APPLE(미세스 그린 애플) - DANCE HALL(댄스홀) 라이브』 가사/해석/번역",
+   "published": "2023-12-23T07:24:04.000Z",
+   "format": "long",
+   "views": 413511,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2023-12-23T07:24:04.000Z"
+  },
+  {
+   "id": "jUhIHXCow8U",
+   "title": "이케(IKE)×무라야 코우지(村屋光二) - 레플리카(レプリカ) 라이브 [가사/해석/번역]",
+   "published": "2023-12-22T10:00:36.000Z",
+   "format": "long",
+   "views": 34686,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "이케(IKE)"
+   ],
+   "date": "2023-12-22T10:00:36.000Z"
+  },
+  {
+   "id": "9qqyGsZWUPw",
+   "title": "유우리×토미오카 아이 - 굿 바이바이(グッバイバイ) 어쿠스틱 버전 | 가사/해석/번역",
+   "published": "2023-12-19T10:00:05.000Z",
+   "format": "long",
+   "views": 153860,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "유우리"
+   ],
+   "date": "2023-12-19T10:00:05.000Z"
+  },
+  {
+   "id": "xmcw2tz2gSY",
+   "title": "노래 줬다 뺏기🎤 「바운디(Vaundy) - 역광(逆光) -replica- 라이브」가사/해석/번역",
+   "published": "2023-12-14T10:00:45.000Z",
+   "format": "long",
+   "views": 281585,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Vaundy"
+   ],
+   "date": "2023-12-14T10:00:45.000Z"
+  },
+  {
+   "id": "NF3eHkVnPcw",
+   "title": "락 버전 유우리는 어때🎸 「유우리(優里, Yuuri) - 드라이 플라워(ドライフラワ)  펑크록 버전 라이브」 [한글자막/해석]",
+   "published": "2023-12-13T10:00:11.000Z",
+   "format": "long",
+   "views": 83940,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "유우리"
+   ],
+   "date": "2023-12-13T10:00:11.000Z"
+  },
+  {
+   "id": "n9eW-37h5-I",
+   "title": "Novelbright - 사랑이라던가 애정이라던가(愛とか恋とか) 라이브  | 가사/해석/번역",
+   "published": "2023-12-12T10:00:29.000Z",
+   "format": "long",
+   "views": 184574,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Novelbright"
+   ],
+   "date": "2023-12-12T10:00:29.000Z"
+  },
+  {
+   "id": "vtX-DDJ7eX8",
+   "title": "봇치 더 록! 청춘 콤플렉스(青春コンプレックス) 라이브 [가사/발음/해석]",
+   "published": "2023-12-11T08:08:37.000Z",
+   "format": "long",
+   "views": 8587,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [],
+   "date": "2023-12-11T08:08:37.000Z"
+  },
+  {
+   "id": "L280N1xIppw",
+   "title": "유우리(優里, Yuuri) - 화조풍월(花鳥風月) 라이브 [한글자막/해석]",
+   "published": "2023-12-09T10:07:17.000Z",
+   "format": "long",
+   "views": 53634,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "유우리"
+   ],
+   "date": "2023-12-09T10:07:17.000Z"
+  },
+  {
+   "id": "pBA-I5B9UNo",
+   "title": "아직도 너를 잊지 못해..🥀 Novelbright - 달맞이 꽃(ツキミソウ) 라이브  | 가사/해석/번역",
+   "published": "2023-12-07T10:00:43.000Z",
+   "format": "long",
+   "views": 567845,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Novelbright"
+   ],
+   "date": "2023-12-07T10:00:43.000Z"
+  },
+  {
+   "id": "sUbs-_UDQzc",
+   "title": "「Mrs. GREEN APPLE(미세스 그린 애플) - Feeling(느낌)」 Studio Session Live ver[한국어/가사/자막]",
+   "published": "2023-12-06T10:00:42.000Z",
+   "format": "long",
+   "views": 19437,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2023-12-06T10:00:42.000Z"
+  },
+  {
+   "id": "x6PIViPMaX0",
+   "title": "「Mrs. GREEN APPLE(미세스 그린 애플) - Circle(서클)」 Studio Session Live ver[한국어/가사/자막]",
+   "published": "2023-12-05T10:00:45.000Z",
+   "format": "long",
+   "views": 21615,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2023-12-05T10:00:45.000Z"
+  },
+  {
+   "id": "RCc8ygwNJIY",
+   "title": "Mrs. GREEN APPLE(미세스 그린 애플) - 주황빛(橙, 다이다이) Studio Session Live ver[한국어/가사/자막]",
+   "published": "2023-12-04T10:00:30.000Z",
+   "format": "long",
+   "views": 36365,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2023-12-04T10:00:30.000Z"
+  },
+  {
+   "id": "OxgO1KVDAF4",
+   "title": "Mrs. GREEN APPLE(미세스 그린 애플) - ANTENNA(안테나) Studio Session Live ver[한국어/가사/자막]",
+   "published": "2023-12-03T09:00:24.000Z",
+   "format": "long",
+   "views": 48930,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2023-12-03T09:00:24.000Z"
+  },
+  {
+   "id": "WcoRPyujZmU",
+   "title": "Mrs. GREEN APPLE - 언러브리스(アンラブレス) 한국어 가사 뮤직비디오 버전",
+   "published": "2023-12-01T10:00:34.000Z",
+   "format": "long",
+   "views": 37291,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2023-12-01T10:00:34.000Z"
+  },
+  {
+   "id": "f1AH80n2yQI",
+   "title": "Mrs. GREEN APPLE(미세스 그린 애플) - 케세라세라(ケセラセラ) Studio Session Live 2 ver 4K [한국어/가사/자막]",
+   "published": "2023-11-26T08:30:09.000Z",
+   "format": "long",
+   "views": 42083,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2023-11-26T08:30:09.000Z"
+  },
+  {
+   "id": "A1hRIiPomVA",
+   "title": "【LIVE】바운디(Vaundy) - 벌거벗은 용사(裸の勇者)  | 가사/해석/번역",
+   "published": "2023-11-15T10:00:12.000Z",
+   "format": "long",
+   "views": 364626,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Vaundy"
+   ],
+   "date": "2023-11-15T10:00:12.000Z"
+  },
+  {
+   "id": "lC9d18qUs4g",
+   "title": "인디시절 미세스 감성 한잔해🥂 「Mrs. GREEN APPLE(미세스 그린 애플) - 무엇을 무엇을(ナニヲナニヲ) 라이브」 | 가사/해석/번역",
+   "published": "2023-11-13T12:37:27.000Z",
+   "format": "long",
+   "views": 28033,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2023-11-13T12:37:27.000Z"
+  },
+  {
+   "id": "jRSRJdpNL3E",
+   "title": "아이묭 노래 불러주는 이케🎤 「이케(IKE) - 마리골드(マリーゴールド) 라이브」 가사/해석/번역",
+   "published": "2023-11-10T10:00:41.000Z",
+   "format": "long",
+   "views": 127849,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "아이묭",
+    "이케(IKE)"
+   ],
+   "date": "2023-11-10T10:00:41.000Z"
+  },
+  {
+   "id": "Ggx4Tx0YEQI",
+   "title": "JPOP 괴물 신인의 등장🔥 「유우리(優里) x 츠키(tuki.) - 만찬가(晩餐歌) 어쿠스틱 버전 콜라보」 가사/해석/번역",
+   "published": "2023-11-07T13:50:02.000Z",
+   "format": "long",
+   "views": 1800665,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "유우리",
+    "tuki."
+   ],
+   "date": "2023-11-07T13:50:02.000Z"
+  },
+  {
+   "id": "Gb0hjyc1kIc",
+   "title": "포크송 느낌 한 스푼 아이묭🎧︎ 「아이묭 - Not Ok LIVE VIDEO」가사/해석/번역",
+   "published": "2023-11-04T13:48:13.000Z",
+   "format": "long",
+   "views": 78936,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "아이묭"
+   ],
+   "date": "2023-11-04T13:48:13.000Z"
+  },
+  {
+   "id": "htY-LZseCFk",
+   "title": "Novelbright(노벨브라이트) RaSORa 삿포로 쇼핑몰 어쿠스틱 프리라이브 | 자막/가사/해석",
+   "published": "2023-10-30T11:01:36.000Z",
+   "format": "long",
+   "views": 4337,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": false,
+   "topic": "lyrics",
+   "artists": [
+    "Novelbright"
+   ],
+   "date": "2023-10-30T11:01:36.000Z"
+  },
+  {
+   "id": "VsCrU4gzXkw",
+   "title": "Novelbright - 개막선언(開幕宣言) 라이브  | 가사/해석/번역",
+   "published": "2023-10-23T12:02:53.000Z",
+   "format": "long",
+   "views": 84286,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Novelbright"
+   ],
+   "date": "2023-10-23T12:02:53.000Z"
+  },
+  {
+   "id": "3trMCs8S0G0",
+   "title": "구원 받았던 거야, 너에게..🌠 요아소비(YOASOBI) - 상냥한 혜성 라이브  | 가사/해석/번역",
+   "published": "2023-08-27T13:45:32.000Z",
+   "format": "long",
+   "views": 82807,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "YOASOBI"
+   ],
+   "date": "2023-08-27T13:45:32.000Z"
+  },
+  {
+   "id": "o7SZ0YaT4vg",
+   "title": "지금 내 마음은 Blizzard..🧊 Mrs. GREEN APPLE(미세스 그린 애플) – Blizzard Live | 가사/해석/번역",
+   "published": "2023-08-25T16:27:02.000Z",
+   "format": "long",
+   "views": 40941,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2023-08-25T16:27:02.000Z"
+  },
+  {
+   "id": "T1_c9ZqWq0k",
+   "title": "영원히 너와 함께하고 싶어🎎 Novelbright - Walking with you 라이브 | 가사/해석/번역",
+   "published": "2023-08-23T10:30:19.000Z",
+   "format": "long",
+   "views": 140619,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Novelbright"
+   ],
+   "date": "2023-08-23T10:30:19.000Z"
+  },
+  {
+   "id": "HAl1n88a8J0",
+   "title": "나를 혼자 두지 말아줘..💬 유우리(優里, Yuuri) - 숨바꼭질(かくれんぼ) Live | 가사/해석/번역",
+   "published": "2023-08-21T10:30:05.000Z",
+   "format": "long",
+   "views": 149956,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "유우리"
+   ],
+   "date": "2023-08-21T10:30:05.000Z"
+  },
+  {
+   "id": "uBlp7ovxTTg",
+   "title": "괜찮아, 모두 잘 될 거야!🌈 Mrs. GREEN APPLE(미세스 그린 애플) - 케세라세라(ケセラセラ) Live | 가사/해석/번역",
+   "published": "2023-08-19T04:00:36.000Z",
+   "format": "long",
+   "views": 477206,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2023-08-19T04:00:36.000Z"
+  },
+  {
+   "id": "p9GqNuSRIGU",
+   "title": "네가 오길 기다리고 있어..💦 Saucy Dog(사우시도그) - 콘택트케이스(コンタクトケース) 라이브",
+   "published": "2023-08-18T11:15:03.000Z",
+   "format": "long",
+   "views": 7696,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Saucy Dog"
+   ],
+   "date": "2023-08-18T11:15:03.000Z"
+  },
+  {
+   "id": "Fafx2ldGVeo",
+   "title": "포켓몬스터의 여정이 담긴 노래🎸 BUMP OF CHICKEN - 아카시아(アカシア) 라이브",
+   "published": "2023-08-15T13:40:57.000Z",
+   "format": "long",
+   "views": 7517,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [],
+   "date": "2023-08-15T13:40:57.000Z"
+  },
+  {
+   "id": "m-0CAWIBuQ0",
+   "title": "요루시카 - 마음에 구멍이 뚫렸어 Live  | 가사/해석/번역",
+   "published": "2023-08-14T11:00:39.000Z",
+   "format": "long",
+   "views": 42148,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "요루시카"
+   ],
+   "date": "2023-08-14T11:00:39.000Z"
+  },
+  {
+   "id": "M0uLIHfsbc0",
+   "title": "【LIVE】바운디(Vaundy) - 우는 지장(泣き地蔵)  | 가사/해석/번역",
+   "published": "2023-08-11T11:00:30.000Z",
+   "format": "long",
+   "views": 192968,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Vaundy"
+   ],
+   "date": "2023-08-11T11:00:30.000Z"
+  },
+  {
+   "id": "AtEBfxM_Pvs",
+   "title": "쵸큐메이(チョーキューメイ) - 당신의 연인이 되고 싶어(貴方の恋人になりたい) 한글화 자막 Music Video | 가사/해석/번역",
+   "published": "2023-08-10T11:00:17.000Z",
+   "format": "long",
+   "views": 2075,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [],
+   "date": "2023-08-10T11:00:17.000Z"
+  },
+  {
+   "id": "lLxfH42yXFo",
+   "title": "이케가 돌아왔다😭!  ｜유우리(優里)×IKE - 레플리카(レプリカ) acoustic ver. Live 가사/해석/번역",
+   "published": "2023-08-03T14:39:26.000Z",
+   "format": "long",
+   "views": 1522263,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "유우리",
+    "이케(IKE)"
+   ],
+   "date": "2023-08-03T14:39:26.000Z"
+  },
+  {
+   "id": "PcpFUnzxWiM",
+   "title": "Ado(아도) - 永遠のあくる日(영원한 다음날) 한글화 자막 Music Video",
+   "published": "2023-07-31T10:00:25.000Z",
+   "format": "long",
+   "views": 3302,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Ado"
+   ],
+   "date": "2023-07-31T10:00:25.000Z"
+  },
+  {
+   "id": "E34LZ0R07fE",
+   "title": "생명의 불꽃이 다하는 그날까지..🔥 『Mrs. GREEN APPLE(미세스 그린 애플) -  Inferno(인페르노) Live』 가사/해석/번역",
+   "published": "2023-07-30T10:00:20.000Z",
+   "format": "long",
+   "views": 96471,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2023-07-30T10:00:20.000Z"
+  },
+  {
+   "id": "etWG93gaFW4",
+   "title": "【LIVE】바운디(Vaundy) - 도쿄플래시(東京フラッシュ)  | 가사/해석/번역",
+   "published": "2023-07-28T10:00:37.000Z",
+   "format": "long",
+   "views": 299249,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Vaundy"
+   ],
+   "date": "2023-07-28T10:00:37.000Z"
+  },
+  {
+   "id": "AHSYKh6SNmA",
+   "title": "BAK - 레플리카(レプリカ) feat. IKE M/V | 가사/해석/번역",
+   "published": "2023-07-26T17:04:56.000Z",
+   "format": "long",
+   "views": 91086,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "이케(IKE)"
+   ],
+   "date": "2023-07-26T17:04:56.000Z"
+  },
+  {
+   "id": "gsrKuAZIiEk",
+   "title": "아이묭(あいみょん) - 안녕을 말하는 오늘에(さよならの今日に) 라이브 | 가사/해석/번역",
+   "published": "2023-06-18T10:30:10.000Z",
+   "format": "long",
+   "views": 13798,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "아이묭"
+   ],
+   "date": "2023-06-18T10:30:10.000Z"
+  },
+  {
+   "id": "lQ8JSxOV_04",
+   "title": "엔하이픈 제이(ENHYPEN JAY) × 유우리 드라이플라워 라이브 [한글자막/해석]",
+   "published": "2023-06-16T10:00:41.000Z",
+   "format": "long",
+   "views": 8459,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "유우리"
+   ],
+   "date": "2023-06-16T10:00:41.000Z"
+  },
+  {
+   "id": "s2FS0mKAG8Q",
+   "title": "유우리(優里, Yuuri) - 피터팬(ピーターパン) 레전드 라이브 [한글자막/해석]",
+   "published": "2023-06-12T10:00:39.000Z",
+   "format": "long",
+   "views": 295645,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "유우리"
+   ],
+   "date": "2023-06-12T10:00:39.000Z"
+  },
+  {
+   "id": "hIIEC5vfMkY",
+   "title": "요루시카 ノーチラス(노틸러스) Live [한글/자막/번역]",
+   "published": "2023-06-10T13:15:03.000Z",
+   "format": "long",
+   "views": 66772,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "요루시카"
+   ],
+   "date": "2023-06-10T13:15:03.000Z"
+  },
+  {
+   "id": "1g51RxKD0BQ",
+   "title": "이 노래를 파도에 실어 너에게 전할게..🌊 유우리(Yuuri) - 노래하는 이의 발라드 Cover Live",
+   "published": "2023-06-04T10:00:01.000Z",
+   "format": "long",
+   "views": 17749,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "유우리"
+   ],
+   "date": "2023-06-04T10:00:01.000Z"
+  },
+  {
+   "id": "vrXz-JCydNs",
+   "title": "아이묭이 알려주는 어른이란..  『아이묭 - 떡잎(双葉)』 라이브 [한국어/가사/자막]",
+   "published": "2023-06-01T14:44:42.000Z",
+   "format": "long",
+   "views": 281082,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "아이묭"
+   ],
+   "date": "2023-06-01T14:44:42.000Z"
+  },
+  {
+   "id": "sGygEPQL56c",
+   "title": "미래를 등불로 비춰나가자🏮  『Vaundy - 등불(灯火)』 라이브 [한국어/가사/자막]",
+   "published": "2023-05-24T10:45:03.000Z",
+   "format": "long",
+   "views": 190238,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Vaundy"
+   ],
+   "date": "2023-05-24T10:45:03.000Z"
+  },
+  {
+   "id": "HvckjUtDn1M",
+   "title": "Mrs. GREEN APPLE(미세스 그린 애플) - Studio Session Live 4k [한국어/가사/자막]",
+   "published": "2023-05-22T10:15:00.000Z",
+   "format": "long",
+   "views": 1685440,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2023-05-22T10:15:00.000Z"
+  },
+  {
+   "id": "rFpiAE84ElI",
+   "title": "내일을 위해 한 걸음 더 나아가자🌠『타니 유우키(Tani Yuuki) - 다시 한번(もう一度) 라이브』 [한국어/가사/번역]",
+   "published": "2023-05-16T22:00:32.000Z",
+   "format": "long",
+   "views": 28365,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [],
+   "date": "2023-05-16T22:00:32.000Z"
+  },
+  {
+   "id": "Bnyd30Up2Rw",
+   "title": "나를 잊지 말아줘🐕 『優里(유우리) x Tani Yuuki(타니 유우키) - レオ(레오) 라이브』 [한국어/가사/번역]",
+   "published": "2023-05-16T10:00:06.000Z",
+   "format": "long",
+   "views": 458653,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "유우리"
+   ],
+   "date": "2023-05-16T10:00:06.000Z"
+  },
+  {
+   "id": "5UKJtxLmaE4",
+   "title": "청사과의 청량함에 물들어봐🍏 『Mrs. GREEN APPLE(미세스 그린 애플) - New My Normal(ニュー・マイ・ノーマル) Live 4K』 [한국어/가사/번역]",
+   "published": "2023-05-15T10:00:03.000Z",
+   "format": "long",
+   "views": 248258,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2023-05-15T10:00:03.000Z"
+  },
+  {
+   "id": "v30u3pme4RY",
+   "title": "라이브로 들으니 더 좋은 아이묭🔥『아이묭(あいみょん, AIMYON) - 흔들흔들(ユラユラ) 라이브』 [한국어/가사/번역]",
+   "published": "2023-05-14T10:00:39.000Z",
+   "format": "long",
+   "views": 56552,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "아이묭"
+   ],
+   "date": "2023-05-14T10:00:39.000Z"
+  },
+  {
+   "id": "YSpmX0wUJGU",
+   "title": "내가 아니면 다정하게 대하지 말아줘😔│Saucy Dog - あぁ、もう。(아아, 이젠..) 라이브[가사/번역/해석]",
+   "published": "2023-05-12T10:30:10.000Z",
+   "format": "long",
+   "views": 14666,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Saucy Dog"
+   ],
+   "date": "2023-05-12T10:30:10.000Z"
+  },
+  {
+   "id": "saPqbXCGwgU",
+   "title": "이 마음, 너에게 닿기를💝 카와사키 타카야 x 유우리 - 愛の歌(사랑의 노래) 라이브 [가사/번역/해석]",
+   "published": "2023-05-11T10:30:22.000Z",
+   "format": "long",
+   "views": 28395,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "유우리"
+   ],
+   "date": "2023-05-11T10:30:22.000Z"
+  },
+  {
+   "id": "Asj_3UvXIw8",
+   "title": "너에게로 돌아가는 여행🚀 ｜유우리(優里) - 우주비행사(アストロノーツ) acoustic ver. [가사/번역/해석]",
+   "published": "2023-05-10T10:45:00.000Z",
+   "format": "long",
+   "views": 59464,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "유우리"
+   ],
+   "date": "2023-05-10T10:45:00.000Z"
+  },
+  {
+   "id": "f4S8-1-3gh8",
+   "title": "봇치 더 록! 플래시배커(フラッシュバッカー) 라이브 [가사/발음/해석]",
+   "published": "2023-05-07T15:40:00.000Z",
+   "format": "long",
+   "views": 45844,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [],
+   "date": "2023-05-07T15:40:00.000Z"
+  },
+  {
+   "id": "QDahG-JSYZA",
+   "title": "괜찮아, 우리는 최강이야!🔥 『Mrs. GREEN APPLE(미세스 그린 애플) - 나는 최강(私は最強) Live 4K』 [한국어/가사/번역]",
+   "published": "2023-02-19T11:15:01.000Z",
+   "format": "long",
+   "views": 2360229,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ],
+   "date": "2023-02-19T11:15:01.000Z"
+  },
+  {
+   "id": "Iy_6LcaY0UQ",
+   "title": "반짝이는 네온사인 아래에서 함께 춤추자🎶│imase - NIGHT DANCER Live [한글번역/가사]",
+   "published": "2023-02-15T11:15:01.000Z",
+   "format": "long",
+   "views": 2368,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [],
+   "date": "2023-02-15T11:15:01.000Z"
+  },
+  {
+   "id": "VNTCn1pW8_E",
+   "title": "오늘만큼은 행복해져도 괜찮아🧸 ｜유우리(優里) - 오늘 정도는 괜찮잖아(今日くらい、いいじゃないか) acoustic ver. [가사해석/번역]",
+   "published": "2023-02-14T11:15:02.000Z",
+   "format": "long",
+   "views": 71275,
+   "viewsAt": 1798157879643,
+   "checkedAt": 1798157879643,
+   "tr": true,
+   "topic": "lyrics",
+   "artists": [
+    "유우리"
+   ],
+   "date": "2023-02-14T11:15:02.000Z"
+  },
+  {
+   "id": "DPc-u8wTXmg",
+   "title": "모두 잘 될거야!!🌈「Mrs. GREEN APPLE - 케세라세라(ケセラセラ) Live」 가사/해석/번역",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": true,
+   "near": "",
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "h2sGhwOg9_I",
+   "title": "만찬가 버튜버 커버 음색비교",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "compare",
+   "artists": []
+  },
+  {
+   "id": "nFsEVOMZrDY",
+   "title": "츠키가 얼굴을 공개하지 않는 이유",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": [
+    "tuki."
+   ]
+  },
+  {
+   "id": "xUnXTpS3IkQ",
+   "title": "2025 빌보드 재팬 JPOP Hot10",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "gsN3juzuUAQ",
+   "title": "월클 미세스 신곡 스파이더맨 일본 주제가",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "AJmXfvXVibY",
+   "title": "유우리 이케 사무라이하트 무대난입 몰래카메라",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": [
+    "유우리",
+    "이케(IKE)"
+   ]
+  },
+  {
+   "id": "yoXjypHOCPQ",
+   "title": "요루시카 노래 중 평생 한 곡만 듣는다면?",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "rank",
+   "artists": [
+    "요루시카"
+   ]
+  },
+  {
+   "id": "1QBmxTS_PNk",
+   "title": "[2탄]원더리벳 2025 라인업 히트곡 모음",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "news",
+   "artists": []
+  },
+  {
+   "id": "28fDar0lLfk",
+   "title": "『유우리(優里) x 타니 유우키(Tani Yuuki) - 레오(レオ)』 라이브",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "cover",
+   "artists": [
+    "유우리"
+   ]
+  },
+  {
+   "id": "I1XYXxT3kbo",
+   "title": "현역가왕재팬 타케나카 유다이 베텔기우스",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "iZqB2uLfZE4",
+   "title": "2025 홍백가합전 아티스트 라인업",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "news",
+   "artists": []
+  },
+  {
+   "id": "aEy6u4VsAg0",
+   "title": "타케나카유다이 현역가왕 마지막 무대 Pretender",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "LkqbdXtzTfU",
+   "title": "현역가왕재팬 타케나카 유다이 달맞이꽃",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "vcUdSt0u9-Y",
+   "title": "바운디 내한 기대되는 노래 1위",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": [
+    "Vaundy"
+   ]
+  },
+  {
+   "id": "Vw_7Zpr-Zb8",
+   "title": "요루시카 노래 중 가장 어려운 노래",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": [
+    "요루시카"
+   ]
+  },
+  {
+   "id": "yep8aO6fsrw",
+   "title": "요아소비 밤을달리다 생목라이브",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "cover",
+   "artists": [
+    "YOASOBI"
+   ]
+  },
+  {
+   "id": "5H-RvkBqFV8",
+   "title": "나는최강 가수 고음 비교",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "PlKsBSIkM4A",
+   "title": "초 카구야 공주 World is Mine 미쿠 보이스 버전",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "tfZHMzfZA5c",
+   "title": "아직도 안 믿기는 2025 제이팝 내한 라인업 TOP7",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "rank",
+   "artists": []
+  },
+  {
+   "id": "C8gVHghOsBc",
+   "title": "JPOP 괴물 신인의 등장🔥 「유우리x츠키 - 만찬가」 어쿠스틱 콜라보",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "cover",
+   "artists": [
+    "유우리",
+    "tuki."
+   ]
+  },
+  {
+   "id": "rDhAE8R3rwU",
+   "title": "요네즈켄시 노래 중 평생 한 곡만 듣는다면?",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "rank",
+   "artists": [
+    "요네즈 켄시"
+   ]
+  },
+  {
+   "id": "rN7G5pYVNg4",
+   "title": "래드윔프스 트리뷰트 앨범 레전드 라인업",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "news",
+   "artists": [
+    "RADWIMPS"
+   ]
+  },
+  {
+   "id": "iHcbextyADY",
+   "title": "노벨브라이트 노래 추천.zip 1탄",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "playlist",
+   "artists": [
+    "Novelbright"
+   ]
+  },
+  {
+   "id": "9yFZhmk9ZIc",
+   "title": "일본 최고 청량 보컬의 라이브🍏『Mrs. GREEN APPLE - 나는 최강 Live』 가사/번역",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "0f4hGT3RC8w",
+   "title": "지금의 노벨브라이트를 있게 한 노래",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": [
+    "Novelbright"
+   ]
+  },
+  {
+   "id": "uwPsg7FMDIc",
+   "title": "바운디가 내한을 오지 않았던 이유",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": [
+    "Vaundy"
+   ]
+  },
+  {
+   "id": "vqALJrfbA70",
+   "title": "여름 제이팝 추천 1탄",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "playlist",
+   "artists": []
+  },
+  {
+   "id": "_mPa69LKbdk",
+   "title": "2025 한국 노래방 JPOP 순위",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "rank",
+   "artists": []
+  },
+  {
+   "id": "wtqe7kPcSWk",
+   "title": "요루시카가 8초만에 아이돌 울려버림",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": [
+    "요루시카"
+   ]
+  },
+  {
+   "id": "G9R92XZkGQc",
+   "title": "요루시카 노래 TOP7",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "rank",
+   "artists": [
+    "요루시카"
+   ]
+  },
+  {
+   "id": "fxYtDb1__Ww",
+   "title": "지난 10년간 JPOP 변천사, 빌보드 재팬 1위 모음",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "lds23GHYMjg",
+   "title": "일본 레전드 축가 주름맞추기",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "JLxePArJWas",
+   "title": "이케vs요스케 사무라이하트",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "EGedEJ03siE",
+   "title": "이거 사실 바운디 노래였습니다❗│Vaundy - 역광 -replica ver.- 라이브",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "cover",
+   "artists": [
+    "Vaundy"
+   ]
+  },
+  {
+   "id": "65n4rvXLuCY",
+   "title": "구독자 Pick！미세스 곡 TOP 7",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "rank",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "HdPe8IOo1jQ",
+   "title": "제이팝 노래방 신곡(2025년12월)",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "cover",
+   "artists": []
+  },
+  {
+   "id": "3egX8hmbe7E",
+   "title": "2025 한국인이 들은 JPOP 아티스트 TOP 12",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "rank",
+   "artists": []
+  },
+  {
+   "id": "dvvEPy98o9U",
+   "title": "JPOP 내한 남녀 성비 1탄",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "JAaSvScK75A",
+   "title": "일본 여고생의 Ado 웃세와 커버",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "cover",
+   "artists": [
+    "Ado"
+   ]
+  },
+  {
+   "id": "x_H1xRJKHdg",
+   "title": "만찬가 여자가수 음색비교",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "compare",
+   "artists": []
+  },
+  {
+   "id": "N0cEznaZTJs",
+   "title": "애니는 몰라도 노래는 아는 제이팝",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "S2zyx7gvC8I",
+   "title": "2026 상반기 JPOP 노래방 순위",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "rank",
+   "artists": []
+  },
+  {
+   "id": "dc87MSJzoEI",
+   "title": "아노짱 비요뜨 먹방",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "NrY8Z6iP7Gw",
+   "title": "와; 음원보다 라이브가 더 좋네 「Novelbright - Walking with you 라이브」",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "cover",
+   "artists": [
+    "Novelbright"
+   ]
+  },
+  {
+   "id": "TA5CgW9Mc9Q",
+   "title": "유다이x라온 사랑이라던가 애정이라던가",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "UxaowS2q_Ow",
+   "title": "만찬가 츠키 일본어 vs 태연 한국어",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "lyrics",
+   "artists": [
+    "tuki."
+   ]
+  },
+  {
+   "id": "dsw0BuLp8_U",
+   "title": "2026 상반기 일본 가라오케 순위",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "rank",
+   "artists": []
+  },
+  {
+   "id": "ClsU9W_izNY",
+   "title": "현역가왕재팬 타케나카 유다이 사랑의 형태",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "NEu4aXKicn4",
+   "title": "2025 제이팝 내한공연 관객수 TOP7",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "rank",
+   "artists": []
+  },
+  {
+   "id": "8Qq6kxei0wA",
+   "title": "백넘버 vs 성시경 히로인 노래비교",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": [
+    "back number"
+   ]
+  },
+  {
+   "id": "e_5Jcj32uBk",
+   "title": "TAK의 도파민 중독 치료",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "ELM02yi3inU",
+   "title": "나의 미세스 최애곡",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "IvRKa671gHk",
+   "title": "나는 나를 사랑해🍏 Mrs. GREEN APPLE - 라일락 라이브",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "cover",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "N9LjA1CHEuc",
+   "title": "모토키 생목 찐라이브 나는최강 녹음현장",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "cover",
+   "artists": []
+  },
+  {
+   "id": "LQOKb7rYKc0",
+   "title": "유다이 골든 커버 차력쇼",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "cover",
+   "artists": []
+  },
+  {
+   "id": "WTo_nCX9T2I",
+   "title": "2025 빌보드 재팬 아티스트 TOP10",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "rank",
+   "artists": []
+  },
+  {
+   "id": "dvR9JLXECKw",
+   "title": "요네즈켄시 찐팬들의 노래추천",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "playlist",
+   "artists": [
+    "요네즈 켄시"
+   ]
+  },
+  {
+   "id": "-F_thcqAFSY",
+   "title": "이케도 놀란 유우리의 사무라이하트",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": [
+    "유우리"
+   ]
+  },
+  {
+   "id": "09pDDt1ZcgQ",
+   "title": "이케 새 밴드 'TOOKAMI'",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": [
+    "이케(IKE)"
+   ]
+  },
+  {
+   "id": "5kCkW5aR_lI",
+   "title": "후지이 카제가 애니노래를 안 만드는 이유",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "3QUT_KfbNl0",
+   "title": "츠키 보카로 모니터링 커버",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "cover",
+   "artists": [
+    "tuki."
+   ]
+  },
+  {
+   "id": "GRL1RfRBUtY",
+   "title": "2026 제이팝 내한 라인업 1탄",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "news",
+   "artists": []
+  },
+  {
+   "id": "OMvY4MHSpk4",
+   "title": "이케가 유우리랑 노래방에서 노는 영상 「이케(IKE) - 드라이플라워」",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "cover",
+   "artists": [
+    "유우리",
+    "이케(IKE)"
+   ]
+  },
+  {
+   "id": "3myUYj2BKP4",
+   "title": "바운디: 이건 무조건 뜬다",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": [
+    "Vaundy"
+   ]
+  },
+  {
+   "id": "8726xfUe7wE",
+   "title": "이케 팬미팅 레플리카 떼창🔥",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": [
+    "이케(IKE)"
+   ]
+  },
+  {
+   "id": "iO-kWjg7wkQ",
+   "title": "바운디 괴수의 꽃노래 버튜버 음색 비교",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "compare",
+   "artists": [
+    "Vaundy"
+   ]
+  },
+  {
+   "id": "blQj-U33oS0",
+   "title": "와카이 히로토가 부른 푸름과 여름",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "cover",
+   "artists": []
+  },
+  {
+   "id": "whE72rok-Ig",
+   "title": "인페르노 가수 음색 비교",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "compare",
+   "artists": []
+  },
+  {
+   "id": "EBsttQgpgmQ",
+   "title": "2026 JPOP 내한 라인업 1탄",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "news",
+   "artists": []
+  },
+  {
+   "id": "eHAUhogRteQ",
+   "title": "요네즈켄시 노래 TOP10",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "rank",
+   "artists": [
+    "요네즈 켄시"
+   ]
+  },
+  {
+   "id": "Gj4_g0QJnp4",
+   "title": "내일은 웃어보자고🎶 『미세스 그린 애플 - 댄스홀 라이브』 가사/번역",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "AyqcJOY5XMM",
+   "title": "구독자와 함께 고른 미세스 추천 곡",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "playlist",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "us_ShTiddwc",
+   "title": "지하에서 일본 최정상이 된 일본밴드",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "g5CGUFo-DMg",
+   "title": "익숙한 카레 냄새가 나는 노래",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "zDFB_6PpImw",
+   "title": "드라이플라워 남자가수 음색비교",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "compare",
+   "artists": []
+  },
+  {
+   "id": "r6t_HuIgIbA",
+   "title": "한국에서 드라우닝 떼창하는 노벨브라이트",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": [
+    "Novelbright"
+   ]
+  },
+  {
+   "id": "rwjZjWjXNkI",
+   "title": "아이묭이 18살 1000명에게 사랑을 알려주는 라이브💗『아이묭 - 떡잎 Live』 가사/번역",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "lyrics",
+   "artists": [
+    "아이묭"
+   ]
+  },
+  {
+   "id": "piXG07SWYs4",
+   "title": "이케의 귀환🔥 유우리×IKE - 레플리카 어쿠스틱 버전 라이브 | 가사/자막",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "lyrics",
+   "artists": [
+    "유우리",
+    "이케(IKE)"
+   ]
+  },
+  {
+   "id": "UID_6fqecbk",
+   "title": "노벨브라이트 노래 중 평생 한 곡만 듣는다면?",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "rank",
+   "artists": [
+    "Novelbright"
+   ]
+  },
+  {
+   "id": "e3BwRU85-6A",
+   "title": "2025 일본 가라오케 애니송 노래방 순위",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "rank",
+   "artists": []
+  },
+  {
+   "id": "4KwSMf2W4j0",
+   "title": "지코X이쿠라 더 퍼스트 테이크 밴드 라이브 듀엣",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "cover",
+   "artists": [
+    "YOASOBI"
+   ]
+  },
+  {
+   "id": "reyhMOecFdE",
+   "title": "한 번 들으면 빠져나올 수 없는 노래",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "w3kqVw_6byo",
+   "title": "미세스에게 나는최강이란",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "egiWeQiYtCM",
+   "title": "미세스 그린 애플 케세라세라의 비밀",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "5rKo_cO_pWI",
+   "title": "세상 귀여운 일본 맥날광고",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "UzV6IeBhgLk",
+   "title": "tuki.가 부른 요루시카 그저 네게 맑아라",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "cover",
+   "artists": [
+    "요루시카",
+    "tuki."
+   ]
+  },
+  {
+   "id": "Sbwl_9VNyQg",
+   "title": "Ado 웃세와 가수 음색 비교",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "compare",
+   "artists": [
+    "Ado"
+   ]
+  },
+  {
+   "id": "-bqf2QnuQ_4",
+   "title": "나는최강 라이브 연도별 엔딩",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "cover",
+   "artists": []
+  },
+  {
+   "id": "WO8ShWE3wz4",
+   "title": "[1탄]겨울 제이팝 추천 7선",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "playlist",
+   "artists": []
+  },
+  {
+   "id": "mkjhhp7lp2E",
+   "title": "바운디: 누구에게도 지지 않을 곡",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": [
+    "Vaundy"
+   ]
+  },
+  {
+   "id": "Rjg7qIfKqPM",
+   "title": "유우리가 부르는 주름맞추기",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "cover",
+   "artists": [
+    "유우리"
+   ]
+  },
+  {
+   "id": "MFbu_2UpY8A",
+   "title": "요루시카 찐팬들의 노래추천",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "playlist",
+   "artists": [
+    "요루시카"
+   ]
+  },
+  {
+   "id": "19-K_Yb16_4",
+   "title": "노래만큼은 지렸던 애니 1위",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "q8xQmHCLwf8",
+   "title": "[4탄]겨울 제이팝 추천 7선",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "playlist",
+   "artists": []
+  },
+  {
+   "id": "zjuxcJLL1Pw",
+   "title": "미세스그린애플 모토키가 17살에 만든 노래",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "-A6fgtHtLpc",
+   "title": "여러분의 케세라세라 라이브 취향은?",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "cover",
+   "artists": []
+  },
+  {
+   "id": "icBp-KNPW6M",
+   "title": "노벨브라이트 노래 추천.zip 3탄",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "playlist",
+   "artists": [
+    "Novelbright"
+   ]
+  },
+  {
+   "id": "AtDcjl9Fgic",
+   "title": "그게 바로 우리의 '숙명'이니까",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "02PwuAAqxxM",
+   "title": "30대에 접어든 JPOP 아티스트",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "xZoK9X1dc6o",
+   "title": "비 오는 날 제이팝 추천 1탄",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "playlist",
+   "artists": []
+  },
+  {
+   "id": "Ou_lGl6PDsk",
+   "title": "미세스 그린 애플 페이즈 3 데뷔곡 lulu.",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "4ptI8Wq1LZE",
+   "title": "요루시카 나부나 스이 나이",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": [
+    "요루시카"
+   ]
+  },
+  {
+   "id": "XkpM6pC9wVA",
+   "title": "제이팝 노래방 신곡(2025년10월)",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "cover",
+   "artists": []
+  },
+  {
+   "id": "jOmCigH50h4",
+   "title": "한일가왕전 유다이 드라우닝",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "BtuNNZ3zEKw",
+   "title": "괜찮아, 모두 잘 될 거야!🌈 Mrs. GREEN APPLE - 케세라세라  Live",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "cover",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "7ASsowhnCS4",
+   "title": "토미오카 아이×콧치노켄토 사랑하는 행성「그대」",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "fvpU2fNiUrA",
+   "title": "요루시카 용!데이루 댓글 반응",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": [
+    "요루시카"
+   ]
+  },
+  {
+   "id": "6GTHBgPFWuM",
+   "title": "유우리×아이나 혁명도중 콜라보",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "cover",
+   "artists": [
+    "유우리"
+   ]
+  },
+  {
+   "id": "27j9r8Q_csI",
+   "title": "back number 겨울노래 추천 7선",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "playlist",
+   "artists": [
+    "back number"
+   ]
+  },
+  {
+   "id": "7DwCV3IhBJQ",
+   "title": "『유우리 - 피터팬』 레전드 라이브 번역",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "lyrics",
+   "artists": [
+    "유우리"
+   ]
+  },
+  {
+   "id": "oP_-zFo_wAY",
+   "title": "듣기만해도 신나는 즛토마요 입문곡 6선",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "cOtYSv6nVa8",
+   "title": "back number 수평선의 비밀",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": [
+    "back number"
+   ]
+  },
+  {
+   "id": "Ec1j8lbxJmU",
+   "title": "미세스 그린 애플 'lulu.' 탄생 비하인드",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "f-SNlPgqaSY",
+   "title": "범프 오브 치킨, 17년만의 내한!",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "20MhkbiaBfY",
+   "title": "유우리 레오 공원 라이브🎸",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "cover",
+   "artists": [
+    "유우리"
+   ]
+  },
+  {
+   "id": "OAE5P4gLd1M",
+   "title": "양덕 형님들의 라일락 커버 공연",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "cover",
+   "artists": []
+  },
+  {
+   "id": "XUFMiPu715Y",
+   "title": "미세스 라일락 어떤 무대가 좋아?",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "t0URRgYy3TY",
+   "title": "일본 SNS에서 핫했던 그 노래",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "0lkqVeqV_oo",
+   "title": "일드 라게리에서 사랑을 담아 ost【Mrs. GREEN APPLE - Soranji 교차편집】가사/번역",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "lyrics",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "CT6jHTz2z_k",
+   "title": "구독자 Pick！유우리 곡 TOP8",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "rank",
+   "artists": [
+    "유우리"
+   ]
+  },
+  {
+   "id": "1lrmSVfQ0mU",
+   "title": "유우리 베텔기우스 노래방 라이브 | 가사/자막",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "lyrics",
+   "artists": [
+    "유우리"
+   ]
+  },
+  {
+   "id": "b1biboWNWtQ",
+   "title": "미세스그린애플 미쳐버린 애드립 실력",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "DP1qyZD7VtE",
+   "title": "[1탄]원더리벳 2025 라인업 히트곡 모음",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "news",
+   "artists": []
+  },
+  {
+   "id": "dQRqBapgHwg",
+   "title": "비 오는 날 제이팝 추천 2탄",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "playlist",
+   "artists": []
+  },
+  {
+   "id": "HBImhDesg8E",
+   "title": "미세스 라이브 조회수 TOP 9",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "rank",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "63D_US7rqyA",
+   "title": "수학여행 버스 안에서 First Love",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "d3QTzIR4Xmk",
+   "title": "이쿠타리라 인스타라이브 프리텐더",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "cover",
+   "artists": []
+  },
+  {
+   "id": "UEEdkI5f75M",
+   "title": "한국 방송에 나온 SPYAIR",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": []
+  },
+  {
+   "id": "FeCELJloCqc",
+   "title": "미세스 그린 애플 페이즈 2 종료",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "story",
+   "artists": [
+    "Mrs. GREEN APPLE"
+   ]
+  },
+  {
+   "id": "N1XmL3STXlE",
+   "title": "새해 첫 제이팝 추천🌄 희망적인 제이팝 7선 1탄",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "playlist",
+   "artists": []
+  },
+  {
+   "id": "FGTm_cNMshs",
+   "title": "노벨브라이트 노래 추천.zip 2탄",
+   "format": "short",
+   "checkedAt": 1798157879514,
+   "tr": false,
+   "near": "",
+   "topic": "playlist",
+   "artists": [
+    "Novelbright"
+   ]
+  }
+ ]
+}

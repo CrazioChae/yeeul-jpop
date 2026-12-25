@@ -1,0 +1,92 @@
+name: 새 영상 반영과 홈페이지 배포
+
+on:
+  schedule:
+    - cron: '11,41 * * * *' # 약 30분마다. 정각은 GitHub이 붐벼 피합니다.
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 새 영상 목록을 읽지 못해도 배포하기
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node --test
+      - name: 마지막으로 저장한 목록 가져오기
+        run: bash scripts/auto-data.sh load
+      - name: 새 영상 가져오기
+        id: videos
+        # 문구만 고쳐 올릴 때와 라이브를 반영할 때는 YouTube가 잠시 막혀도 배포를 계속합니다.
+        continue-on-error: ${{ github.event_name == 'push' || inputs.force == true }}
+        run: node scripts/update-videos.mjs
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      - name: 지금 라이브 중인지 확인
+        # 확인하지 못하면 마지막으로 확인한 상태를 그대로 둡니다.
+        continue-on-error: true
+        run: node scripts/live.mjs
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      - name: YouTube 게시물 가져오기
+        run: node scripts/posts.mjs
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      - name: 문구를 화면에 반영
+        id: pages
+        # 문구에 잘못된 곳이 있으면 마지막으로 정상이던 화면을 그대로 씁니다.
+        continue-on-error: true
+        run: node scripts/pages.mjs
+      - name: 바뀐 목록 저장
+        id: save
+        run: bash scripts/auto-data.sh save
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+      - name: 승인을 기다리는 수정안의 확인용 화면 만들기
+        if: steps.save.outputs.changed == 'true' || github.event_name != 'schedule'
+        # 확인용 화면을 만들지 못해도 홈페이지는 배포합니다.
+        continue-on-error: true
+        run: bash scripts/previews.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+      - uses: actions/configure-pages@v6
+        if: steps.save.outputs.changed == 'true' || github.event_name != 'schedule'
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.save.outputs.changed == 'true' || github.event_name != 'schedule'
+        with:
+          path: site
+      - uses: actions/deploy-pages@v5
+        id: deploy
+        if: steps.save.outputs.changed == 'true' || github.event_name != 'schedule'
+      - name: 문구에 잘못된 곳이 있으면 알리기
+        if: steps.pages.outcome == 'failure' && github.event_name != 'schedule'
+        run: |
+          echo '문구가 반영되지 않았습니다. "문구를 화면에 반영" 단계에 적힌 문서와 항목을 고쳐 주세요.'
+          exit 1

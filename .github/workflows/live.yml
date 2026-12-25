@@ -1,0 +1,39 @@
+name: 라이브 확인
+
+# 라이브가 시작하거나 끝난 것을 알아내면 "새 영상 반영과 홈페이지 배포"를 실행합니다.
+on:
+  schedule:
+    - cron: '3/5 * * * *' # GitHub이 허용하는 가장 짧은 간격(5분). 붐비면 더 늦을 수 있습니다.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: live
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: 마지막으로 저장한 목록 가져오기
+        run: bash scripts/auto-data.sh load
+      - name: 지금 라이브 중인지 확인
+        id: live
+        run: node scripts/live.mjs --check
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      - name: 바뀌었으면 홈페이지에 반영
+        if: steps.live.outputs.changed == 'true'
+        run: gh workflow run site.yml --ref main -f force=true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
