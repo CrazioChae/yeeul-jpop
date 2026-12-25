@@ -47,6 +47,7 @@ const boardTexts = {
   t: Object.fromEntries(['안내/동의', ...b.keys('버튼'), ...b.keys('칸 이름'), ...b.keys('알림')].map((x) => [x, b.text(x)])),
 };
 const boardHtml = `<ul class="bd-list bd-hidden-list" id="board-hidden" hidden></ul>
+        <ul class="bd-news" id="board-news-list" aria-label="${b.plain('버튼/내 글의 댓글')}" hidden></ul>
         <section id="board" class="bd-panel" aria-label="${b.plain('버튼/글 올리기')}" hidden>
           <p class="bd-demo" id="board-demo" hidden>${b('알림/미리보기 안내')}</p>
           <div id="board-view"></div>
@@ -119,6 +120,7 @@ const postsHtml = `<section id="posts" aria-label="${m.plain('화면 위쪽/큰 
           <div class="btn-row">
             <button class="btn btn-accent btn-sm" type="button" id="cb-write" aria-expanded="false" aria-controls="cb-form">${m('커뮤니티 게시판/글쓰기 버튼')}</button>
             ${ext(YT + '/community', m('커뮤니티 게시판/전체 보기 버튼'), 'btn btn-ghost btn-sm').replace('<a ', '<a data-for="channel" ')}${boardOn ? `
+            <button class="btn btn-ghost btn-sm bd-news-btn" type="button" id="board-news" aria-expanded="false" aria-controls="board-news-list" hidden></button>
             <div class="bd-bar" id="board-bar" hidden></div>` : ''}
           </div>
         </div>
@@ -130,12 +132,14 @@ const postsHtml = `<section id="posts" aria-label="${m.plain('화면 위쪽/큰 
           <div class="btn-row"><button class="btn btn-accent">${m('글쓰기/복사 버튼')}</button><a class="btn btn-ink" id="cb-go" href="${YT}/community" target="_blank" rel="noopener" hidden>${m('글쓰기/올리기 버튼')}</a></div>
           <div class="out" id="cb-out" role="status"></div>
         </form>${boardOn ? `
-        ${boardHtml}` : ''}
+        ${boardHtml}
+        <p class="bd-solo" id="board-solo" hidden><a class="btn btn-ghost btn-sm" href="community.html">${b('버튼/전체 글 보기')}</a></p>` : ''}
         <div class="cb-bar">
           <div class="cb-tags" id="cb-tags" role="group" aria-label="${m.plain('글쓰기/말머리 칸 이름')}">${[['', tagAll], ...TAGS.map((x) => [x, x])].map(([val, label], i) => `<button type="button" data-tag="${escText(val)}" aria-pressed="${i === 0}"${val && !usedTags.has(val) ? ' hidden' : ''}>${escText(label)}</button>`).join('')}</div>
           <input id="cb-q" type="search" autocomplete="off" aria-label="${m.plain('커뮤니티 게시판/검색 칸 안내')}" placeholder="${m.plain('커뮤니티 게시판/검색 칸 안내')}">
         </div>
-        ${boardOn ? '<noscript><style>.cb-list[data-wait] { display: block; }</style></noscript>' : ''}<div class="cb-list"${boardOn ? ' data-wait' : ''}>
+        ${boardOn ? `<section class="bd-hot" id="board-hot" hidden><h3>${b('안내/인기 글 이름')}</h3><ol></ol></section>
+        ` : ''}${boardOn ? '<noscript><style>.cb-list[data-wait] { display: block; }</style></noscript>' : ''}<div class="cb-list"${boardOn ? ' data-wait' : ''}>
         ${ytPosts.map(postRow).join('\n        ')}
         </div>
         <p class="bd-empty" id="cb-empty" hidden>${m('커뮤니티 게시판/글이 없을 때')}</p>

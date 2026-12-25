@@ -1,8 +1,9 @@
 // 구글 로그인 게시판. 글은 누구나 보고, 로그인한 사람과 운영자가 글과 댓글을 씁니다. 목록은 community.js가 그립니다.
 // 저장은 board-firebase.js, 읽기는 board-read.js, 권한은 firebase/firestore.rules가 맡습니다.
-import { board, boardOn, el, feed, findVideo, focusIn, makeRow, openPanel, put, showTabs, topic } from './community.js';
+import { board, boardOn, el, feed, findVideo, focusIn, makeRow, openPanel, postNo, put, reveal, showTabs, topic } from './community.js';
 import { markAdmin } from './design.js';
-import { MAX, shrink } from './photo.js';
+import { MAX, shrink, tiny } from './photo.js';
+import { openViewer } from './viewer.js';
 const $ = (s) => document.querySelector(s);
 const { config, words = [], tags = [], t: TXT = {} } = JSON.parse($('#page-text')?.textContent ?? '{}').board ?? {};
 const t = (key) => TXT[key] ?? key;
@@ -15,7 +16,14 @@ const endFmt = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateSt
 const BAN_DAYS = [1, 3, 7, 14, 30, 0]; // 0은 영구 제한
 const dayKey = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'medium' });
 
-let posts = [];
+const HOT = 3; // 인기 글: 최근 30일 글 가운데 좋아요가 이만큼 이상인 글을 세 개까지 보입니다. firestore.rules와 같아야 합니다.
+const MAX_PINS = 3;
+let posts = [], pinned = [], hots = [];
+const counts = new Map(); // 글 번호 → 댓글 수
+const linkTo = (id) => `${location.pathname}?post=${id}`;
+// 목록과 글에 쓰는 하트와 말풍선
+const icon = (name) => el('span', { className: `bd-ico is-${name}`, ariaHidden: 'true' });
+const hint = (text) => el('span', { className: 'bd-sr', textContent: text });
 let store, read, opening, me = null;
 
 const button = (text, onclick, cls = 'btn btn-ghost btn-sm') => el('button', { type: 'button', className: cls, textContent: text, onclick });
@@ -149,12 +157,13 @@ function photoPicker(lock) {
     input,
     picks: shown,
     note: el('p', { className: 'bd-note bd-pic-note', textContent: t('알림/사진 안내') }),
+    thumb: async () => (list.length ? tiny(list[0].blob).catch(() => undefined) : undefined),
     read: () => Promise.all(list.map(async (x) => new Uint8Array(await x.blob.arrayBuffer()))),
     clear: () => { list.forEach((x) => URL.revokeObjectURL(x.url)); list = []; draw(); },
   };
 }
 
-function composer({ parent, replyTo, mention, onCancel, done }) {
+function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done }) {
   if (parent) {
     const body = el('textarea', {
       rows: 2,
@@ -169,7 +178,8 @@ function composer({ parent, replyTo, mention, onCancel, done }) {
     const form = el('form', { className: `bd-form ${replyTo ? 'bd-reply-inline' : 'bd-reply-form'}` }, body, el('div', { className: 'btn-row' }, cancelBtn, ok));
     form.onsubmit = (e) => {
       e.preventDefault();
-      const x = { body: body.value.trim(), parent, ...(replyTo && { replyTo }) };
+      // to: 새 댓글을 알릴 사람. 글쓴이와 답글을 받는 사람입니다.
+      const x = { body: body.value.trim(), parent, to: [...new Set([owner, replyUid])].filter((u) => u && u !== me.uid), ...(replyTo && { replyTo }) };
       if (!x.body || (mention && x.body === `@${mention}`)) return;
       const bad = problem(x.body);
       if (bad) return say(bad);
@@ -209,7 +219,7 @@ function composer({ parent, replyTo, mention, onCancel, done }) {
     const bad = problem(`${x.title} ${x.body}`);
     if (bad) return say(bad);
     run(ok, async () => {
-      await store.add({ ...x, photos: await photos.read() });
+      await store.add({ ...x, photos: await photos.read(), thumb: await photos.thumb() });
       form.reset();
       photos.clear();
       topic.clear();
@@ -239,16 +249,23 @@ function actions(x, refresh) {
   if (x.uid !== me.uid && !x.hidden) link('버튼/신고', (b) => run(b, async () => { await store.report(x); say('알림/신고한 뒤'); b.remove(); }, '알림/이미 신고했을 때'), '알림/신고 확인');
   if (x.uid === me.uid || me.admin) link('버튼/삭제', (b) => run(b, async () => { await store.remove(x); await refresh(); }), '알림/삭제 확인');
   if (me.admin && x.hidden) link('버튼/다시 보이기', (b) => run(b, async () => { await store.restore(x); await refresh(); }));
+  if (me.admin && x.col === 'posts' && !x.hidden) {
+    link(x.pin ? '버튼/고정 풀기' : '버튼/고정하기', (b) => {
+      if (!x.pin && pinned.length >= MAX_PINS) return say('알림/고정한 글이 너무 많을 때');
+      return run(b, async () => { await store.pin(x, !x.pin); await load({ first: !x.pin }); say(x.pin ? '알림/고정을 푼 뒤' : '알림/고정한 뒤'); });
+    });
+  }
   if (me.admin && x.uid !== me.uid) list.push(...banTool(x));
   return list;
 }
 const who = (x) => [el('strong', { textContent: x.name }), x.staff ? el('span', { className: 'hub-badge', textContent: t('알림/운영자 표시') }) : null].filter(Boolean);
 
-// 사진. 누르면 크게, 한 번 더 누르면 작게 봅니다.
+// 사진. 누르면 크게 보고 옆으로 넘깁니다.
 async function drawPhotos(box, from, x) {
   const urls = await from.photos(x);
+  const label = { photo: t('칸 이름/사진 이름'), prev: t('버튼/이전 사진'), next: t('버튼/다음 사진'), close: t('버튼/사진 닫기') };
   box.replaceChildren(...urls.map((src, i) => {
-    const b = el('button', { type: 'button', className: 'bd-pic', ariaExpanded: 'false', onclick: () => { b.ariaExpanded = String(b.ariaExpanded !== 'true'); } }, el('img', { src, alt: `${t('칸 이름/사진 이름')} ${i + 1}`, onerror: () => b.remove() }));
+    const b = el('button', { type: 'button', className: 'bd-pic', ariaHasPopup: 'dialog', onclick: () => openViewer(urls, i, label) }, el('img', { src, alt: `${t('칸 이름/사진 이름')} ${i + 1}`, onerror: () => b.remove() }));
     return b;
   }));
 }
@@ -283,9 +300,10 @@ function card(x, refresh, { onReply, isSub = false, names } = {}) {
 }
 
 // 댓글 + 대댓글(유튜브 방식: 2개 이상이면 접어서 '답글 (N개) 더보기' 표시)
-function renderThread(root, replies, { postId, load, expandedSet, names }) {
+function renderThread(root, replies, { post, load, expandedSet, names }) {
   let replyFormBox = null;
-  const openReply = (mentionName) => {
+  const openReply = (target) => {
+    const mentionName = target === root ? '' : target.name;
     if (!me) return openPanel();
     if (replyFormBox) {
       replyFormBox.remove();
@@ -293,8 +311,10 @@ function renderThread(root, replies, { postId, load, expandedSet, names }) {
       if (!mentionName) return;
     }
     const form = composer({
-      parent: postId,
-      replyTo: root.id,
+      parent: post.id,
+      owner: post.uid,
+      replyTo: target.id,
+      replyUid: target.uid,
       mention: mentionName,
       onCancel: () => { replyFormBox?.remove(); replyFormBox = null; },
       done: async () => {
@@ -309,12 +329,12 @@ function renderThread(root, replies, { postId, load, expandedSet, names }) {
     ta.setSelectionRange(ta.value.length, ta.value.length);
   };
 
-  const li = card(root, load, { names, onReply: () => openReply('') });
+  const li = card(root, load, { names, onReply: () => openReply(root) });
 
   if (replies.length > 0) {
     const shouldCollapse = replies.length >= 2 && !expandedSet.has(root.id);
     const subList = el('ul', { className: 'bd-sub-replies', hidden: shouldCollapse },
-      ...replies.map((r) => card(r, load, { isSub: true, names, onReply: () => openReply(r.name) })));
+      ...replies.map((r) => card(r, load, { isSub: true, names, onReply: () => openReply(r) })));
 
     if (replies.length >= 2) {
       const labelOf = (open) => open
@@ -343,15 +363,73 @@ function renderThread(root, replies, { postId, load, expandedSet, names }) {
   return li;
 }
 
+// 좋아요 단추. 남의 글에 한 번 누를 수 있고, 다시 누르면 취소합니다. 로그인하지 않았으면 로그인 칸을 엽니다.
+function likeButton(x, redraw) {
+  const num = el('span'), mine = me?.uid === x.uid;
+  const b = el('button', { type: 'button', className: 'bd-like', disabled: mine, title: mine ? t('알림/내 글에는 좋아요를 누를 수 없을 때') : '' }, icon('heart'), el('span', { textContent: t('버튼/좋아요') }), num);
+  const draw = () => { num.textContent = x.likes ? String(x.likes) : ''; b.setAttribute('aria-pressed', String(!!x.liked)); redraw(); };
+  b.onclick = () => {
+    if (!me) return openPanel();
+    const on = !x.liked;
+    return run(b, async () => {
+      Object.assign(x, { likes: await store.like(x, on), liked: on });
+      draw();
+      drawHot();
+    });
+  };
+  draw();
+  return { button: b, check: async () => { if (me && !mine && x.liked === undefined) { x.liked = await store.liked(x); draw(); } } };
+}
+
+// 글 하나의 주소를 보냅니다. 휴대폰에서는 보낼 앱을 고르고, PC에서는 주소를 복사합니다.
+async function share(x) {
+  const url = new URL(linkTo(x.id), location.href).href;
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title: x.title, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(url); say('알림/주소를 복사한 뒤'); } catch { prompt(t('알림/주소를 복사하지 못했을 때'), url); }
+}
+
+// 인기 글
+const hotBox = $('#board-hot');
+let hotOn = false;
+function drawHot() {
+  const from = Date.now() - 30 * 864e5;
+  const top = postNo ? [] : [...new Map([...hots, ...pinned, ...posts].map((x) => [x.id, x])).values()].filter((x) => x.likes >= HOT && x.at > from).sort((a, b) => b.likes - a.likes || b.at - a.at).slice(0, 3);
+  hotBox.hidden = !hotOn || !top.length;
+  hotBox.querySelector('ol').replaceChildren(...top.map((x) => el('li', {}, el('button', { type: 'button', onclick: () => reveal(x.id) }, el('span', { textContent: x.title }), el('small', {}, icon('heart'), hint(t('버튼/좋아요')), String(x.likes))))));
+}
+
+// 지금 보이는 글의 댓글 수만 셉니다.
+const drawn = new Map(); // 글 번호 → 숫자를 다시 그리는 함수
+feed.shown = (rows, plain) => {
+  hotOn = plain;
+  drawHot();
+  rows.forEach(({ dataset: { id } }) => {
+    if (counts.has(id) || !drawn.has(id)) return;
+    counts.set(id, 0);
+    read.count(id).then((n) => { counts.set(id, n); drawn.get(id)?.(); }, (e) => { console.warn(e.message); });
+  });
+};
+
 // 글 한 줄. 영상과 댓글은 글을 펼칠 때 불러옵니다.
 function postRow(x) {
   const video = el('div', { className: 'bd-video' }), comments = el('ul', { className: 'bd-list bd-c-list' }), pics = x.photos ? el('div', { className: 'bd-pics' }) : null;
-  const countBadge = el('span', { className: 'bd-c-count' });
+  const countBadge = el('span', { className: 'bd-c-count' }), nums = el('span', { className: 'cb-nums' });
+  const drawNums = () => {
+    const n = counts.get(x.id);
+    nums.replaceChildren(...[['heart', '버튼/좋아요', x.likes], ['talk', '칸 이름/댓글', n > 99 ? '99+' : n]].flatMap(([name, key, v]) => (v ? [el('span', {}, icon(name), hint(t(key)), String(v))] : [])));
+  };
+  drawn.set(x.id, drawNums);
+  drawNums();
+  const like = likeButton(x, drawNums), shareBtn = button(t('버튼/공유'), () => share(x), 'bd-link');
   const expandedSet = new Set();
 
   const load = async () => {
     const xs = await read.comments(x.id);
     countBadge.textContent = xs.length ? String(xs.length) : '';
+    counts.set(x.id, xs.length);
+    drawNums();
     if (!xs.length) {
       comments.replaceChildren(el('li', { className: 'bd-empty', textContent: t('알림/댓글이 없을 때') }));
       return;
@@ -372,20 +450,24 @@ function postRow(x) {
       }
     }
     comments.replaceChildren(...roots.map((root) =>
-      renderThread(root, childMap.get(root.id) ?? [], { postId: x.id, load, expandedSet, names })));
+      renderThread(root, childMap.get(root.id) ?? [], { post: x, load, expandedSet, names })));
   };
-  const reply = me ? composer({ parent: x.id, done: load }) : button(t('버튼/댓글 로그인'), () => openPanel());
+  const reply = me ? composer({ parent: x.id, owner: x.uid, done: load }) : button(t('버튼/댓글 로그인'), () => openPanel());
   const node = makeRow({
     key: dayKey.format(x.at), id: x.id, tag: x.tag ?? '', title: x.title, pics: x.photos ? `${t('칸 이름/사진 이름')} ${x.photos}` : '', who: who(x), date: dayKey.format(x.at).slice(0, 10),
-    body: [el('p', { textContent: x.body }), pics, video, el('div', { className: 'bd-act' }, el('time', { className: 'bd-meta', dateTime: x.at.toISOString(), textContent: fmt.format(x.at) }), ...actions(x, async () => { posts = posts.filter((y) => y.id !== x.id); show(); })),
+    pin: x.pin ? t('알림/고정 표시') : '', thumb: x.thumb && `data:image/jpeg;base64,${x.thumb}`, nums,
+    body: [el('p', { textContent: x.body }), pics, video, el('div', { className: 'bd-act' }, el('time', { className: 'bd-meta', dateTime: x.at.toISOString(), textContent: fmt.format(x.at) }), like.button, shareBtn, ...actions(x, async () => { posts = posts.filter((y) => y.id !== x.id); pinned = pinned.filter((y) => y.id !== x.id); hots = hots.filter((y) => y.id !== x.id); show(); })),
       el('div', { className: 'bd-replies' }, el('div', { className: 'bd-replies-head' }, el('h3', { textContent: t('버튼/댓글 보기') }), countBadge), comments, reply)],
   });
+  // 채널 영상으로 쓴 글은 영상 그림을 목록에 보입니다.
+  if (x.video && !x.photos) findVideo(x.video).then((v) => v && node.picture(`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`));
   const box = node.firstElementChild;
   let done = false;
   box.addEventListener('toggle', async () => {
     if (!box.open || done) return;
     done = true;
     comments.replaceChildren(el('li', { className: 'bd-empty', textContent: t('알림/불러오는 중') }));
+    like.check().catch((e) => console.warn(e.code ?? e.message));
     if (pics) drawPhotos(pics, read, x).catch((e) => { console.warn(e.message); done = false; pics.textContent = t('알림/사진을 불러오지 못했을 때'); });
     if (x.video) findVideo(x.video).then((v) => v && video.replaceChildren(el('a', { href: `https://youtu.be/${v.id}`, target: '_blank', rel: 'noopener' }, el('img', { src: `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`, alt: '', width: 80, height: 45 }), el('span', { textContent: v.title }))));
     try { await load(); } catch (e) { console.warn(e.message); done = false; comments.replaceChildren(el('li', { className: 'bd-empty', textContent: t('알림/불러오지 못했을 때') })); }
@@ -393,12 +475,25 @@ function postRow(x) {
   return node;
 }
 
-const show = (first = false) => put(posts.map(postRow), { first });
+// 다시 그려도 펼쳐 둔 글은 그대로 둡니다.
+const show = (first = false) => {
+  const opened = new Set(first ? [] : [...document.querySelectorAll('.cb-list details[open]')].map((d) => d.parentElement.dataset.id));
+  if (postNo) posts.forEach((x) => opened.add(x.id));
+  drawn.clear();
+  const nodes = [...pinned, ...posts.filter((x) => !pinned.some((y) => y.id === x.id))].map(postRow);
+  nodes.forEach((n) => { if (opened.has(n.dataset.id)) n.firstElementChild.open = true; });
+  put(nodes, { first });
+};
 async function load({ append = false, first = false } = {}) {
   if (feed.loading) return;
   feed.loading = true;
   try {
-    const got = await read.list(append ? feed.last : null);
+    // 글 하나만 여는 주소면 그 글만 불러옵니다.
+    const one = async () => { const x = await read.get(postNo); feed.none = '알림/글을 볼 수 없을 때'; if (x) document.title = `${x.title} | ${document.title.split(' | ').at(-1)}`; return { items: x ? [x] : [] }; };
+    const [got, pins, top] = await Promise.all([postNo ? one() : read.list(append ? feed.last : null), append || postNo ? pinned : read.pins(), append || postNo ? hots : read.hots()]);
+    pinned = pins;
+    hots = top;
+    if (!append) counts.clear();
     posts = append ? [...posts, ...got.items] : got.items;
     feed.last = got.last;
     feed.oldest = got.oldest ? dayKey.format(got.oldest) : '';
@@ -411,8 +506,10 @@ async function load({ append = false, first = false } = {}) {
     feed.failed = true;
   }
   feed.loading = false;
+  const opening = postNo && !feed.ready;
   feed.ready = true;
   show(first);
+  if (opening) $('#posts').scrollIntoView({ block: 'start', behavior: 'instant' }); // 주소로 연 글이 바로 보이게 합니다.
 }
 // 유튜브 커뮤니티에서는 글을 쓰지 않으므로 단추를 숨기고, 읽는 양을 아끼려고 사용자 게시판을 열 때만 글을 불러옵니다.
 const change = () => {
@@ -421,9 +518,32 @@ const change = () => {
   $('#cb-write').hidden = !isUser;
   if (bar) bar.hidden = !isUser || !me;
   if (!isUser && hiddenBox) hiddenBox.hidden = true;
+  newsBtn.hidden = !isUser || !me || !fresh;
+  if (!isUser) newsBox.hidden = true;
   if (isUser && !feed.ready) load();
 };
 board.onchange = change;
+
+// 내 글과 내 댓글에 달린 새 댓글. 새 것이 있을 때만 단추가 보이고, 지난 것은 계정 메뉴에서 봅니다.
+const newsBtn = $('#board-news'), newsBox = $('#board-news-list');
+let fresh = 0;
+const drawNews = () => { newsBtn.textContent = `${t('버튼/새 댓글')} ${fresh >= 50 ? '50+' : fresh}`; newsBtn.hidden = !fresh || !me || board.now !== 'user'; };
+async function checkNews() {
+  try { fresh = (await store.news()).length; } catch (e) { fresh = 0; console.warn(e.code ?? e.message); }
+  drawNews();
+}
+async function openNews() {
+  if (!newsBox.hidden) { newsBox.hidden = true; newsBtn.setAttribute('aria-expanded', 'false'); return drawNews(); }
+  const xs = await store.inbox();
+  newsBox.replaceChildren(...(xs.length ? xs.map((x) => el('li', { className: x.fresh ? 'is-new' : '' }, el('a', { href: linkTo(x.parent) },
+    el('span', { className: 'bd-meta' }, ...who(x), el('time', { dateTime: x.at.toISOString(), textContent: fmt.format(x.at) }), x.fresh ? el('span', { className: 'bd-new', textContent: t('알림/새 댓글 표시') }) : null),
+    el('span', { className: 'bd-news-body', textContent: x.body }), el('small', { textContent: x.title })))) : [el('li', { className: 'bd-empty', textContent: t('알림/온 댓글이 없을 때') })]));
+  newsBox.hidden = false;
+  newsBtn.setAttribute('aria-expanded', 'true');
+  if (fresh) { fresh = 0; await store.seen(); }
+  return undefined;
+}
+newsBtn.onclick = () => run(newsBtn, openNews, '알림/불러오지 못했을 때');
 
 async function showHidden() {
   const xs = await store.hidden();
@@ -503,6 +623,7 @@ function showMember() {
     );
   }
 
+  const newsItem = el('button', { type: 'button', className: 'bd-menu-item', role: 'menuitem', textContent: t('버튼/내 글의 댓글'), onclick: () => run(newsItem, async () => { closeAccMenu(); newsBox.hidden = true; await openNews(); newsBox.scrollIntoView({ block: 'nearest' }); }, '알림/불러오지 못했을 때') });
   const outBtn = el('button', {
     type: 'button',
     className: 'bd-menu-item',
@@ -513,12 +634,12 @@ function showMember() {
   const leaveBtn = leaveButton();
   leaveBtn.className = 'bd-menu-item bd-menu-danger';
   leaveBtn.setAttribute('role', 'menuitem');
-  menu.append(outBtn, leaveBtn);
+  menu.append(newsItem, outBtn, leaveBtn);
 
   bar.replaceChildren(trigger, menu);
   bar.hidden = board.now !== 'user';
   // 새 글이 맨 위에 보이도록 첫 쪽으로 돌아갑니다.
-  view.replaceChildren(composer({ done: async () => { await load({ first: true }); openPanel(false); } }));
+  view.replaceChildren(composer({ done: async () => { if (postNo) return location.assign(location.pathname); await load({ first: true }); return openPanel(false); } }));
   if (!$('#board').hidden) focusIn();
 }
 
@@ -528,10 +649,11 @@ function onUser(u) {
   board.signed = !!me || u.state === 'banned'; // 로그인한 사람에게는 로그인 안내를 보이지 않습니다.
   showTabs();
   if (config && u.state !== 'error') markAdmin(!!me?.admin);
-  if (!me) { bar.hidden = hiddenBox.hidden = true; bar.replaceChildren(); }
-  if (!!was !== !!me && posts.length) show(); // 단추가 달라지므로 다시 그립니다.
+  if (!me) { bar.hidden = hiddenBox.hidden = newsBtn.hidden = newsBox.hidden = true; bar.replaceChildren(); }
+  if (was?.uid !== me?.uid) [...pinned, ...posts].forEach((x) => { delete x.liked; });
+  if (!!was !== !!me && (posts.length || pinned.length)) show(); // 단추가 달라지므로 다시 그립니다.
   if (config && (u.state === 'in' || u.state === 'new')) flag(true);
-  if (u.state === 'in') return showMember();
+  if (u.state === 'in') { checkNews(); return showMember(); }
   if (u.state === 'new') { showJoin(); return focusIn(); }
   if (u.state === 'banned') return showBanned(u);
   if (u.state === 'left') { flag(false); view.replaceChildren(el('p', { className: 'bd-empty', textContent: t('알림/다시 가입할 수 없을 때') }), el('p', { className: 'bd-note', textContent: `${t('칸 이름/다시 가입할 수 있는 때')}: ${endFmt.format(u.until)}` })); return undefined; }
@@ -543,6 +665,7 @@ function onUser(u) {
 if (boardOn) {
   document.querySelectorAll('[data-board]').forEach((x) => { x.hidden = false; });
   document.querySelectorAll('[data-noboard]').forEach((x) => { x.hidden = true; });
+  if (postNo) { $('#posts').classList.add('is-solo'); $('#board-solo').hidden = false; }
   if (!config) $('#board-demo').hidden = false;
   board.signed = !!config && !!flag();
   showTabs();

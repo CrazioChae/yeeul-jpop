@@ -11,10 +11,13 @@ const tabs = [...document.querySelectorAll('#cb-tabs button')], TUBE = '#youtube
 const groups = { channel: [...document.querySelectorAll('.cb-row')], user: [] };
 let rows = groups.channel, tag = '', page = 1;
 const videoNo = new URLSearchParams(location.search).get('video');
+// 글 하나만 여는 주소: community.html?post=글번호
+export const postNo = new URLSearchParams(location.search).get('post')?.match(/^[0-9]{13}[A-Za-z0-9]{8}$/)?.[0] ?? '';
 // 지금 보는 게시판. 사용자 게시판이 먼저이고, 주소 끝이 #youtube이면 유튜브 커뮤니티를 엽니다.
-export const board = { now: boardOn && (videoNo || location.hash !== TUBE) ? 'user' : 'channel', onchange: null, signed: false };
+export const board = { now: boardOn && (videoNo || postNo || location.hash !== TUBE) ? 'user' : 'channel', onchange: null, signed: false };
 // 사용자 게시판에서 아직 불러오지 않은 글. next는 다음 묶음을 불러오는 함수, oldest는 지금까지 불러온 가장 오래된 글의 시각입니다.
-export const feed = { next: null, oldest: '' };
+// shown은 목록을 그린 뒤 지금 보이는 줄로 부릅니다.
+export const feed = { next: null, oldest: '', shown: null, none: '알림/글이 없을 때' };
 
 export function el(name, props = {}, ...kids) {
   const n = Object.assign(document.createElement(name), props);
@@ -24,16 +27,19 @@ export function el(name, props = {}, ...kids) {
 export const day = (d) => d.replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$1년 $2월 $3일').replace(/^(\d+)-0?(\d+)$/, '$1년 $2월').replace(/^\d+$/, '$&년');
 
 // 게시판 글 한 줄. 유튜브 글의 모양은 scripts/pages.mjs의 postRow가 만들고, 둘은 같은 모양입니다. key는 순서를 정하는 날짜입니다.
-export function makeRow({ key, id, tag: name, title, who, date, body, pics }) {
+export function makeRow({ key, id, tag: name, title, who, date, body, pics, thumb, pin, nums }) {
+  const picture = (src) => el('img', { className: 'cb-thumb', src, alt: pics ?? '', width: 56, height: 56 });
   const dl = el('details', {},
     el('summary', {},
       name ? el('span', { className: 'cb-tag', textContent: name }) : null,
-      el('span', { className: 'cb-title', textContent: title }),
-      pics ? el('span', { className: 'cb-pics', textContent: pics }) : null,
-      el('span', { className: 'cb-meta' }, el('span', { className: 'cb-who' }, ...[who].flat()), el('time', { dateTime: date, textContent: day(date) }))),
+      el('span', { className: 'cb-title' }, pin ? el('span', { className: 'cb-pin', textContent: pin }) : null, title),
+      thumb ? picture(thumb) : pics ? el('span', { className: 'cb-pics', textContent: pics }) : null,
+      el('span', { className: 'cb-meta' }, el('span', { className: 'cb-who' }, ...[who].flat()), el('time', { dateTime: date, textContent: day(date) }), nums ?? null)),
     el('div', { className: 'cb-body' }, ...body.filter(Boolean)));
   const row = el('div', { className: 'cb-row' }, dl);
   Object.assign(row.dataset, { key, id, tag: name });
+  if (pin) row.classList.add('is-pin');
+  row.picture = (src) => { if (!row.querySelector('.cb-thumb')) row.querySelector('.cb-meta').before(picture(src)); };
   return row;
 }
 
@@ -49,7 +55,7 @@ function draw() {
   moreBtn.hidden = !(wants && (tag || q));
   if (mine && feed.next && !tag && !q && (now.length < PAGE || now.at(-1).dataset.key <= feed.oldest)) feed.next();
   empty.hidden = hit.length > 0 || (mine && !!feed.failed);
-  empty.textContent = rows.length || !mine ? TXT.none : BOARD.t[feed.ready ? '알림/글이 없을 때' : '알림/불러오는 중'];
+  empty.textContent = rows.length || !mine ? TXT.none : BOARD.t[feed.ready ? feed.none : '알림/불러오는 중'];
   const fail = $('#board-fail');
   if (fail) fail.hidden = !mine || !feed.failed;
   pages.hidden = last < 2;
@@ -62,6 +68,7 @@ function draw() {
     if (i + 1 === page) b.setAttribute('aria-current', 'page');
     return b;
   });
+  feed.shown?.(mine ? now : [], mine && page === 1 && !tag && !q);
   pages.replaceChildren(button(pages.dataset.prev, page - 1, { disabled: page === 1 }), ...nums, button(pages.dataset.next, page + 1, { disabled: page === last }));
 }
 // 쪽을 넘기면 펼친 글을 접고 목록의 첫 글로 갑니다.
@@ -71,6 +78,17 @@ function turn(to) {
   draw();
   rows.find((r) => !r.hidden)?.querySelector('summary').focus({ preventScroll: true });
   $('.cb-bar').scrollIntoView({ block: 'start' });
+}
+// 목록에 있는 글을 찾아 그 쪽으로 넘기고 펼칩니다.
+export function reveal(id) {
+  reset();
+  const i = rows.findIndex((r) => r.dataset.id === id);
+  if (i < 0) { location.assign(`${location.pathname}?post=${id}`); return; } // 아직 불러오지 않은 글
+  page = Math.floor(i / PAGE) + 1;
+  draw();
+  rows[i].firstElementChild.open = true;
+  rows[i].scrollIntoView({ block: 'start' });
+  rows[i].querySelector('summary').focus({ preventScroll: true });
 }
 // 유튜브에서 지운 사진은 깨진 그림 대신 숨깁니다.
 const guard = (root) => root.querySelectorAll('img').forEach((i) => { i.onerror = () => i.remove(); if (i.complete && !i.naturalWidth && i.currentSrc) i.remove(); });

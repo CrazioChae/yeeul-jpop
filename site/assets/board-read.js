@@ -2,7 +2,7 @@
 // 볼 수 있는 글은 firebase/firestore.rules가 정합니다(숨긴 글은 오지 않습니다).
 import { firestore } from './design.js';
 const PAGE = 20;
-const value = (v) => ('integerValue' in v ? Number(v.integerValue) : 'timestampValue' in v ? new Date(v.timestampValue) : v.stringValue ?? v.booleanValue ?? null);
+const value = (v) => ('integerValue' in v ? Number(v.integerValue) : 'timestampValue' in v ? new Date(v.timestampValue) : v.stringValue ?? v.booleanValue ?? v.bytesValue ?? null);
 
 export function reader(config) {
   const base = firestore(config);
@@ -12,20 +12,17 @@ export function reader(config) {
     if (!res.ok) throw new Error(`board ${res.status}`);
     return res.json();
   };
+  const only = (where) => ({ compositeFilter: { op: 'AND', filters: Object.entries(where).map(([fieldPath, v]) => ({ fieldFilter: { field: { fieldPath }, op: 'EQUAL', value: v } })) } });
+  const item = (col, d) => { const x = Object.fromEntries(Object.entries(d.fields).map(([k, v]) => [k, value(v)])); return { ...x, id: d.name.split('/').pop(), col, at: x.createdAt }; };
   const rows = async (col, where, limit, after) => {
-    const filters = Object.entries(where).map(([fieldPath, v]) => ({ fieldFilter: { field: { fieldPath }, op: 'EQUAL', value: v } }));
     const got = await call(':runQuery', { structuredQuery: {
       from: [{ collectionId: col }],
-      where: { compositeFilter: { op: 'AND', filters } },
+      where: only(where),
       orderBy: [{ field: { fieldPath: '__name__' }, direction: 'ASCENDING' }],
       ...(after && { startAt: { before: false, values: [{ referenceValue: `projects/${config.projectId}/databases/(default)/documents/${col}/${after}` }] } }),
       limit,
     } });
-    return got.flatMap(({ document: d }) => {
-      if (!d) return [];
-      const x = Object.fromEntries(Object.entries(d.fields).map(([k, v]) => [k, value(v)]));
-      return [{ ...x, id: d.name.split('/').pop(), col, at: x.createdAt }];
-    });
+    return got.flatMap(({ document: d }) => (d ? [item(col, d)] : []));
   };
   const shown = { hidden: { booleanValue: false } };
   return {
@@ -33,6 +30,16 @@ export function reader(config) {
     async list(after) {
       const got = await rows('posts', shown, PAGE, after);
       return { items: got, last: got.at(-1)?.id, oldest: got.at(-1)?.at, more: got.length === PAGE };
+    },
+    pins: () => rows('posts', { ...shown, pin: { booleanValue: true } }, 3),
+    // 좋아요가 많은 글. 새 글부터 20개까지 봅니다.
+    hots: () => rows('posts', { ...shown, hot: { booleanValue: true } }, 20),
+    // 주소로 연 글 하나. 지웠거나 숨긴 글이면 null입니다.
+    get: async (id) => { try { const d = await call(`/posts/${id}`); return d && item('posts', d); } catch (e) { if (e.message === 'board 403') return null; throw e; } },
+    // 보이는 글의 댓글 수만 셉니다. 100개까지 셉니다.
+    async count(parent) {
+      const [got] = await call(':runAggregationQuery', { structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: 'comments' }], where: only({ parent: { stringValue: parent }, ...shown }), limit: 100 }, aggregations: [{ alias: 'n', count: {} }] } });
+      return Number(got.result.aggregateFields.n.integerValue);
     },
     // 사진은 글을 펼칠 때만 읽습니다.
     photos: async (x) => (await Promise.all(Array.from({ length: x.photos ?? 0 }, (_, i) => call(`/photos/${x.id}_${i}`)))).filter(Boolean).map((d) => `data:image/jpeg;base64,${d.fields.data.bytesValue}`),

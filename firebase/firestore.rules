@@ -43,19 +43,31 @@ service cloud.firestore {
         && !exists(/databases/$(db)/documents/reports/$(col + '_' + id + '_' + me()))
         && existsAfter(/databases/$(db)/documents/reports/$(col + '_' + id + '_' + me()));
     }
+    // 좋아요: 남의 글에 한 사람이 한 번. 좋아요 기록(likes)을 만들거나 지울 때만 숫자가 1씩 바뀝니다. hot은 인기 글을 찾는 표시이고, 3은 board.js의 HOT과 같아야 합니다.
+    function isLike(id) {
+      let like = /databases/$(db)/documents/likes/$(id + '_' + me());
+      let was = resource.data.get('likes', 0);
+      return google() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'hot'])
+        && ((request.resource.data.likes == was + 1 && request.resource.data.hot == (was + 1 >= 3) && resource.data.uid != me() && resource.data.hidden == false && member() && !exists(like) && existsAfter(like))
+          || (request.resource.data.likes == was - 1 && request.resource.data.hot in [was - 1 >= 3, resource.data.hot] && exists(like) && !existsAfter(like)));
+    }
+    // 글 고정: 관리자만
+    function isPin() { return admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pin']) && request.resource.data.pin is bool; }
     function isModeration() { return admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reports', 'hidden']); }
 
     match /posts/{id} {
       allow get: if canRead();
       allow list: if canList();
       allow create: if member() && id.matches('^[0-9]{13}[A-Za-z0-9]{8}$') && near(9999999999999 - int(id[0:13]))
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'staff', 'board', 'title', 'tag', 'video', 'photos', 'body', 'createdAt', 'hidden', 'reports'])
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'staff', 'board', 'title', 'tag', 'video', 'photos', 'thumb', 'body', 'createdAt', 'hidden', 'reports'])
         // 유튜브 커뮤니티(channel)에는 관리자만 씁니다.
         && (request.resource.data.board == 'user' || (request.resource.data.board == 'channel' && admin()))
         && len(request.resource.data.tag, 10) && (!('video' in request.resource.data) || (request.resource.data.video is string && request.resource.data.video.matches('^[A-Za-z0-9_-]{11}$')))
         && (!('photos' in request.resource.data) || (request.resource.data.photos is int && request.resource.data.photos >= 1 && request.resource.data.photos <= 3))
+        // 목록에 보이는 작은 사진
+        && (!('thumb' in request.resource.data) || ('photos' in request.resource.data && request.resource.data.thumb is bytes && request.resource.data.thumb.size() > 0 && request.resource.data.thumb.size() <= 8000))
         && len(request.resource.data.title, 60) && len(request.resource.data.body, 1000) && validNew(request.resource.data);
-      allow update: if isModeration() || isReport('posts', id);
+      allow update: if isModeration() || isReport('posts', id) || isPin() || isLike(id);
       // 사진이 남지 않게 글과 함께 지워야 합니다.
       allow delete: if google() && (resource.data.uid == me() || admin())
         && (!('photos' in resource.data) || !existsAfter(/databases/$(db)/documents/photos/$(id + '_0')));
@@ -73,17 +85,35 @@ service cloud.firestore {
       allow delete: if google() && (resource.data.uid == me() || admin());
     }
 
+    // 좋아요 기록: 문서 번호는 "글 번호_누른 사람"입니다. 누른 사람만 볼 수 있습니다. 글이 이미 지워졌으면 기록만 지웁니다.
+    match /likes/{id} {
+      function post() { return /databases/$(db)/documents/posts/$(id[0:21]); }
+      allow get: if google() && id == id[0:21] + '_' + me();
+      allow list: if google() && resource.data.uid == me() && request.query.limit <= 100;
+      allow create: if member() && id.matches('^[0-9]{13}[A-Za-z0-9]{8}_.+$') && id == id[0:21] + '_' + me()
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt']) && request.resource.data.uid == me() && request.resource.data.createdAt == request.time
+        && getAfter(post()).data.likes == get(post()).data.get('likes', 0) + 1;
+      allow delete: if google() && resource.data.uid == me() && (!exists(post()) || getAfter(post()).data.likes == get(post()).data.likes - 1);
+    }
+
     match /comments/{id} {
       allow get: if canRead();
       allow list: if canList();
       allow create: if member() && id.matches('^[0-9]{13}[A-Za-z0-9]{8}$') && near(int(id[0:13]))
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'staff', 'parent', 'replyTo', 'body', 'createdAt', 'hidden', 'reports'])
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'staff', 'parent', 'replyTo', 'to', 'body', 'createdAt', 'hidden', 'reports'])
         && (!('replyTo' in request.resource.data) || (request.resource.data.replyTo is string && request.resource.data.replyTo.matches('^[0-9]{13}[A-Za-z0-9]{8}$')
           && get(/databases/$(db)/documents/comments/$(request.resource.data.replyTo)).data.parent == request.resource.data.parent
           && get(/databases/$(db)/documents/comments/$(request.resource.data.replyTo)).data.hidden == false))
+        // 새 댓글을 알릴 사람: 글쓴이와 답글을 받는 사람만 넣을 수 있습니다.
+        && (!('to' in request.resource.data) || (request.resource.data.to is list && request.resource.data.to.size() >= 1 && request.resource.data.to.size() <= 2
+          && request.resource.data.to.hasOnly([get(/databases/$(db)/documents/posts/$(request.resource.data.parent)).data.uid,
+            'replyTo' in request.resource.data ? get(/databases/$(db)/documents/comments/$(request.resource.data.replyTo)).data.uid : me()])))
         && len(request.resource.data.body, 300) && validNew(request.resource.data)
         && get(/databases/$(db)/documents/posts/$(request.resource.data.parent)).data.hidden == false;
       allow update: if isModeration() || isReport('comments', id);
+      // 탈퇴할 때 남의 댓글에 남은 내 번호를 지웁니다.
+      allow update: if google() && resource.data.hidden == false && me() in resource.data.to && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['to'])
+        && request.resource.data.to == resource.data.to.removeAll([me()]);
       allow delete: if google() && (resource.data.uid == me() || admin()
         || get(/databases/$(db)/documents/posts/$(resource.data.parent)).data.uid == me());
     }
@@ -100,6 +130,8 @@ service cloud.firestore {
       allow update: if google() && uid == me()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastAt'])
         && request.resource.data.lastAt == request.time && resource.data.lastAt < request.time - duration.value(20, 's');
+      // 새 댓글 알림을 확인한 때
+      allow update: if google() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seenAt']) && request.resource.data.seenAt == request.time;
       // 이 값을 두기 전에 가입한 사람은 다음에 로그인할 때 채웁니다.
       allow update: if google() && uid == me() && !('key' in resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['key']) && request.resource.data.key == myKey();

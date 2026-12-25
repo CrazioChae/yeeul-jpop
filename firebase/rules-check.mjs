@@ -218,6 +218,48 @@ await no('제한된 사람이 탈퇴한 뒤 다시 가입', (async () => { await
 await yes('운영자가 제한 풀기', F.deleteDoc(F.doc(as('boss'), 'bans', leftId('dan'))));
 await yes('풀린 뒤 가입', join_('dan', '댄이'));
 await no('남의 글 지우기', F.deleteDoc(F.doc(as('bob'), 'posts', p1)));
+// 좋아요, 고정, 작은 사진, 새 댓글 알림
+{
+  const base = { uid: 'own', name: 'own', staff: false, board: 'user', title: '제목', tag: '일상', body: '글', createdAt: old(), hidden: false, reports: 0 };
+  await raw(async (db) => { for (const u of ['own', 'lik', 'lok']) await F.setDoc(F.doc(db, 'users', u), { name: u, key: leftId(u), joinedAt: old(), lastAt: old() }); });
+  const seed = (col, id, x) => raw((db) => F.setDoc(F.doc(db, col, id), { ...base, ...x }));
+  const p = pid(), h = pid(), q = pid(); await seed('posts', p, {}); await seed('posts', h, { hidden: true }); await seed('posts', q, {});
+  const like = (uid, id, d, { doc = true, post = true, key = uid, x = {}, hot = false } = {}) => {
+    const db = as(uid), b = F.writeBatch(db), l = F.doc(db, 'likes', `${id}_${key}`);
+    if (doc) { if (d > 0) b.set(l, { uid, createdAt: now(), ...x }); else b.delete(l); }
+    if (post) b.update(F.doc(db, 'posts', id), { likes: F.increment(d), ...(hot !== null && { hot }) });
+    return b.commit();
+  };
+  await yes('좋아요', like('lik', p, 1)); await no('두 번 좋아요', like('lik', p, 1)); await yes('다른 사람도 좋아요', like('lok', p, 1));
+  await no('내 글에 좋아요', like('own', p, 1)); await no('숨긴 글에 좋아요', like('lik', h, 1)); await no('제한된 사람의 좋아요', like('ban', p, 1)); await no('가입하지 않은 사람', like('zed', p, 1));
+  await no('기록 없이 숫자만', like('cat', p, 1, { doc: false })); await no('숫자 없이 기록만', like('cat', p, 1, { post: false })); await no('한 번에 5', like('cat', p, 5)); await no('남의 이름으로', like('cat', p, 1, { key: 'dan' })); await no('좋아요에 다른 값', like('cat', p, 1, { x: { a: 1 } }));
+  await no('안 누르고 취소', like('cat', p, -1)); await no('숫자만 취소', like('lik', p, -1, { doc: false })); await no('기록만 취소', like('lik', p, -1, { post: false }));
+  await yes('내 좋아요 보기', F.getDoc(F.doc(as('lik'), 'likes', `${p}_lik`))); await yes('안 누른 글의 내 좋아요 보기', F.getDoc(F.doc(as('cat'), 'likes', `${p}_cat`))); await no('남의 좋아요 보기', F.getDoc(F.doc(as('cat'), 'likes', `${p}_lik`)));
+  const mine = (uid, who) => F.getDocs(F.query(F.collection(as(uid), 'likes'), F.where('uid', '==', who), F.limit(20)));
+  await yes('내 좋아요 목록', mine('lik', 'lik')); await no('남의 좋아요 목록', mine('cat', 'lik'));
+  await yes('좋아요 취소', like('lik', p, -1)); await yes('다시 좋아요', like('lik', p, 1));
+  await raw((db) => F.updateDoc(F.doc(db, 'posts', p), { hidden: true })); await yes('숨긴 글의 좋아요도 취소', like('lik', p, -1)); await raw((db) => F.updateDoc(F.doc(db, 'posts', p), { hidden: false }));
+  await yes('좋아요', like('lik', q, 1)); await raw((db) => F.deleteDoc(F.doc(db, 'posts', q))); await no('지운 글의 남의 기록', F.deleteDoc(F.doc(as('cat'), 'likes', `${q}_lik`))); await yes('지운 글의 내 기록', F.deleteDoc(F.doc(as('lik'), 'likes', `${q}_lik`)));
+  await raw((db) => F.updateDoc(F.doc(db, 'posts', p), { likes: 2, hot: false })); await no('세 번째인데 인기 표시 없음', like('cat', p, 1)); await yes('세 번째부터 인기', like('cat', p, 1, { hot: true })); await no('취소인데 남의 표시로', like('cat', p, -1, { hot: 'x' })); await yes('취소는 표시를 그대로 둬도 됨', like('cat', p, -1, { hot: null }));
+  await raw((db) => F.updateDoc(F.doc(db, 'posts', p), { likes: 0, hot: false })); await no('인기 표시를 거짓으로', like('cat', p, 1, { hot: true }));
+  await yes('인기 글 목록', F.getDocs(F.query(F.collection(env.unauthenticatedContext().firestore(), 'posts'), F.where('hidden', '==', false), F.where('hot', '==', true), F.limit(20))));
+  const pin = (uid, x) => F.updateDoc(F.doc(as(uid), 'posts', p), x);
+  await yes('관리자가 고정', pin('boss', { pin: true })); await no('글쓴이가 고정', pin('own', { pin: false })); await no('고정하면서 글 고치기', pin('boss', { pin: true, title: '바꿈' })); await no('고정 값이 글자', pin('boss', { pin: 'x' })); await yes('고정 풀기', pin('boss', { pin: false }));
+  await yes('고정 글 목록', F.getDocs(F.query(F.collection(env.unauthenticatedContext().firestore(), 'posts'), F.where('hidden', '==', false), F.where('pin', '==', true), F.limit(3))));
+  const bytes = (n) => F.Bytes.fromUint8Array(new Uint8Array(n).fill(7));
+  const pic = async (x) => { await rest('own'); const db = as('own'), b = F.writeBatch(db), id = pid(); b.set(F.doc(db, 'posts', id), { ...base, createdAt: now(), photos: 1, ...x }); b.set(F.doc(db, 'photos', `${id}_0`), { uid: 'own', data: bytes(10), createdAt: now() }); b.update(F.doc(db, 'users', 'own'), { lastAt: now() }); return b.commit(); };
+  await yes('작은 사진', pic({ thumb: bytes(8000) })); await no('작은 사진이 큼', pic({ thumb: bytes(8001) })); await no('작은 사진이 글자', pic({ thumb: 'x' })); await rest('own'); await no('사진 없이 작은 사진만', write('own', { thumb: bytes(10) })); await rest('own'); await no('처음부터 좋아요', write('own', { likes: 9 })); await rest('own'); await no('처음부터 고정', write('own', { pin: true }));
+  const c1 = cid(); await seed('comments', c1, { uid: 'lok', name: 'lok', parent: p });
+  const say = async (x) => { await rest('lik'); return write('lik', { parent: p, ...x }); };
+  await yes('글쓴이에게 알림', say({ to: ['own'] })); await yes('글쓴이와 답글 받는 사람', say({ replyTo: c1, to: ['own', 'lok'] })); await no('상관없는 사람에게 알림', say({ to: ['cat'] })); await no('답글이 아닌데 다른 사람에게', say({ to: ['own', 'lok'] })); await no('빈 알림', say({ to: [] })); await no('알림이 글자', say({ to: 'own' })); await no('알림 세 명', say({ replyTo: c1, to: ['own', 'lok', 'own'] }));
+  const inbox = (uid, who) => F.getDocs(F.query(F.collection(as(uid), 'comments'), F.where('to', 'array-contains', who), F.where('hidden', '==', false), F.orderBy(F.documentId(), 'desc'), F.limit(20)));
+  await yes('나에게 온 댓글', inbox('own', 'own'));
+  const c2 = cid(); await seed('comments', c2, { uid: 'lik', name: 'lik', parent: p, to: ['own', 'lok'] });
+  const drop = (uid, to, x = {}) => F.updateDoc(F.doc(as(uid), 'comments', c2), { to, ...x });
+  await no('남의 번호 지우기', drop('own', ['own'])); await no('상관없는 사람이 지우기', drop('cat', [])); await no('번호를 지우며 글 고치기', drop('own', ['lok'], { body: '바꿈' })); await yes('내 번호 지우기', drop('own', ['lok']));
+  const seen = (uid, x, who = uid) => F.updateDoc(F.doc(as(uid), 'users', who), x);
+  await yes('확인한 때', seen('own', { seenAt: now() })); await no('확인한 때를 마음대로', seen('own', { seenAt: old() })); await no('남의 확인한 때', seen('lik', { seenAt: now() }, 'own')); await no('확인하면서 별명 바꾸기', seen('own', { seenAt: now(), name: 'x' }));
+}
 // 대댓글
 {
   await raw(async (db) => { for (const u of ['rep', 'rip']) await F.setDoc(F.doc(db, 'users', u), { name: u, key: leftId(u), joinedAt: old(), lastAt: old() }); });

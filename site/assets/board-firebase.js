@@ -40,13 +40,15 @@ export async function connect(config, onUser) {
     }
   };
 
+  const toMe = () => [F.where('to', 'array-contains', me.uid), F.where('hidden', '==', false)];
+
   A.onAuthStateChanged(auth, async (u) => {
     me = null;
     if (!u) { if (blocked) { blocked = false; return undefined; } return onUser({ state: 'out' }); }
     try {
       const key = await keyOf(u);
       const [user, ban, admin] = await Promise.all([F.getDoc(ref('users', u.uid)), F.getDoc(ref('bans', key)), F.getDoc(ref('admins', u.uid))]);
-      if (user.exists()) me = { uid: u.uid, name: user.data().name, admin: admin.exists() };
+      if (user.exists()) me = { uid: u.uid, name: user.data().name, admin: admin.exists(), seen: (user.data().seenAt ?? user.data().joinedAt)?.toMillis() ?? 0 };
       if (me && !user.data().key) await F.updateDoc(user.ref, { key });
       // 별명을 겹치지 않게 하기 전에 가입한 사람은 이때 별명을 맡아 둡니다.
       if (me) F.getDoc(nameRef(me.name)).then((d) => d.exists() || F.setDoc(d.ref, { uid: u.uid })).catch(() => {});
@@ -80,15 +82,15 @@ export async function connect(config, onUser) {
       batch.set(nameRef(name), { uid: own() });
       // 확인하는 사이에 다른 사람이 먼저 쓴 별명이면 저장소가 거절합니다.
       try { await batch.commit(); } catch (e) { throw await used().catch(() => false) ? new Error('taken') : e; }
-      me = { uid: own(), name, admin: (await F.getDoc(ref('admins', own()))).exists() };
+      me = { uid: own(), name, admin: (await F.getDoc(ref('admins', own()))).exists(), seen: Date.now() };
       onUser({ state: 'in', me });
     },
     hidden: async () => [...await rows('posts', F.where('hidden', '==', true), F.limit(50)), ...await rows('comments', F.where('hidden', '==', true), F.limit(50))],
-    async add({ parent, replyTo, title, body, tag, video, photos = [] }) {
+    async add({ parent, replyTo, to = [], title, body, tag, video, photos = [], thumb }) {
       const col = parent ? 'comments' : 'posts', t = Date.now();
       const id = `${String(parent ? t : 9999999999999 - t).padStart(13, '0')}${rand()}`;
       const batch = F.writeBatch(db);
-      batch.set(ref(col, id), { uid: me.uid, name: me.name, staff: me.admin, ...(parent ? { parent, ...(replyTo && { replyTo }) } : { board: 'user', title, tag, ...(video && { video }), ...(photos.length && { photos: photos.length }) }), body, createdAt: now(), hidden: false, reports: 0 });
+      batch.set(ref(col, id), { uid: me.uid, name: me.name, staff: me.admin, ...(parent ? { parent, ...(replyTo && { replyTo }), ...(to.length && { to }) } : { board: 'user', title, tag, ...(video && { video }), ...(photos.length && { photos: photos.length, ...(thumb && { thumb: F.Bytes.fromUint8Array(thumb) }) }) }), body, createdAt: now(), hidden: false, reports: 0 });
       photos.forEach((x, i) => batch.set(ref('photos', `${id}_${i}`), { uid: me.uid, data: F.Bytes.fromUint8Array(x), createdAt: now() }));
       batch.update(ref('users', me.uid), { lastAt: now() });
       await batch.commit();
@@ -104,6 +106,27 @@ export async function connect(config, onUser) {
       drop(batch, x.id, x.photos);
       await batch.commit();
     },
+    liked: async (x) => (await F.getDoc(ref('likes', `${x.id}_${me.uid}`))).exists(),
+    async like(x, on) {
+      const post = ref('posts', x.id), like = ref('likes', `${x.id}_${me.uid}`);
+      // 여러 사람이 동시에 눌러도 숫자가 맞게, 지금 숫자를 읽고 바꿉니다. 바뀐 숫자를 돌려줍니다.
+      return F.runTransaction(db, async (tx) => {
+        const n = ((await tx.get(post)).data().likes ?? 0) + (on ? 1 : -1);
+        if (on) tx.set(like, { uid: me.uid, createdAt: now() }); else tx.delete(like);
+        tx.update(post, { likes: n, hot: n >= 3 }); // 3은 board.js의 HOT, firestore.rules와 같아야 합니다.
+        return n;
+      });
+    },
+    pin: (x, on) => F.updateDoc(ref('posts', x.id), { pin: on }),
+    // 내 글과 내 댓글에 달린 새 댓글. 댓글 번호가 시각순이라 확인한 때 뒤의 것만 읽습니다. 쓴 사람의 시계가 늦을 수 있어 1시간 앞부터 봅니다.
+    news: async () => (await rows('comments', ...toMe(), F.where(F.documentId(), '>', String(me.seen - 36e5).padStart(13, '0')), F.orderBy(F.documentId()), F.limit(50))).filter((x) => x.at > me.seen),
+    // 최근에 온 댓글과 그 글의 제목. 지웠거나 숨긴 글은 뺍니다.
+    async inbox() {
+      const xs = await rows('comments', ...toMe(), F.orderBy(F.documentId(), 'desc'), F.limit(20)), titles = new Map();
+      await Promise.all([...new Set(xs.map((x) => x.parent))].map(async (id) => { const d = await F.getDoc(ref('posts', id)).catch(() => null); if (d?.exists()) titles.set(id, d.data().title); }));
+      return xs.filter((x) => titles.has(x.parent)).map((x) => ({ ...x, title: titles.get(x.parent), fresh: x.at > me.seen }));
+    },
+    async seen() { await F.updateDoc(ref('users', me.uid), { seenAt: now() }); me.seen = Date.now(); },
     async report(x) {
       const batch = F.writeBatch(db);
       batch.set(ref('reports', `${x.col}_${x.id}_${me.uid}`), { col: x.col, target: x.id, uid: me.uid, createdAt: now() });
@@ -124,6 +147,22 @@ export async function connect(config, onUser) {
       // 최근에 로그인한 상태여야 계정을 지울 수 있어 한 번 더 확인합니다.
       await A.reauthenticateWithPopup(auth.currentUser, provider);
       const mine = F.where('uid', '==', own());
+      // 좋아요를 거두고, 남의 댓글에 알림용으로 남은 내 번호를 지웁니다.
+      for (;;) {
+        const { docs } = await F.getDocs(F.query(F.collection(db, 'likes'), mine, F.limit(20)));
+        if (!docs.length) break;
+        for (const d of docs) {
+          const batch = F.writeBatch(db);
+          batch.delete(d.ref);
+          batch.update(ref('posts', d.id.slice(0, 21)), { likes: F.increment(-1) });
+          await batch.commit().catch(() => F.deleteDoc(d.ref)); // 글이 이미 지워졌으면 기록만 지웁니다.
+        }
+      }
+      for (;;) {
+        const { docs } = await F.getDocs(F.query(F.collection(db, 'comments'), F.where('to', 'array-contains', own()), F.where('hidden', '==', false), F.limit(20)));
+        if (!docs.length) break;
+        await Promise.all(docs.map((d) => F.updateDoc(d.ref, { to: F.arrayRemove(own()) })));
+      }
       await wipe('comments', mine);
       await wipe('posts', mine);
       const user = await F.getDoc(ref('users', own())), batch = F.writeBatch(db);
