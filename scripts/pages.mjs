@@ -46,10 +46,9 @@ const boardTexts = {
   words: b.text('안내/막을 단어').split(',').map((w) => w.trim()).filter(Boolean),
   t: Object.fromEntries(['안내/동의', ...b.keys('버튼'), ...b.keys('칸 이름'), ...b.keys('알림')].map((x) => [x, b.text(x)])),
 };
-const boardHtml = `<section id="board" class="bd-panel" aria-label="${b.plain('버튼/글 올리기')}" hidden>
+const boardHtml = `<ul class="bd-list bd-hidden-list" id="board-hidden" hidden></ul>
+        <section id="board" class="bd-panel" aria-label="${b.plain('버튼/글 올리기')}" hidden>
           <p class="bd-demo" id="board-demo" hidden>${b('알림/미리보기 안내')}</p>
-          <div class="bd-bar" id="board-bar" hidden></div>
-          <ul class="bd-list" id="board-hidden" hidden></ul>
           <div id="board-view"></div>
           <details class="bd-rules"><summary>${b('안내/운영 규칙 제목')}</summary>${b.block('안내/운영 규칙')}</details>
           <template id="board-privacy">${b('안내/개인정보 안내')}</template>
@@ -117,7 +116,8 @@ const postsHtml = `<section id="posts" aria-label="${m.plain('화면 위쪽/큰 
           <p${boardOn ? ' data-noboard' : ''}>${m('커뮤니티 게시판/설명')}</p>${boardOn ? `
           <p data-for="channel" data-guide hidden>${b('안내/유튜브 커뮤니티 설명')}</p>
           <p data-for="user" data-guide hidden>${b('안내/사용자 게시판 설명')}</p>` : ''}
-          <div class="btn-row">
+          <div class="btn-row">${boardOn ? `
+            <div class="bd-bar" id="board-bar" hidden></div>` : ''}
             <button class="btn btn-accent btn-sm" type="button" id="cb-write" aria-expanded="false" aria-controls="cb-form">${m('커뮤니티 게시판/글쓰기 버튼')}</button>
             ${ext(YT + '/community', m('커뮤니티 게시판/전체 보기 버튼'), 'btn btn-ghost btn-sm').replace('<a ', '<a data-for="channel" ')}
           </div>

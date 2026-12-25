@@ -151,11 +151,11 @@ write.setAttribute('aria-controls', panel.id);
 write.onclick = () => openPanel(panel.hidden);
 
 // 영상 창에서 "이 영상으로 글쓰기"를 누르면 community.html?video=영상번호로 들어옵니다. 제목은 영상 목록에서 찾습니다.
-export const topic = { video: null, clear: null };
+export const topic = { video: null, clear: null, changed: null };
 let videos;
 export const findVideo = (id) => (videos ??= fetch('data/videos.json', { cache: 'no-cache' }).then((r) => r.json()).then((d) => d.videos)).then((xs) => xs.find((x) => x.id === id) ?? null).catch(() => null);
 const topicBox = $('#cb-topic');
-topic.clear = () => { topic.video = null; topicBox.hidden = true; history.replaceState(null, '', location.pathname + (board.now === 'user' || !boardOn ? '' : TUBE)); };
+topic.clear = () => { topic.video = null; topicBox.hidden = true; history.replaceState(null, '', location.pathname + (board.now === 'user' || !boardOn ? '' : TUBE)); topic.changed?.(); };
 if (/^[\w-]{11}$/.test(videoNo ?? '')) {
   const found = await findVideo(videoNo);
   if (found) {

@@ -79,15 +79,20 @@ async function signOut() { flag(false); say(''); await store.logout(); }
 
 function field(label, input) { return el('label', {}, el('span', { textContent: label }), input); }
 
-// 사진 고르기. 고르는 즉시 줄여서 보여 주고, 올릴 때 줄인 사진을 보냅니다.
+// 사진 고르기와 붙여 넣기. 넣는 즉시 줄여서 보여 주고, 올릴 때 줄인 사진을 보냅니다.
 function photoPicker(lock) {
   let list = [];
-  const input = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp,image/gif', multiple: true });
+  const input = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp,image/gif', multiple: true, hidden: true });
+  const countEl = el('span', { className: 'bd-pic-cnt', textContent: `0/${MAX}` });
+  const trigger = el('button', { type: 'button', className: 'btn btn-ghost btn-sm bd-pic-btn', onclick: () => input.click() },
+    el('span', { textContent: `📷 ${t('칸 이름/사진 이름')}` }), countEl);
   const shown = el('div', { className: 'bd-picks' });
-  const draw = () => shown.replaceChildren(...list.map((x) => el('span', {}, el('img', { src: x.url, alt: '' }), button(t('버튼/사진 빼기'), () => { URL.revokeObjectURL(x.url); list = list.filter((y) => y !== x); draw(); }, 'bd-link'))));
-  input.onchange = async () => {
-    const files = [...input.files];
-    input.value = '';
+  const draw = () => {
+    countEl.textContent = `${list.length}/${MAX}`;
+    trigger.disabled = list.length >= MAX;
+    shown.replaceChildren(...list.map((x) => el('span', {}, el('img', { src: x.url, alt: '' }), button(t('버튼/사진 빼기'), () => { URL.revokeObjectURL(x.url); list = list.filter((y) => y !== x); draw(); }, 'bd-link'))));
+  };
+  const add = async (files) => {
     lock(true);
     say('알림/사진을 줄이는 중');
     let note = '';
@@ -99,27 +104,82 @@ function photoPicker(lock) {
     say(note);
     lock(false);
   };
+  // 줄이는 동안 또 넣어도 차례대로 처리해 3장을 넘지 않게 합니다.
+  let last = Promise.resolve();
+  const queue = (files) => { last = last.then(() => add(files)); };
+  input.onchange = () => { const files = [...input.files]; input.value = ''; if (files.length) queue(files); };
   return {
-    node: el('div', { className: 'bd-photo' }, field(t('칸 이름/사진'), input), el('p', { className: 'bd-note', textContent: t('알림/사진 안내') }), shown),
+    // 글자가 함께 복사된 것(문서, 표 등)은 글자로 붙여 넣습니다.
+    paste: (e) => {
+      const files = [...e.clipboardData.files].filter((x) => x.type.startsWith('image/'));
+      if (!files.length || e.clipboardData.getData('text/plain')) return;
+      e.preventDefault();
+      queue(files);
+    },
+    trigger,
+    input,
+    picks: shown,
+    note: el('p', { className: 'bd-note bd-pic-note', textContent: t('알림/사진 안내') }),
     read: () => Promise.all(list.map(async (x) => new Uint8Array(await x.blob.arrayBuffer()))),
     clear: () => { list.forEach((x) => URL.revokeObjectURL(x.url)); list = []; draw(); },
   };
 }
 
 function composer({ parent, done }) {
-  const body = el('textarea', { rows: parent ? 2 : 4, maxLength: parent ? 300 : 1000, required: true });
-  const title = parent ? null : el('input', { maxLength: 60, required: true, autocomplete: 'off' });
-  const tag = parent ? null : el('select', {}, ...tags.map((x) => el('option', { textContent: x })));
-  const ok = el('button', { className: `btn btn-accent${parent ? ' btn-sm' : ''}`, textContent: t(parent ? '버튼/댓글 올리기' : '버튼/글 올리기') });
-  const photos = parent ? null : photoPicker((on) => { ok.disabled = on; });
-  const form = el('form', { className: 'bd-form' }, tag && field(t('칸 이름/말머리'), tag), title && field(t('칸 이름/제목'), title), field(t(parent ? '칸 이름/댓글' : '칸 이름/내용'), body), photos?.node, el('div', { className: 'btn-row' }, ok));
+  if (parent) {
+    const body = el('textarea', { rows: 2, maxLength: 300, required: true, placeholder: t('칸 이름/댓글'), ariaLabel: t('칸 이름/댓글') });
+    const ok = el('button', { className: 'btn btn-accent btn-sm', textContent: t('버튼/댓글 올리기') });
+    const form = el('form', { className: 'bd-form bd-reply-form' }, body, el('div', { className: 'btn-row' }, ok));
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const x = { body: body.value.trim(), parent };
+      if (!x.body) return;
+      const bad = problem(x.body);
+      if (bad) return say(bad);
+      run(ok, async () => { await store.add(x); form.reset(); await done(); say('알림/올린 뒤'); });
+    };
+    return form;
+  }
+
+  // 영상으로 글쓰기에서는 영상 말머리를 먼저 고릅니다. 다른 말머리로 바꿀 수 있습니다.
+  const videoTag = tags.find((x) => x === t('칸 이름/영상 말머리'));
+  const firstTag = () => (topic.video && videoTag) || (tags[0] ?? '');
+  const pick = (x) => { curTag = x; tagBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(tags[i] === x))); };
+  let curTag = firstTag();
+  topic.changed = () => { if (curTag === videoTag) pick(firstTag()); };
+  const tagBtns = tags.map((x) => {
+    const b = el('button', {
+      type: 'button',
+      className: 'bd-tag-chip',
+      textContent: x,
+      onclick: () => pick(x),
+    });
+    b.setAttribute('aria-pressed', String(x === curTag));
+    return b;
+  });
+  const tagGroup = el('div', { className: 'bd-tag-chips', role: 'group', ariaLabel: t('칸 이름/말머리') }, ...tagBtns);
+  const title = el('input', { maxLength: 60, required: true, autocomplete: 'off', placeholder: t('칸 이름/제목'), ariaLabel: t('칸 이름/제목'), className: 'bd-title-in' });
+  const body = el('textarea', { rows: 5, maxLength: 1000, required: true, placeholder: t('칸 이름/내용'), ariaLabel: t('칸 이름/내용'), className: 'bd-body-in' });
+  const ok = el('button', { className: 'btn btn-accent btn-sm', textContent: t('버튼/글 올리기') });
+  const photos = photoPicker((on) => { ok.disabled = on; });
+  const foot = el('div', { className: 'bd-foot' }, el('div', { className: 'bd-foot-left' }, photos.trigger, photos.input), el('div', { className: 'bd-foot-right' }, ok));
+  const form = el('form', { className: 'bd-form bd-composer' }, tagGroup, title, body, photos.picks, foot, photos.note);
+  form.addEventListener('paste', photos.paste);
   form.onsubmit = (e) => {
     e.preventDefault();
-    const x = { body: body.value.trim(), ...(parent ? { parent } : { title: title.value.trim(), tag: tag.value, ...(topic.video && { video: topic.video.id }) }) };
-    if (!x.body || (!parent && !x.title)) return;
-    const bad = problem(`${x.title ?? ''} ${x.body}`);
+    const x = { body: body.value.trim(), title: title.value.trim(), tag: curTag, ...(topic.video && { video: topic.video.id }) };
+    if (!x.body || !x.title) return;
+    const bad = problem(`${x.title} ${x.body}`);
     if (bad) return say(bad);
-    run(ok, async () => { await store.add(photos ? { ...x, photos: await photos.read() } : x); form.reset(); photos?.clear(); if (!parent) topic.clear(); await done(); say('알림/올린 뒤'); });
+    run(ok, async () => {
+      await store.add({ ...x, photos: await photos.read() });
+      form.reset();
+      photos.clear();
+      topic.clear();
+      pick(firstTag());
+      await done();
+      say('알림/올린 뒤');
+    });
   };
   return form;
 }
@@ -213,7 +273,14 @@ async function load({ append = false, first = false } = {}) {
   show(first);
 }
 // 유튜브 커뮤니티에서는 글을 쓰지 않으므로 단추를 숨기고, 읽는 양을 아끼려고 사용자 게시판을 열 때만 글을 불러옵니다.
-const change = () => { say(''); $('#cb-write').hidden = board.now !== 'user'; if (board.now === 'user' && !feed.ready) load(); };
+const change = () => {
+  say('');
+  const isUser = board.now === 'user';
+  $('#cb-write').hidden = !isUser;
+  if (bar) bar.hidden = !isUser || !me;
+  if (!isUser && hiddenBox) hiddenBox.hidden = true;
+  if (isUser && !feed.ready) load();
+};
 board.onchange = change;
 
 async function showHidden() {
@@ -241,21 +308,73 @@ function leaveButton() {
   return leave;
 }
 
+let closeAccMenu = null;
+document.addEventListener('click', (e) => { if (closeAccMenu && !bar.contains(e.target)) closeAccMenu(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && closeAccMenu) closeAccMenu(); });
+
 function showMember() {
-  bar.replaceChildren(el('strong', { textContent: me.name }));
+  const menu = el('div', { className: 'bd-acc-menu', role: 'menu', hidden: true });
+  const trigger = el('button', {
+    type: 'button',
+    className: 'bd-acc-btn',
+    ariaHasPopup: 'menu',
+    ariaExpanded: 'false',
+    onclick: () => {
+      const openNow = menu.hidden;
+      menu.hidden = !openNow;
+      trigger.setAttribute('aria-expanded', String(openNow));
+    },
+  },
+    el('span', { className: 'bd-acc-dot', ariaHidden: 'true' }),
+    el('strong', { textContent: me.name }),
+    me.admin ? el('span', { className: 'hub-badge', textContent: t('알림/운영자 표시') }) : null,
+    el('span', { className: 'bd-acc-caret', textContent: '▾', ariaHidden: 'true' }),
+  );
+
+  closeAccMenu = () => {
+    if (!menu.hidden) {
+      menu.hidden = true;
+      trigger.setAttribute('aria-expanded', 'false');
+    }
+  };
+
   if (me.admin) {
-    const b = button(t('버튼/숨긴 글 보기'), () => run(b, async () => {
-      const on = hiddenBox.hidden;
-      if (on) await showHidden();
-      hiddenBox.hidden = !on;
-      b.setAttribute('aria-expanded', String(on));
-    }, '알림/불러오지 못했을 때'), 'bd-link');
+    const b = el('button', {
+      type: 'button',
+      className: 'bd-menu-item',
+      role: 'menuitem',
+      textContent: t('버튼/숨긴 글 보기'),
+      onclick: () => run(b, async () => {
+        const on = hiddenBox.hidden;
+        if (on) await showHidden();
+        hiddenBox.hidden = !on;
+        b.setAttribute('aria-expanded', String(on));
+        closeAccMenu();
+      }, '알림/불러오지 못했을 때'),
+    });
     b.setAttribute('aria-expanded', 'false');
     hiddenBox.hidden = true;
-    bar.append(b, el('a', { className: 'bd-link', href: 'admin.html#bans', textContent: t('버튼/제한 목록 보기') }));
+    menu.append(
+      b,
+      el('a', { className: 'bd-menu-item', role: 'menuitem', href: 'admin.html#bans', textContent: t('버튼/제한 목록 보기') }),
+      el('hr', { className: 'bd-menu-sep' }),
+    );
   }
-  bar.append(button(t('버튼/로그아웃'), signOut, 'bd-link'), leaveButton());
-  bar.hidden = false;
+
+  const outBtn = el('button', {
+    type: 'button',
+    className: 'bd-menu-item',
+    role: 'menuitem',
+    textContent: t('버튼/로그아웃'),
+    onclick: () => { closeAccMenu(); signOut(); },
+  });
+  const leaveBtn = leaveButton();
+  leaveBtn.className = 'bd-menu-item bd-menu-danger';
+  leaveBtn.setAttribute('role', 'menuitem');
+  menu.append(outBtn, leaveBtn);
+
+  bar.replaceChildren(trigger, menu);
+  bar.hidden = board.now !== 'user';
   // 새 글이 맨 위에 보이도록 첫 쪽으로 돌아갑니다.
   view.replaceChildren(composer({ done: async () => { await load({ first: true }); openPanel(false); } }));
   if (!$('#board').hidden) focusIn();
