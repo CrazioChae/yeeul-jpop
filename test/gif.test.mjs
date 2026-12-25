@@ -24,7 +24,7 @@ test('링크를 빼고 나머지 글은 그대로 둔다', () => {
 
 test('KLIPY는 한 번에 묶어 묻고, 다른 사이트의 그림은 쓰지 않는다', async (t) => {
   const asked = [];
-  t.mock.method(globalThis, 'fetch', async (url) => { asked.push(url); return { ok: true, json: async () => ({ data: { data: [{ slug: 'a-1', file: { md: { webp: { url: 'https://static.klipy.com/a.webp' } } } }, { slug: 'b-2', file: { md: { gif: { url: 'https://evil.kr/b.gif' } } } }] } }) }; });
+  t.mock.method(globalThis, 'fetch', async (url) => { asked.push(url); return { ok: true, json: async () => ({ data: { data: [{ slug: 'a-1', file: { hd: { webp: { size: 7, url: 'https://static.klipy.com/a.webp' } }, md: { webp: { size: 17, url: 'https://static.klipy.com/big.webp' } }, sm: { webp: { size: 2, url: 'https://static.klipy.com/small.webp' } } } }, { slug: 'b-2', file: { md: { gif: { url: 'https://evil.kr/b.gif' } } } }] } }) }; });
   const got = await Promise.all(['a-1', 'b-2', 'a-1', 'c-3'].map((slug) => klipy('KEY', { kind: 'gifs', slug })));
   assert.deepEqual(got, ['https://static.klipy.com/a.webp', null, 'https://static.klipy.com/a.webp', null]);
   assert.deepEqual(asked, ['https://api.klipy.com/api/v1/KEY/gifs/items?slugs=a-1,b-2,c-3']);

@@ -55,7 +55,9 @@ export function klipy(key, { kind, slug }) {
   });
   const one = batch.got.then((xs) => {
     const file = xs.find((x) => x.slug === slug)?.file ?? {};
-    const pic = ['md', 'sm', 'hd'].flatMap((size) => [file[size]?.webp, file[size]?.gif]).find((x) => readGif(x?.url ?? '')?.src);
+    // 중간 크기가 큰 크기보다 무거울 때가 있어, 두 크기 가운데 가벼운 webp를 먼저 씁니다.
+    const ok = (...list) => list.filter((x) => readGif(x?.url ?? '')?.src).sort((a, b) => (a.size ?? 0) - (b.size ?? 0));
+    const pic = [...ok(file.hd?.webp, file.md?.webp), ...ok(file.md?.gif, file.sm?.webp, file.sm?.gif, file.hd?.gif)][0];
     return pic?.url ?? null;
   });
   found.set(id, one);
