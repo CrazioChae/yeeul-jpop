@@ -4,7 +4,7 @@
 //    2026년 12월 현재 Google이 승인한 곳만 쓸 수 있고, 일반 공개는 2027년 예정입니다. 거절되면 조용히 문서를 씁니다.
 import { readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { TAG_MAX, okImage, postId } from '../site/assets/yt-post.js';
+import { TAG_MAX, okImage, postId } from './yt-post.mjs';
 
 const DAY = 864e5;
 const FILE = '문구/9-유튜브게시물.md';

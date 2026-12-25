@@ -2,7 +2,7 @@ name: 새 영상 반영과 홈페이지 배포
 
 on:
   schedule:
-    - cron: '11,41 * * * *' # 약 30분마다. 정각은 GitHub이 붐벼 피합니다.
+    - cron: '13,43 * * * *' # 약 30분마다. 정각은 GitHub이 붐벼 피합니다.
   workflow_dispatch:
     inputs:
       force:

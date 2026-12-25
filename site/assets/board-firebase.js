@@ -11,34 +11,61 @@ export async function connect(config, onUser) {
   const provider = new A.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
 
+  const WAIT = 7 * 864e5; // 탈퇴한 뒤 다시 가입할 수 없는 기간. firestore.rules와 같아야 합니다.
+  let blocked = false;
   let me = null; // { uid, name, admin }
   const ref = (col, id) => F.doc(db, col, id);
   const own = () => auth.currentUser.uid;
   const now = F.serverTimestamp;
   // 띄어쓰기, 밑줄, 대소문자만 다른 별명은 같은 별명으로 봅니다. firestore.rules의 nameKey와 같아야 합니다.
   const nameRef = (name) => ref('names', name.replace(/[ _]/g, '').toLowerCase());
+  // 탈퇴하면 계정 번호(uid)가 새로 생기므로, 이용 제한과 탈퇴 기록은 Google 계정을 되돌릴 수 없게 바꾼 값으로 구분합니다. firestore.rules의 myKey와 같아야 합니다.
+  const keyOf = async (u) => {
+    const id = u.providerData.find((p) => p.providerId === 'google.com').uid;
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id));
+    return [...new Uint8Array(hash)].map((n) => n.toString(16).padStart(2, '0')).join('');
+  };
   const rand = () => [...crypto.getRandomValues(new Uint8Array(8))].map((n) => 'abcdefghijkmnpqrstuvwxyz23456789'[n % 32]).join('');
   const item = (col) => (d) => ({ id: d.id, col, ...d.data(), at: d.data().createdAt?.toDate() ?? new Date() });
   const rows = async (col, ...where) => (await F.getDocs(F.query(F.collection(db, col), ...where))).docs.map(item(col));
+  // 글에 넣은 사진은 photos 저장소에 "글 번호_순서"로 둡니다.
+  const drop = (batch, id, n = 0) => { for (let i = 0; i < n; i++) batch.delete(ref('photos', `${id}_${i}`)); };
   const wipe = async (col, ...where) => {
     for (;;) {
       const { docs } = await F.getDocs(F.query(F.collection(db, col), ...where, F.limit(10)));
       if (!docs.length) return;
       const batch = F.writeBatch(db);
-      docs.forEach((d) => batch.delete(d.ref));
+      docs.forEach((d) => { batch.delete(d.ref); drop(batch, d.id, d.data().photos); });
       await batch.commit();
     }
   };
 
   A.onAuthStateChanged(auth, async (u) => {
     me = null;
-    if (!u) return onUser({ state: 'out' });
+    if (!u) { if (blocked) { blocked = false; return undefined; } return onUser({ state: 'out' }); }
     try {
-      const [user, ban, admin] = await Promise.all([F.getDoc(ref('users', u.uid)), F.getDoc(ref('bans', u.uid)), F.getDoc(ref('admins', u.uid))]);
+      const key = await keyOf(u);
+      const [user, ban, admin] = await Promise.all([F.getDoc(ref('users', u.uid)), F.getDoc(ref('bans', key)), F.getDoc(ref('admins', u.uid))]);
       if (user.exists()) me = { uid: u.uid, name: user.data().name, admin: admin.exists() };
+      if (me && !user.data().key) await F.updateDoc(user.ref, { key });
       // 별명을 겹치지 않게 하기 전에 가입한 사람은 이때 별명을 맡아 둡니다.
       if (me) F.getDoc(nameRef(me.name)).then((d) => d.exists() || F.setDoc(d.ref, { uid: u.uid })).catch(() => {});
-      onUser(ban.exists() ? { state: 'banned' } : me ? { state: 'in', me } : { state: 'new' });
+      if (!me && !ban.exists()) {
+        const left = await F.getDoc(ref('left', key)), until = left.exists() && new Date(left.data().at.toMillis() + WAIT);
+        if (until > new Date()) {
+          onUser({ state: 'left', until });
+          // 방금 로그인하면서 다시 생긴 계정 정보를 남기지 않습니다.
+          blocked = true;
+          await A.deleteUser(u).catch(() => A.signOut(auth));
+          return undefined;
+        }
+        if (until) await F.deleteDoc(left.ref);
+      }
+      // 기간이 지난 제한은 저장소가 이미 풀었으므로 기록만 지웁니다.
+      const stop = ban.exists() && (ban.data().until?.toDate() ?? 'ever');
+      const banned = stop === 'ever' || stop > new Date();
+      if (stop && !banned) F.deleteDoc(ban.ref).catch(() => {});
+      onUser(banned ? { state: 'banned', until: stop === 'ever' ? null : stop, sent: 'appeal' in ban.data(), joined: user.exists() } : me ? { state: 'in', me } : { state: 'new' });
     } catch { onUser({ state: 'error' }); }
   });
 
@@ -49,7 +76,7 @@ export async function connect(config, onUser) {
       const used = async () => (await F.getDocFromServer(nameRef(name))).exists();
       if (await used()) throw new Error('taken');
       const batch = F.writeBatch(db);
-      batch.set(ref('users', own()), { name, joinedAt: now(), lastAt: now() });
+      batch.set(ref('users', own()), { name, key: await keyOf(auth.currentUser), joinedAt: now(), lastAt: now() });
       batch.set(nameRef(name), { uid: own() });
       // 확인하는 사이에 다른 사람이 먼저 쓴 별명이면 저장소가 거절합니다.
       try { await batch.commit(); } catch (e) { throw await used().catch(() => false) ? new Error('taken') : e; }
@@ -57,19 +84,25 @@ export async function connect(config, onUser) {
       onUser({ state: 'in', me });
     },
     hidden: async () => [...await rows('posts', F.where('hidden', '==', true), F.limit(50)), ...await rows('comments', F.where('hidden', '==', true), F.limit(50))],
-    async add({ parent, board, title, body, tag, video }) {
+    async add({ parent, title, body, tag, video, photos = [] }) {
       const col = parent ? 'comments' : 'posts', t = Date.now();
       const id = `${String(parent ? t : 9999999999999 - t).padStart(13, '0')}${rand()}`;
       const batch = F.writeBatch(db);
-      batch.set(ref(col, id), { uid: me.uid, name: me.name, staff: me.admin, ...(parent ? { parent } : { board, title, tag, ...(video && { video }) }), body, createdAt: now(), hidden: false, reports: 0 });
+      batch.set(ref(col, id), { uid: me.uid, name: me.name, staff: me.admin, ...(parent ? { parent } : { board: 'user', title, tag, ...(video && { video }), ...(photos.length && { photos: photos.length }) }), body, createdAt: now(), hidden: false, reports: 0 });
+      photos.forEach((x, i) => batch.set(ref('photos', `${id}_${i}`), { uid: me.uid, data: F.Bytes.fromUint8Array(x), createdAt: now() }));
       batch.update(ref('users', me.uid), { lastAt: now() });
       await batch.commit();
     },
+    // 숨긴 글의 사진은 로그인한 관리자만 읽을 수 있어 여기서 읽습니다.
+    photos: async (x) => (await Promise.all(Array.from({ length: x.photos ?? 0 }, (_, i) => F.getDoc(ref('photos', `${x.id}_${i}`))))).filter((d) => d.exists()).map((d) => `data:image/jpeg;base64,${d.data().data.toBase64()}`),
     async remove(x) {
       if (x.col === 'posts') {
         await wipe('comments', F.where('parent', '==', x.id), ...(me.admin ? [] : [F.where('hidden', '==', false)]));
       }
-      await F.deleteDoc(ref(x.col, x.id));
+      const batch = F.writeBatch(db);
+      batch.delete(ref(x.col, x.id));
+      drop(batch, x.id, x.photos);
+      await batch.commit();
     },
     async report(x) {
       const batch = F.writeBatch(db);
@@ -79,7 +112,14 @@ export async function connect(config, onUser) {
       await batch.commit();
     },
     restore: (x) => F.updateDoc(ref(x.col, x.id), { hidden: false, reports: 0 }),
-    ban: (uid) => F.setDoc(ref('bans', uid), { at: now() }),
+    // days가 0이면 영구 제한입니다. 이미 제한한 사람이면 새 기간으로 바꾸고, 전에 보낸 제보는 지워집니다.
+    async ban(x, days) {
+      const key = (await F.getDoc(ref('users', x.uid))).data()?.key;
+      if (!key) throw new Error('noKey');
+      await F.setDoc(ref('bans', key), { at: now(), name: x.name, ...(days && { until: F.Timestamp.fromMillis(Date.now() + days * 864e5) }) });
+    },
+    // 제한된 사람의 제보. 제한 기록에 한 번만 붙일 수 있고, 제한이 풀리면 함께 지워집니다.
+    appeal: async (text) => F.updateDoc(ref('bans', await keyOf(auth.currentUser)), { appeal: text, appealAt: now() }),
     async leave() {
       // 최근에 로그인한 상태여야 계정을 지울 수 있어 한 번 더 확인합니다.
       await A.reauthenticateWithPopup(auth.currentUser, provider);
@@ -91,6 +131,7 @@ export async function connect(config, onUser) {
         const name = await F.getDoc(nameRef(user.data().name));
         if (name.exists() && name.data().uid === own()) batch.delete(name.ref);
         batch.delete(user.ref);
+        batch.set(ref('left', await keyOf(auth.currentUser)), { at: now(), name: user.data().name });
       }
       await batch.commit();
       await A.deleteUser(auth.currentUser);

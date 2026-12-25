@@ -7,8 +7,16 @@ service cloud.firestore {
     function google() { return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com'; }
     function admin() { return google() && exists(/databases/$(db)/documents/admins/$(me())); }
     function user() { return get(/databases/$(db)/documents/users/$(me())).data; }
+    // Google 계정마다 하나인 값. 탈퇴하고 다시 로그인하면 계정 번호(uid)가 바뀌므로, 이용 제한과 탈퇴 기록은 되돌릴 수 없게 바꾼 이 값으로 구분합니다.
+    // board-firebase.js의 keyOf와 같아야 합니다.
+    function myKey() { return hashing.sha256(request.auth.token.firebase.identities['google.com'][0]).toHexString().lower(); }
+    // 이용 제한: until이 지나면 저절로 풀립니다. until이 없으면 영구 제한(블랙)입니다. 탈퇴해도 풀리지 않습니다.
+    function active(ban) { return !('until' in ban) || ban.until > request.time; }
+    function banned() { return exists(/databases/$(db)/documents/bans/$(myKey())) && active(get(/databases/$(db)/documents/bans/$(myKey())).data); }
+    function leftPath() { return /databases/$(db)/documents/left/$(myKey()); }
+    function waited(left) { return left.at < request.time - duration.value(7, 'd'); }
     function member() {
-      return google() && exists(/databases/$(db)/documents/users/$(me())) && !exists(/databases/$(db)/documents/bans/$(me()));
+      return google() && exists(/databases/$(db)/documents/users/$(me())) && !banned();
     }
     // 문서 번호 앞 13자리는 시각입니다. 날짜를 속여 맨 위에 올리지 못하게 1시간 안쪽만 받습니다.
     function near(ms) { return ms > request.time.toMillis() - 3600000 && ms < request.time.toMillis() + 3600000; }
@@ -18,7 +26,7 @@ service cloud.firestore {
 
     // 글과 댓글에 공통: 본인 별명, 처음에는 신고 0건, 20초에 하나
     function validNew(d) {
-      return d.uid == me() && d.name == user().name && d.staff == admin()
+      return d.uid == me() && d.name == user().name && user().key == myKey() && d.staff == admin()
         && d.createdAt == request.time && d.hidden == false && d.reports == 0
         && getAfter(/databases/$(db)/documents/users/$(me())).data.lastAt == request.time;
     }
@@ -41,12 +49,27 @@ service cloud.firestore {
       allow get: if canRead();
       allow list: if canList();
       allow create: if member() && id.matches('^[0-9]{13}[A-Za-z0-9]{8}$') && near(9999999999999 - int(id[0:13]))
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'staff', 'board', 'title', 'tag', 'video', 'body', 'createdAt', 'hidden', 'reports'])
-        // 채널주 게시판(channel)에는 관리자만 씁니다.
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'staff', 'board', 'title', 'tag', 'video', 'photos', 'body', 'createdAt', 'hidden', 'reports'])
+        // 유튜브 커뮤니티(channel)에는 관리자만 씁니다.
         && (request.resource.data.board == 'user' || (request.resource.data.board == 'channel' && admin()))
         && len(request.resource.data.tag, 10) && (!('video' in request.resource.data) || (request.resource.data.video is string && request.resource.data.video.matches('^[A-Za-z0-9_-]{11}$')))
+        && (!('photos' in request.resource.data) || (request.resource.data.photos is int && request.resource.data.photos >= 1 && request.resource.data.photos <= 3))
         && len(request.resource.data.title, 60) && len(request.resource.data.body, 1000) && validNew(request.resource.data);
       allow update: if isModeration() || isReport('posts', id);
+      // 사진이 남지 않게 글과 함께 지워야 합니다.
+      allow delete: if google() && (resource.data.uid == me() || admin())
+        && (!('photos' in resource.data) || !existsAfter(/databases/$(db)/documents/photos/$(id + '_0')));
+    }
+
+    // 글에 넣은 사진: 문서 번호는 "글 번호_순서"입니다. 글을 올릴 때만 함께 올리고, 숨긴 글의 사진은 쓴 사람과 관리자만 봅니다. 한 장은 250KB까지입니다.
+    match /photos/{id} {
+      function post() { return /databases/$(db)/documents/posts/$(id[0:21]); }
+      allow get: if get(post()).data.hidden == false || (google() && (resource.data.uid == me() || admin()));
+      allow create: if google() && id.matches('^[0-9]{13}[A-Za-z0-9]{8}_[0-2]$') && !exists(post())
+        && getAfter(post()).data.uid == me() && int(id[22:23]) < getAfter(post()).data.photos
+        && request.resource.data.keys().hasOnly(['uid', 'data', 'createdAt']) && request.resource.data.uid == me()
+        && request.resource.data.data is bytes && request.resource.data.data.size() > 0 && request.resource.data.data.size() <= 250000
+        && request.resource.data.createdAt == request.time;
       allow delete: if google() && (resource.data.uid == me() || admin());
     }
 
@@ -64,8 +87,8 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow read: if google() && (uid == me() || admin());
-      allow create: if google() && uid == me() && !exists(/databases/$(db)/documents/bans/$(uid))
-        && request.resource.data.keys().hasOnly(['name', 'joinedAt', 'lastAt'])
+      allow create: if google() && uid == me() && !banned() && (!exists(leftPath()) || waited(get(leftPath()).data))
+        && request.resource.data.keys().hasOnly(['name', 'key', 'joinedAt', 'lastAt']) && request.resource.data.key == myKey()
         && request.resource.data.name is string && request.resource.data.name.matches('^[가-힣A-Za-z0-9ぁ-んァ-ヶ一-龥_ ]{2,12}$')
         && request.resource.data.name.trim() == request.resource.data.name
         && (admin() || !nameKey(request.resource.data.name).matches('.*(운영|관리자|예을|yeeul|admin).*'))
@@ -74,7 +97,11 @@ service cloud.firestore {
       allow update: if google() && uid == me()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastAt'])
         && request.resource.data.lastAt == request.time && resource.data.lastAt < request.time - duration.value(20, 's');
-      allow delete: if google() && uid == me() && !existsAfter(/databases/$(db)/documents/names/$(nameKey(resource.data.name)));
+      // 이 값을 두기 전에 가입한 사람은 다음에 로그인할 때 채웁니다.
+      allow update: if google() && uid == me() && !('key' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['key']) && request.resource.data.key == myKey();
+      allow delete: if google() && uid == me() && !existsAfter(/databases/$(db)/documents/names/$(nameKey(resource.data.name)))
+        && getAfter(leftPath()).data.at == request.time;
     }
 
     // 쓰고 있는 별명. 문서가 이미 있으면 만들 수 없어 같은 별명을 두 사람이 쓰지 못합니다. 탈퇴할 때만 지웁니다.
@@ -83,6 +110,15 @@ service cloud.firestore {
       allow create: if google() && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == me()
         && nameKey(getAfter(/databases/$(db)/documents/users/$(me())).data.name) == key;
       allow delete: if google() && resource.data.uid == me() && !existsAfter(/databases/$(db)/documents/users/$(me()));
+    }
+
+    // 탈퇴한 기록: 7일 동안 다시 가입하지 못하게 합니다. 관리자가 그동안 블랙으로 등록할 수 있게 별명도 둡니다. 지난 기록은 본인이나 관리자가 다시 들어올 때 지웁니다.
+    match /left/{id} {
+      allow get: if google() && /databases/$(db)/documents/left/$(id) == leftPath();
+      allow list: if admin() && request.query.limit <= 100;
+      allow create, update: if google() && /databases/$(db)/documents/left/$(id) == leftPath() && request.resource.data.keys().hasOnly(['at', 'name']) && request.resource.data.at == request.time
+        && request.resource.data.name == user().name && exists(/databases/$(db)/documents/users/$(me())) && !existsAfter(/databases/$(db)/documents/users/$(me()));
+      allow delete: if google() && (/databases/$(db)/documents/left/$(id) == leftPath() || admin()) && waited(resource.data);
     }
 
     match /reports/{id} {
@@ -95,10 +131,16 @@ service cloud.firestore {
           == get(/databases/$(db)/documents/$(request.resource.data.col)/$(request.resource.data.target)).data.reports + 1;
     }
 
-    match /bans/{uid} {
-      allow read: if google() && (uid == me() || admin());
-      allow create: if admin() && uid != me() && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time;
-      allow delete: if admin();
+    match /bans/{key} {
+      allow read: if google() && (key == myKey() || admin());
+      allow create, update: if admin() && key.matches('^[0-9a-f]{64}$') && key != myKey() && request.resource.data.keys().hasOnly(['at', 'name', 'until']) && request.resource.data.at == request.time
+        && len(request.resource.data.name, 12)
+        && (!('until' in request.resource.data) || (request.resource.data.until > request.time && request.resource.data.until < request.time + duration.value(31, 'd')));
+      // 제한된 사람은 제한 한 번에 한 번만 운영자에게 제보합니다. 고치거나 지울 수 없습니다.
+      allow update: if google() && key == myKey() && active(resource.data) && !('appeal' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['appeal', 'appealAt'])
+        && len(request.resource.data.appeal, 500) && request.resource.data.appealAt == request.time;
+      allow delete: if admin() || (google() && key == myKey() && !active(resource.data));
     }
 
     // 협업 문의: 누구나 보낼 수 있고 관리자만 봅니다. 장난으로 가득 차지 않게 전체에서 20초에 하나만 받습니다.
@@ -128,11 +170,13 @@ service cloud.firestore {
         && len(request.resource.data.json, 1000) && len(request.resource.data.prev, 1000);
     }
 
-    // 관리자 페이지에서 올린 YouTube 게시물: 누구나 읽고 관리자만 바꿉니다.
-    match /settings/youtube {
-      allow get: if true;
-      allow create, update: if admin() && request.resource.data.keys().hasOnly(['json', 'at']) && request.resource.data.at == request.time
-        && len(request.resource.data.json, 300000);
+    // 하루 방문자 수: 문서 번호는 1970년부터 센 한국 날짜입니다. 누구나 오늘 숫자를 1씩만 올리고 관리자만 봅니다.
+    // 장난으로 무료 한도를 다 쓰지 못하게 하루 1만 명까지만 셉니다.
+    match /visits/{day} {
+      function today() { return day.matches('^[0-9]{5}$') && int(day) * 86400000 <= request.time.toMillis() + 32400000 && (int(day) + 1) * 86400000 > request.time.toMillis() + 32400000; }
+      allow get: if admin();
+      allow create: if today() && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1;
+      allow update: if today() && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1 && request.resource.data.n <= 10000;
     }
 
     // 관리자는 Firebase 콘솔에서만 정합니다.

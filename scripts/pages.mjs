@@ -5,7 +5,7 @@ import { loadNotices, loadPosts } from './posts.mjs';
 import { inline, open, unused } from './text.mjs';
 import { readDesign, sanitize } from '../site/assets/design.js';
 import { ics } from '../site/assets/cal-event.js';
-import { photo as ytPhoto } from '../site/assets/yt-post.js';
+import { photo as ytPhoto } from './yt-post.mjs';
 
 // 문서를 잘못 고쳤을 때 어디가 문제인지만 알려 줍니다.
 process.on('uncaughtException', (e) => {
@@ -48,12 +48,12 @@ const boardTexts = {
 };
 const boardHtml = `<section id="board" class="bd-panel" aria-label="${b.plain('버튼/글 올리기')}" hidden>
           <p class="bd-demo" id="board-demo" hidden>${b('알림/미리보기 안내')}</p>
+          <div class="bd-bar" id="board-bar" hidden></div>
+          <ul class="bd-list" id="board-hidden" hidden></ul>
           <div id="board-view"></div>
           <details class="bd-rules"><summary>${b('안내/운영 규칙 제목')}</summary>${b.block('안내/운영 규칙')}</details>
           <template id="board-privacy">${b('안내/개인정보 안내')}</template>
         </section>
-        <div class="bd-bar" id="board-bar" hidden></div>
-        <ul class="bd-list" id="board-hidden" hidden></ul>
         <div class="out" id="board-out" role="status"></div>
         <p class="bd-empty" id="board-fail" hidden>${b('알림/회원 글을 불러오지 못했을 때')}</p>`;
 
@@ -112,11 +112,11 @@ const noticeHtml = `<section class="stage stage-compact" id="notice">
 
 const postsHtml = `<section id="posts" aria-label="${m.plain('화면 위쪽/큰 제목')}">
       <div class="tool cb">${boardOn ? `
-        <div class="cb-tabs" id="cb-tabs" role="group" aria-label="${b.plain('안내/게시판 고르기')}" data-board hidden>${[['channel', '채널주 게시판 이름'], ['user', '이용자 게시판 이름']].map(([id, k]) => `<button type="button" data-tab="${id}" aria-pressed="${id === 'channel'}">${b(`안내/${k}`)}</button>`).join('')}</div>` : ''}
+        <div class="cb-tabs" id="cb-tabs" role="group" aria-label="${b.plain('안내/게시판 고르기')}" data-board hidden>${[['user', '사용자 게시판 이름'], ['channel', '유튜브 커뮤니티 이름']].map(([id, k]) => `<button type="button" data-tab="${id}" aria-pressed="${id === 'user'}">${b(`안내/${k}`)}</button>`).join('')}</div>` : ''}
         <div class="cb-head">
           <p${boardOn ? ' data-noboard' : ''}>${m('커뮤니티 게시판/설명')}</p>${boardOn ? `
-          <p data-for="channel" hidden>${b('안내/채널주 게시판 설명')}</p>
-          <p data-for="user" hidden>${b('안내/이용자 게시판 설명')}</p>` : ''}
+          <p data-for="channel" data-guide hidden>${b('안내/유튜브 커뮤니티 설명')}</p>
+          <p data-for="user" data-guide hidden>${b('안내/사용자 게시판 설명')}</p>` : ''}
           <div class="btn-row">
             <button class="btn btn-accent btn-sm" type="button" id="cb-write" aria-expanded="false" aria-controls="cb-form">${m('커뮤니티 게시판/글쓰기 버튼')}</button>
             ${ext(YT + '/community', m('커뮤니티 게시판/전체 보기 버튼'), 'btn btn-ghost btn-sm').replace('<a ', '<a data-for="channel" ')}
@@ -135,7 +135,7 @@ const postsHtml = `<section id="posts" aria-label="${m.plain('화면 위쪽/큰 
           <div class="cb-tags" id="cb-tags" role="group" aria-label="${m.plain('글쓰기/말머리 칸 이름')}">${[['', tagAll], ...TAGS.map((x) => [x, x])].map(([val, label], i) => `<button type="button" data-tag="${escText(val)}" aria-pressed="${i === 0}"${val && !usedTags.has(val) ? ' hidden' : ''}>${escText(label)}</button>`).join('')}</div>
           <input id="cb-q" type="search" autocomplete="off" aria-label="${m.plain('커뮤니티 게시판/검색 칸 안내')}" placeholder="${m.plain('커뮤니티 게시판/검색 칸 안내')}">
         </div>
-        <div class="cb-list">
+        ${boardOn ? '<noscript><style>.cb-list[data-wait] { display: block; }</style></noscript>' : ''}<div class="cb-list"${boardOn ? ' data-wait' : ''}>
         ${ytPosts.map(postRow).join('\n        ')}
         </div>
         <p class="bd-empty" id="cb-empty" hidden>${m('커뮤니티 게시판/글이 없을 때')}</p>
@@ -202,7 +202,7 @@ const themeInit = `<script>(function(){var d=document.documentElement;try{var s=
 // 관리자 페이지에서 바꾼 디자인을 불러옵니다.
 const designHead = fbConfig ? `\n<script type="module" src="assets/design-load.js" id="design-load" data-config="${escText(JSON.stringify(fbConfig))}"></script>` : '';
 
-const uiScript = `<script>(function(){var b=document.getElementById('theme-toggle');var meta=document.querySelector('meta[name="theme-color"]');function sync(){var dark=document.documentElement.dataset.theme==='dark';if(b){b.setAttribute('aria-checked',String(dark));b.setAttribute('aria-label',dark?'라이트 모드로 전환':'다크 모드로 전환');}if(meta)meta.content=dark?'#12141b':'#f6f5f1';}sync();document.addEventListener('yeeul-theme',sync);if(b){b.addEventListener('click',function(){var next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;try{localStorage.setItem('yeeul-theme',next);}catch(e){}sync();});}
+const uiScript = `<script>(function(){var ag=document.getElementById('admin-go');if(ag)try{ag.hidden=!localStorage.getItem('yeeul-admin');}catch(e){}var b=document.getElementById('theme-toggle');var meta=document.querySelector('meta[name="theme-color"]');function sync(){var dark=document.documentElement.dataset.theme==='dark';if(b){b.setAttribute('aria-checked',String(dark));b.setAttribute('aria-label',dark?'라이트 모드로 전환':'다크 모드로 전환');}if(meta)meta.content=dark?'#12141b':'#f6f5f1';}sync();document.addEventListener('yeeul-theme',sync);if(b){b.addEventListener('click',function(){var next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;try{localStorage.setItem('yeeul-theme',next);}catch(e){}sync();});}
 var topBtn=document.getElementById('scroll-top');if(topBtn){var onScroll=function(){topBtn.classList.toggle('show',window.scrollY>360);};window.addEventListener('scroll',onScroll,{passive:true});onScroll();topBtn.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});});}
 var bar=document.querySelector('.topbar');if(bar){var lastY=window.scrollY;window.addEventListener('scroll',function(){var y=Math.max(0,Math.min(window.scrollY,document.documentElement.scrollHeight-window.innerHeight));if(y<=80){bar.classList.remove('is-away');lastY=y;return;}if(Math.abs(y-lastY)<8)return;bar.classList.toggle('is-away',y>lastY);lastY=y;},{passive:true});}
 var mb=document.getElementById('mobile-preview-btn');if(!mb||window.self!==window.top)return;
@@ -228,7 +228,7 @@ mb.addEventListener('click',function(){
 });})();</script>`;
 
 const liveText = Object.fromEntries(Object.entries({
-  large: '크게 보기 버튼', small: '작게 보기 버튼', youtube: 'YouTube 버튼', now: '라이브 중 버튼', bell: '알림 버튼', on: '알림을 켠 뒤 버튼', start: '알림 제목',
+  large: '크게 보기 버튼', small: '작게 보기 버튼', youtube: 'YouTube 버튼', now: '라이브 중 버튼', bell: '알림 버튼', on: '알림을 켠 뒤 버튼', start: '라이브 알림 제목', video: '영상 알림 제목',
   webOn: '브라우저 알림 켜기 버튼', webOff: '브라우저 알림 끄기 버튼', onDone: '켠 뒤 안내', offDone: '끈 뒤 안내', blocked: '막혀 있을 때 안내',
 }).map(([key, item]) => [key, c.text(`라이브/${item}`)]));
 const bellButton = (cls) => `<button type="button" class="${cls}" data-live-bell hidden>${c('라이브/알림 버튼')}</button>`;
@@ -287,7 +287,8 @@ ${themeInit}
 </head>
 <body data-tab="${tab}">
 <a class="skip" href="#main">본문으로 건너뛰기</a>
-<header class="topbar">
+${fbConfig ? `<a class="admin-go" id="admin-go" href="admin.html" hidden>${ad('버튼/관리자 페이지로')}</a>
+` : ''}<header class="topbar">
   <div class="wrap topbar-inner">
     <a class="brand" href="./">
       <img class="brand-mark" src="${AVATAR}" alt="" width="34" height="34">
@@ -470,7 +471,7 @@ ${tearUp()}
     ${postsHtml}
   </div>
 </section>`,
-  texts: { community: { none: m.text('커뮤니티 게시판/글이 없을 때'), copied: m.text('글쓰기/복사한 뒤'), blocked: m.text('글쓰기/YouTube가 열리지 않았을 때'), copyFailed: m.text('글쓰기/복사하지 못했을 때'), go: m.text('커뮤니티 게시판/바로가기 버튼'), source: m.text('커뮤니티 게시판/출처 표시'), photo: PHOTO }, ...(boardOn && { board: boardTexts }) },
+  texts: { community: { none: m.text('커뮤니티 게시판/글이 없을 때'), copied: m.text('글쓰기/복사한 뒤'), blocked: m.text('글쓰기/YouTube가 열리지 않았을 때'), copyFailed: m.text('글쓰기/복사하지 못했을 때') }, ...(boardOn && { board: boardTexts }) },
   head: '\n<link rel="stylesheet" href="assets/board.css">',
   script: '<script type="module" src="assets/community.js"></script>' + (boardOn ? '\n<script type="module" src="assets/board.js"></script>' : ''),
 });
@@ -794,7 +795,7 @@ ${contactOn ? agreeHtml : ''}
 </div></div>`,
   texts: {
     mail: MAIL, url: contactUrl, db: fbConfig, mailButton: co.text('양식/메일 앱 버튼'),
-    sending: co.text('알림/보내는 중'), sent: co.text('알림/보낸 뒤'), failed: co.text('알림/보내지 못했을 때'), opened: co.text('알림/메일 앱을 연 뒤'), copied: co.text('알림/복사한 뒤'),
+    sending: co.text('알림/보내는 중'), sent: co.text('알림/보낸 뒤'), failed: co.text('알림/보내지 못했을 때'), opened: co.text('알림/메일 앱을 연 뒤'), copied: co.text('알림/복사한 뒤'), wait: co.text('알림/30분이 지나지 않았을 때'),
   },
   script: '<script type="module" src="assets/contact.js"></script>',
 });
@@ -825,7 +826,7 @@ ${contactOn ? `${co.body()}\n\n` : ''}${fbConfig ? `${ad.body()}\n\n` : ''}${boa
 });
 
 /* 관리자 페이지. 메뉴에 넣지 않고 검색에도 나오지 않게 합니다. 협업 문의는 로그인한 관리자에게만 Firebase가 보내 줍니다. */
-const adTexts = { config: fbConfig, theme, tags: TAGS, t: Object.fromEntries(['화면 위쪽/로그인 안내', '화면 위쪽/켜지 않았을 때', '화면 위쪽/견본 안내', ...['버튼', '상태', '협업 문의', '유튜브 글', '디자인', '칸 이름', '고르기', '알림'].flatMap((x) => ad.keys(x))].map((x) => [x, ad.text(x)])) };
+const adTexts = { config: fbConfig, theme, t: Object.fromEntries(['화면 위쪽/로그인 안내', '화면 위쪽/오늘 방문자', '화면 위쪽/오늘 방문자 설명', '화면 위쪽/이용 제한 안내', '화면 위쪽/켜지 않았을 때', '화면 위쪽/견본 안내', ...['버튼', '상태', '협업 문의', '디자인', '칸 이름', '고르기', '알림'].flatMap((x) => ad.keys(x))].map((x) => [x, ad.text(x)])) };
 pages.push(['admin.html', `<!doctype html>
 <html lang="ko" data-theme="dark">
 <head>

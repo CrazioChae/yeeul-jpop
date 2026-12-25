@@ -1,6 +1,5 @@
 // 커뮤니티: 공지 넘기기, 목록 거르기, 글쓰기.
-// 구글 로그인 게시판을 열면 채널주 게시판(운영자 글과 유튜브 글)과 이용자 게시판을 단추로 바꿔 봅니다(board.js). 열기 전에는 유튜브 글만 나오고, 글을 복사해 YouTube에 붙여 넣게 합니다.
-import { photo } from './yt-post.js';
+// 구글 로그인 게시판을 열면 사용자 게시판(user, 회원 글과 운영자 글)과 유튜브 커뮤니티(channel, 유튜브 글)를 단추로 바꿔 봅니다(board.js). 열기 전에는 유튜브 글만 나오고, 글을 복사해 YouTube에 붙여 넣게 합니다.
 const $ = (s) => document.querySelector(s);
 const { community: TXT = {}, board: BOARD } = JSON.parse($('#page-text')?.textContent ?? '{}');
 export const local = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -8,14 +7,14 @@ export const boardOn = !!BOARD && (!!BOARD.config || local);
 const PAGE = 5;
 const listEl = $('.cb-list'), empty = $('#cb-empty'), moreBtn = $('#cb-more'), pages = $('#cb-pages');
 const chips = [...document.querySelectorAll('#cb-tags button')];
-const tabs = [...document.querySelectorAll('#cb-tabs button')], FREE = '#free';
-const groups = { page: [...document.querySelectorAll('.cb-row')], youtube: [], channel: [], user: [] };
-let rows = groups.page, tag = '', page = 1;
+const tabs = [...document.querySelectorAll('#cb-tabs button')], TUBE = '#youtube';
+const groups = { channel: [...document.querySelectorAll('.cb-row')], user: [] };
+let rows = groups.channel, tag = '', page = 1;
 const videoNo = new URLSearchParams(location.search).get('video');
-// 지금 보는 게시판. 영상으로 글을 쓰러 왔거나 주소 끝이 #free이면 이용자 게시판을 엽니다.
-export const board = { now: boardOn && (videoNo || location.hash === FREE) ? 'user' : 'channel', onchange: null };
-// 게시판마다 아직 불러오지 않은 글. next는 다음 묶음을 불러오는 함수, oldest는 지금까지 불러온 가장 오래된 글의 시각입니다.
-export const feeds = { channel: { next: null, oldest: '' }, user: { next: null, oldest: '' } };
+// 지금 보는 게시판. 사용자 게시판이 먼저이고, 주소 끝이 #youtube이면 유튜브 커뮤니티를 엽니다.
+export const board = { now: boardOn && (videoNo || location.hash !== TUBE) ? 'user' : 'channel', onchange: null, signed: false };
+// 사용자 게시판에서 아직 불러오지 않은 글. next는 다음 묶음을 불러오는 함수, oldest는 지금까지 불러온 가장 오래된 글의 시각입니다.
+export const feed = { next: null, oldest: '' };
 
 export function el(name, props = {}, ...kids) {
   const n = Object.assign(document.createElement(name), props);
@@ -24,42 +23,35 @@ export function el(name, props = {}, ...kids) {
 }
 export const day = (d) => d.replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$1년 $2월 $3일').replace(/^(\d+)-0?(\d+)$/, '$1년 $2월').replace(/^\d+$/, '$&년');
 
-// 목록의 한 줄. 모양은 scripts/pages.mjs의 postRow와 같습니다. key는 순서를 정하는 날짜입니다.
-export function makeRow({ key, id, tag: name, title, who, date, image, link, body }) {
+// 게시판 글 한 줄. 유튜브 글의 모양은 scripts/pages.mjs의 postRow가 만들고, 둘은 같은 모양입니다. key는 순서를 정하는 날짜입니다.
+export function makeRow({ key, id, tag: name, title, who, date, body, pics }) {
   const dl = el('details', {},
     el('summary', {},
       name ? el('span', { className: 'cb-tag', textContent: name }) : null,
       el('span', { className: 'cb-title', textContent: title }),
-      image ? el('img', { className: 'cb-thumb', src: image, alt: '', width: 56, height: 56, loading: 'lazy', referrerPolicy: 'no-referrer' }) : null,
+      pics ? el('span', { className: 'cb-pics', textContent: pics }) : null,
       el('span', { className: 'cb-meta' }, el('span', { className: 'cb-who' }, ...[who].flat()), el('time', { dateTime: date, textContent: day(date) }))),
-    el('div', { className: 'cb-body' }, ...body));
-  const row = el('div', { className: 'cb-row' }, dl, link ? el('a', { className: 'btn btn-ghost btn-sm cb-link', href: link, target: '_blank', rel: 'noopener', textContent: TXT.go, ariaLabel: `${title} ${TXT.go}` }) : null);
+    el('div', { className: 'cb-body' }, ...body.filter(Boolean)));
+  const row = el('div', { className: 'cb-row' }, dl);
   Object.assign(row.dataset, { key, id, tag: name });
   return row;
 }
-export const youtubeRow = (x) => {
-  const first = x.text.split('\n')[0], title = first.length > 60 ? `${first.slice(0, 60)}…` : first;
-  return makeRow({
-    key: x.date, id: x.id, tag: x.tag, title: title || TXT.photo, who: TXT.source, date: x.date, image: x.image && photo(x.image, 's160-c'), link: `https://www.youtube.com/post/${x.id}`,
-    body: [x.text ? el('p', { textContent: x.text }) : null, x.image ? el('img', { src: photo(x.image, 's1000'), alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' }) : null],
-  });
-};
 
 function draw() {
-  const q = $('#cb-q').value.trim().toLowerCase(), feed = feeds[board.now];
+  const q = $('#cb-q').value.trim().toLowerCase(), mine = board.now === 'user';
   const hit = rows.filter((r) => (!tag || r.dataset.tag === tag) && (!q || r.textContent.toLowerCase().includes(q)));
   const last = Math.max(1, Math.ceil(hit.length / PAGE));
   page = Math.min(page, last);
   const now = hit.slice((page - 1) * PAGE, page * PAGE);
   rows.forEach((r) => { r.hidden = !now.includes(r); });
   // 이 쪽에 들어갈 글이 더 있으면 불러옵니다. 거르는 중에는 전부 뒤지지 않도록 단추로 묻습니다.
-  const wants = !!feed.next && page === last;
+  const wants = mine && !!feed.next && page === last;
   moreBtn.hidden = !(wants && (tag || q));
-  if (feed.next && !tag && !q && (now.length < PAGE || now.at(-1).dataset.key <= feed.oldest)) feed.next();
-  empty.hidden = hit.length > 0 || !!feed.failed;
-  empty.textContent = rows.length || board.now === 'channel' ? TXT.none : BOARD.t[feed.ready ? '알림/글이 없을 때' : '알림/불러오는 중'];
+  if (mine && feed.next && !tag && !q && (now.length < PAGE || now.at(-1).dataset.key <= feed.oldest)) feed.next();
+  empty.hidden = hit.length > 0 || (mine && !!feed.failed);
+  empty.textContent = rows.length || !mine ? TXT.none : BOARD.t[feed.ready ? '알림/글이 없을 때' : '알림/불러오는 중'];
   const fail = $('#board-fail');
-  if (fail) fail.hidden = !feed.failed;
+  if (fail) fail.hidden = !mine || !feed.failed;
   pages.hidden = last < 2;
   const button = (label, to, props = {}) => el('button', { type: 'button', textContent: label, onclick: () => turn(to), ...props });
   // 번호는 지금 쪽을 가운데 두고 5개까지 보입니다.
@@ -84,30 +76,26 @@ function turn(to) {
 const guard = (root) => root.querySelectorAll('img').forEach((i) => { i.onerror = () => i.remove(); if (i.complete && !i.naturalWidth && i.currentSrc) i.remove(); });
 const press = () => chips.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.tag === tag)));
 const reset = () => { page = 1; tag = ''; $('#cb-q').value = ''; press(); };
-// 한 묶음을 바꿔 넣고 지금 보는 게시판을 다시 그립니다.
-export function put(kind, nodes, { first = false } = {}) {
-  groups[kind] = nodes;
+// 사용자 게시판의 글을 바꿔 넣고 지금 보는 게시판을 다시 그립니다.
+export function put(nodes, { first = false } = {}) {
+  groups.user = nodes;
   if (first) reset();
   arrange();
 }
-// 채널주 게시판은 운영자 글과 유튜브 글을 날짜순으로 섞습니다.
 function arrange() {
-  const seen = new Set(groups.youtube.map((r) => r.dataset.id));
-  const next = board.now === 'user' ? [...groups.user] : [...groups.channel, ...groups.youtube, ...groups.page.filter((r) => !seen.has(r.dataset.id))];
-  if (groups.channel.length || groups.youtube.length) next.sort((a, b) => (a.dataset.key < b.dataset.key ? 1 : a.dataset.key > b.dataset.key ? -1 : 0));
-  rows = next;
+  rows = groups[board.now];
   listEl.replaceChildren(...rows);
   guard(listEl);
   chips.forEach((b) => { b.hidden = !!b.dataset.tag && !rows.some((r) => r.dataset.tag === b.dataset.tag); });
   draw();
 }
-const showTabs = () => {
+export const showTabs = () => {
   tabs.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === board.now)));
-  document.querySelectorAll('[data-for]').forEach((x) => { x.hidden = !boardOn || x.dataset.for !== board.now; });
+  document.querySelectorAll('[data-for]').forEach((x) => { x.hidden = !boardOn || x.dataset.for !== board.now || (board.signed && 'guide' in x.dataset); });
 };
 export function openBoard(name) {
   board.now = name;
-  history.replaceState(null, '', location.pathname + (name === 'user' ? FREE : ''));
+  history.replaceState(null, '', location.pathname + (name === 'user' ? '' : TUBE));
   openPanel(false);
   showTabs();
   reset();
@@ -118,7 +106,8 @@ tabs.forEach((b) => { b.onclick = () => { if (b.dataset.tab !== board.now) openB
 guard(listEl);
 $('#cb-q').oninput = () => { page = 1; draw(); };
 chips.forEach((b) => { b.onclick = () => { tag = b.dataset.tag; page = 1; press(); draw(); }; });
-moreBtn.onclick = () => feeds[board.now].next?.();
+moreBtn.onclick = () => feed.next?.();
+delete listEl.dataset.wait;
 if (boardOn) { showTabs(); arrange(); } else draw();
 
 // 공지: 손가락이나 마우스로 밀거나 양 옆 화살표로 넘깁니다. 끄는 동작은 drag.js가 합니다.
@@ -166,7 +155,7 @@ export const topic = { video: null, clear: null };
 let videos;
 export const findVideo = (id) => (videos ??= fetch('data/videos.json', { cache: 'no-cache' }).then((r) => r.json()).then((d) => d.videos)).then((xs) => xs.find((x) => x.id === id) ?? null).catch(() => null);
 const topicBox = $('#cb-topic');
-topic.clear = () => { topic.video = null; topicBox.hidden = true; history.replaceState(null, '', location.pathname + (board.now === 'user' ? FREE : '')); };
+topic.clear = () => { topic.video = null; topicBox.hidden = true; history.replaceState(null, '', location.pathname + (board.now === 'user' || !boardOn ? '' : TUBE)); };
 if (/^[\w-]{11}$/.test(videoNo ?? '')) {
   const found = await findVideo(videoNo);
   if (found) {

@@ -1,7 +1,6 @@
 // 게시판 글을 읽습니다. 로그인하지 않아도 볼 수 있어 Firebase 도구 없이 주소로 바로 불러옵니다.
 // 볼 수 있는 글은 firebase/firestore.rules가 정합니다(숨긴 글은 오지 않습니다).
 import { firestore } from './design.js';
-import { sanitizePosts } from './yt-post.js';
 const PAGE = 20;
 const value = (v) => ('integerValue' in v ? Number(v.integerValue) : 'timestampValue' in v ? new Date(v.timestampValue) : v.stringValue ?? v.booleanValue ?? null);
 
@@ -31,12 +30,12 @@ export function reader(config) {
   const shown = { hidden: { booleanValue: false } };
   return {
     // 글 번호가 최신순이라 번호 순서대로 읽으면 새 글부터 나옵니다.
-    // 게시판을 나누기 전에 운영자가 쓴 글에는 board가 없어, 채널주 게시판은 운영자 글에서 이용자 게시판 글을 뺍니다.
-    async list(board, after) {
-      const got = await rows('posts', { ...(board === 'user' ? { board: { stringValue: 'user' } } : { staff: { booleanValue: true } }), ...shown }, PAGE, after);
-      return { items: got.filter((x) => board === 'user' || x.board !== 'user'), last: got.at(-1)?.id, oldest: got.at(-1)?.at, more: got.length === PAGE };
+    async list(after) {
+      const got = await rows('posts', shown, PAGE, after);
+      return { items: got, last: got.at(-1)?.id, oldest: got.at(-1)?.at, more: got.length === PAGE };
     },
+    // 사진은 글을 펼칠 때만 읽습니다.
+    photos: async (x) => (await Promise.all(Array.from({ length: x.photos ?? 0 }, (_, i) => call(`/photos/${x.id}_${i}`)))).filter(Boolean).map((d) => `data:image/jpeg;base64,${d.fields.data.bytesValue}`),
     comments: (parent) => rows('comments', { parent: { stringValue: parent }, ...shown }, 100),
-    async youtube() { const d = await call('/settings/youtube'); return d ? sanitizePosts(JSON.parse(d.fields.json.stringValue)) : []; },
   };
 }

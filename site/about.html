@@ -22,6 +22,7 @@
 </head>
 <body data-tab="about">
 <a class="skip" href="#main">본문으로 건너뛰기</a>
+<a class="admin-go" id="admin-go" href="admin.html" hidden>관리자 페이지 →</a>
 <header class="topbar">
   <div class="wrap topbar-inner">
     <a class="brand" href="./">
@@ -72,7 +73,7 @@
           <a class="btn btn-accent" href="https://www.youtube.com/@YeEul_JPOP" target="_blank" rel="noopener">▶ YouTube 채널</a>
           <a class="btn btn-stage-ghost" href="mailto:jpopyeeul@gmail.com">이메일 보내기</a>
           <a class="btn btn-stage-ghost" href="contact.html">협업 문의</a>
-          <button type="button" class="btn btn-stage-ghost" data-live-bell hidden>🔔 라이브 알림 받기</button>
+          <button type="button" class="btn btn-stage-ghost" data-live-bell hidden>🔔 영상 알림 받기</button>
         </div>
       </div>
     </div>
@@ -205,14 +206,14 @@
 </section>
 <dialog class="live-dlg" id="live-dlg" aria-labelledby="live-dlg-title">
   <div class="dlg-body">
-    <h2 id="live-dlg-title">라이브 알림 받기</h2>
-    <section><h3>YouTube 알림 (추천)</h3><p>홈페이지를 닫아 두어도 휴대폰과 PC로 알림이 옵니다. 채널을 구독하고 종 모양을 눌러 &quot;전체&quot;를 고르세요.</p><a class="btn btn-accent" href="https://www.youtube.com/@YeEul_JPOP?sub_confirmation=1" target="_blank" rel="noopener">YouTube에서 구독하기 ↗</a></section>
-    <section id="live-web-part"><h3>이 브라우저 알림</h3><p>홈페이지를 탭에 열어 둔 동안 알려 드립니다. 라이브를 시작하고 5~30분쯤 뒤에 올 수 있습니다.</p><button type="button" class="btn btn-stage-ghost" id="live-web">브라우저 알림 켜기</button><p id="live-out" role="status"></p></section>
+    <h2 id="live-dlg-title">영상 알림 받기</h2>
+    <section><h3>YouTube 알림 (추천)</h3><p>홈페이지를 닫아 두어도 새 영상과 라이브 알림이 휴대폰과 PC로 옵니다. 채널을 구독하고 종 모양을 눌러 &quot;전체&quot;를 고르세요.</p><a class="btn btn-accent" href="https://www.youtube.com/@YeEul_JPOP?sub_confirmation=1" target="_blank" rel="noopener">YouTube에서 구독하기 ↗</a></section>
+    <section id="live-web-part"><h3>이 브라우저 알림</h3><p>홈페이지를 탭에 열어 둔 동안 새 영상과 라이브 시작을 알려 드립니다. 영상이 올라오고 1시간 넘게 지나서 올 수도 있습니다.</p><button type="button" class="btn btn-stage-ghost" id="live-web">브라우저 알림 켜기</button><p id="live-out" role="status"></p></section>
     <div class="dlg-actions"><button type="button" class="nav-btn" id="live-dlg-close">닫기</button></div>
   </div>
 </dialog>
-<script type="application/json" id="live-text">{"large":"크게 보기","small":"작게 보기","youtube":"YouTube에서 보기 ↗","now":"🔴 지금 라이브 중","bell":"🔔 라이브 알림 받기","on":"🔔 라이브 알림 켜짐","start":"제이팝듣는예을이 라이브 시작","webOn":"브라우저 알림 켜기","webOff":"브라우저 알림 끄기","onDone":"켰습니다. 홈페이지 탭을 닫지 마세요.","offDone":"껐습니다.","blocked":"브라우저에서 알림이 막혀 있습니다. 주소창 왼쪽의 사이트 설정에서 알림을 허용해 주세요.","icon":"https://yt3.googleusercontent.com/oKDgw5XksEi5yCONNI82DJJCHRZqFTps6FdJHWFSkItruhHkECJ-wocBwqp6_2s_LdZxzDCg=s900-c-k-c0x00ffffff-no-rj"}</script>
-<script>(function(){var b=document.getElementById('theme-toggle');var meta=document.querySelector('meta[name="theme-color"]');function sync(){var dark=document.documentElement.dataset.theme==='dark';if(b){b.setAttribute('aria-checked',String(dark));b.setAttribute('aria-label',dark?'라이트 모드로 전환':'다크 모드로 전환');}if(meta)meta.content=dark?'#12141b':'#f6f5f1';}sync();document.addEventListener('yeeul-theme',sync);if(b){b.addEventListener('click',function(){var next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;try{localStorage.setItem('yeeul-theme',next);}catch(e){}sync();});}
+<script type="application/json" id="live-text">{"large":"크게 보기","small":"작게 보기","youtube":"YouTube에서 보기 ↗","now":"🔴 지금 라이브 중","bell":"🔔 영상 알림 받기","on":"🔔 영상 알림 켜짐","start":"제이팝듣는예을이 라이브 시작","video":"제이팝듣는예을이 새 영상","webOn":"브라우저 알림 켜기","webOff":"브라우저 알림 끄기","onDone":"켰습니다. 홈페이지 탭을 닫지 마세요.","offDone":"껐습니다.","blocked":"브라우저에서 알림이 막혀 있습니다. 주소창 왼쪽의 사이트 설정에서 알림을 허용해 주세요.","icon":"https://yt3.googleusercontent.com/oKDgw5XksEi5yCONNI82DJJCHRZqFTps6FdJHWFSkItruhHkECJ-wocBwqp6_2s_LdZxzDCg=s900-c-k-c0x00ffffff-no-rj"}</script>
+<script>(function(){var ag=document.getElementById('admin-go');if(ag)try{ag.hidden=!localStorage.getItem('yeeul-admin');}catch(e){}var b=document.getElementById('theme-toggle');var meta=document.querySelector('meta[name="theme-color"]');function sync(){var dark=document.documentElement.dataset.theme==='dark';if(b){b.setAttribute('aria-checked',String(dark));b.setAttribute('aria-label',dark?'라이트 모드로 전환':'다크 모드로 전환');}if(meta)meta.content=dark?'#12141b':'#f6f5f1';}sync();document.addEventListener('yeeul-theme',sync);if(b){b.addEventListener('click',function(){var next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;try{localStorage.setItem('yeeul-theme',next);}catch(e){}sync();});}
 var topBtn=document.getElementById('scroll-top');if(topBtn){var onScroll=function(){topBtn.classList.toggle('show',window.scrollY>360);};window.addEventListener('scroll',onScroll,{passive:true});onScroll();topBtn.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});});}
 var bar=document.querySelector('.topbar');if(bar){var lastY=window.scrollY;window.addEventListener('scroll',function(){var y=Math.max(0,Math.min(window.scrollY,document.documentElement.scrollHeight-window.innerHeight));if(y<=80){bar.classList.remove('is-away');lastY=y;return;}if(Math.abs(y-lastY)<8)return;bar.classList.toggle('is-away',y>lastY);lastY=y;},{passive:true});}
 var mb=document.getElementById('mobile-preview-btn');if(!mb||window.self!==window.top)return;

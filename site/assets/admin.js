@@ -1,8 +1,7 @@
-// 관리자 페이지. 협업 문의를 보고, 유튜브 글을 커뮤니티에 올리고, 홈페이지 디자인을 바꿉니다. 화면의 글은 문구/13-관리자.md에서 옵니다.
-import { ACCENTS, DEFAULT, OPTIONS, paint, sanitize } from './design.js';
-import { okImage, photo, postId } from './yt-post.js';
+// 관리자 페이지. 협업 문의와 이용 제한을 보고, 홈페이지 디자인을 바꿉니다. 화면의 글은 문구/13-관리자.md에서 옵니다.
+import { ACCENTS, DEFAULT, OPTIONS, markAdmin, paint, sanitize } from './design.js';
 const $ = (s) => document.querySelector(s);
-const { config, theme, tags, t: TXT } = JSON.parse($('#page-text').textContent);
+const { config, theme, t: TXT } = JSON.parse($('#page-text').textContent);
 const t = (k) => TXT[k] ?? k;
 const nav = $('#ad-nav'), side = $('#ad-side'), main = $('#ad-main'), out = $('#ad-out');
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -28,6 +27,7 @@ async function run(btn, fn, fail = '저장하지 못했을 때') {
 /* 로그인 */
 function onUser(u) {
   say('');
+  if (config && u.state !== 'error') markAdmin(u.state === 'in');
   if (u.state === 'in') return showTabs(u.email);
   turn = {};
   nav.replaceChildren();
@@ -44,7 +44,7 @@ function onUser(u) {
 }
 
 function showTabs(email) {
-  const tabs = [['협업 문의', contacts], ['유튜브 글', youtube], ['디자인', design]].map(([key, draw]) => {
+  const tabs = [['협업 문의', contacts], ['이용 제한', bans], ['디자인', design]].map(([key, draw]) => {
     const b = button(key, () => {
       tabs.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       say('');
@@ -55,8 +55,13 @@ function showTabs(email) {
     }, '');
     return b;
   });
-  nav.replaceChildren(el('div', { className: 'seg' }, ...tabs), ...(email ? [el('div', { className: 'ad-who' }, el('span', { textContent: email }), button('로그아웃', () => store.logout()))] : []));
-  tabs[config || local ? 0 : 2].click();
+  const today = el('strong', { textContent: '…' });
+  if (store) store.visits().then((n) => { today.textContent = n >= 10000 ? '10,000명 이상' : `${n.toLocaleString('ko-KR')}명`; }, (e) => { console.warn(e.code ?? e.message); today.textContent = '-'; });
+  const visits = store ? [el('div', { className: 'ad-visits' }, el('span', { textContent: t('화면 위쪽/오늘 방문자') }), today, el('small', { textContent: t('화면 위쪽/오늘 방문자 설명') }))] : [];
+  nav.replaceChildren(...visits, el('div', { className: 'seg' }, ...tabs), ...(email ? [el('div', { className: 'ad-who' }, el('span', { textContent: email }), button('로그아웃', () => store.logout()))] : []));
+  // 새 제보를 놓치지 않게 메뉴에 제보 수를 보입니다.
+  if (store) store.bans().then((xs) => { const n = xs.filter((x) => x.appeal).length; if (n) tabs[1].append(` (${n})`); }, () => {});
+  tabs[!config && !local ? 2 : location.hash === '#bans' ? 1 : 0].click();
 }
 
 /* 협업 문의 */
@@ -95,34 +100,32 @@ async function contacts(live) {
   return undefined;
 }
 
-/* 유튜브 글. 유튜브가 글을 자동으로 불러오는 기능을 공개하기 전까지 관리자가 주소와 내용을 넣습니다. */
-async function youtube(live) {
+/* 이용 제한: 제한한 사람과 그 사람이 보낸 제보를 보고 풉니다. 제한은 커뮤니티의 글과 댓글에서 합니다. */
+async function bans(live) {
   if (!store) return main.replaceChildren(empty('화면 위쪽/켜지 않았을 때'));
-  let posts = await store.youtube();
+  const [xs, gone] = await Promise.all([store.bans(), store.lefts()]);
   if (!live()) return undefined;
-  const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date());
-  const url = el('input', { type: 'url', required: true, placeholder: 'https://www.youtube.com/post/…' }), date = el('input', { type: 'date', required: true, value: today(), max: today() });
-  const tag = el('select', {}, ...tags.map((x) => el('option', { textContent: x }))), text = el('textarea', { rows: 7, maxLength: 5000 }), image = el('input', { type: 'url', placeholder: 'https://yt3.ggpht.com/…' });
-  const pick = (key, input, hint) => el('label', { className: 'ad-field' }, el('span', { textContent: t(`칸 이름/${key}`) }), input, hint ? el('small', { textContent: t(hint) }) : null);
-  const ok = el('button', { className: 'btn btn-main', textContent: t('버튼/유튜브 글 올리기') });
-  const form = el('form', { className: 'box' }, el('h2', { className: 'sec-title', textContent: t('유튜브 글/올리기 제목') }), el('p', { textContent: t('유튜브 글/올리기 안내') }), pick('게시물 주소', url), pick('날짜', date), pick('말머리', tag), pick('글', text), pick('사진 주소', image, '유튜브 글/사진 안내'), ok);
   const list = el('div', { className: 'ad-list' });
-  const draw = () => list.replaceChildren(...(posts.length ? posts.map((x) => {
-    const del = button('지우기', () => confirm(t('알림/유튜브 글 지우기 확인')) && run(del, async () => { posts = await store.savePost(null, x.id); draw(); }));
-    return el('div', { className: 'ad-row ad-yt' }, x.image ? el('img', { src: photo(x.image, 's160-c'), alt: '', width: 56, height: 56, referrerPolicy: 'no-referrer' }) : null,
-      el('div', {}, el('strong', { textContent: x.text.split('\n')[0] || t('칸 이름/사진 주소') }), el('small', { textContent: `${x.date} · ${x.tag}` })), del);
-  }) : [empty('알림/유튜브 글이 없을 때')]));
-  form.onsubmit = (e) => {
-    e.preventDefault();
-    const x = { id: postId(url.value), date: date.value, tag: tag.value, text: text.value.trim(), image: image.value.trim() };
-    if (!x.id) return say('게시물 주소가 잘못됐을 때');
-    if (x.image && !okImage(x.image)) return say('사진 주소가 잘못됐을 때');
-    if (!x.text && !x.image) return say('글과 사진이 없을 때');
-    run(ok, async () => { posts = await store.savePost(x); url.value = text.value = image.value = ''; draw(); say('유튜브 글을 올린 뒤'); });
-  };
-  side.replaceChildren(...(config ? [] : [el('div', { className: 'box' }, el('p', { textContent: t('화면 위쪽/견본 안내') }))]), form);
-  main.replaceChildren(el('div', { className: 'ad-contacts' }, el('h2', { className: 'sec-title', textContent: t('유튜브 글/목록 제목') }), list));
-  draw();
+  const none = () => { if (!list.childElementCount) list.append(empty('알림/제한한 사람이 없을 때')); };
+  list.append(...xs.sort((a, b) => !!b.appeal - !!a.appeal).map((x) => {
+    const free = button('제한 풀기', () => confirm(`${x.name || x.key}\n${t('알림/제한 풀기 확인')}`) && run(free, async () => { await store.unban(x.key); node.remove(); none(); say('제한을 푼 뒤'); }));
+    const line = (key, value) => [el('dt', { textContent: t(`칸 이름/${key}`) }), el('dd', { textContent: value })];
+    const node = el('div', { className: 'ad-row ad-ban' },
+      el('strong', { textContent: x.name || x.key }),
+      el('dl', {}, ...line('제한한 때', fmt.format(x.at)), ...line('제한 끝', x.until ? fmt.format(x.until) : t('칸 이름/영구 제한')), ...line('제보', x.appeal ? fmt.format(x.appealAt) : t('칸 이름/제보 없음'))),
+      x.appeal ? el('p', { className: 'ad-body', textContent: x.appeal }) : null,
+      el('div', { className: 'btn-row' }, free));
+    return node;
+  }));
+  none();
+  // 악성 글을 쓰고 탈퇴한 사람
+  const left = gone.filter((x) => !xs.some((y) => y.key === x.key)).map((x) => {
+    const black = button('블랙 등록', () => confirm(`${x.name || x.key}\n${t('알림/블랙 확인')}`) && run(black, async () => { await store.black(x); await bans(live); say('블랙으로 등록한 뒤'); }));
+    return el('div', { className: 'ad-row ad-ban' }, el('strong', { textContent: x.name || x.key }), el('dl', {}, el('dt', { textContent: t('칸 이름/탈퇴한 때') }), el('dd', { textContent: fmt.format(x.at) })), el('div', { className: 'btn-row' }, black));
+  });
+  side.replaceChildren(el('div', { className: 'box' }, el('p', { textContent: t('화면 위쪽/이용 제한 안내') })));
+  main.replaceChildren(el('div', { className: 'ad-contacts' }, el('h2', { className: 'sec-title', textContent: t('버튼/이용 제한') }), list,
+    el('h2', { className: 'sec-title ad-left', textContent: t('칸 이름/최근 탈퇴') }), ...(left.length ? left : [empty('알림/탈퇴한 사람이 없을 때')])));
   return undefined;
 }
 

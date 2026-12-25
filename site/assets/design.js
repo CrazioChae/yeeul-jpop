@@ -21,3 +21,21 @@ export async function readDesign(config) {
   if (!res.ok) throw new Error(`design ${res.status}`);
   return sanitize(JSON.parse((await res.json()).fields.json.stringValue));
 }
+
+// 관리자로 로그인한 기기에서는 모든 화면 왼쪽 위에 관리자 페이지로 가는 줄을 보입니다. 권한은 Firebase가 따로 확인합니다.
+const ADMIN = 'yeeul-admin';
+export function markAdmin(on) {
+  try { if (on) localStorage.setItem(ADMIN, '1'); else localStorage.removeItem(ADMIN); } catch { /* 저장소를 막아 둔 브라우저 */ }
+  const go = document.querySelector('#admin-go');
+  if (go) go.hidden = !on;
+}
+
+// 하루 방문자 수. 한국 날짜마다 숫자 하나만 저장하고, 누가 무엇을 봤는지는 남기지 않습니다.
+export const dayNo = (ms = Date.now()) => String(Math.floor((ms + 324e5) / 864e5));
+export async function countVisit(config) {
+  const KEY = 'yeeul-visit', day = dayNo();
+  // 기기마다 하루에 한 번만 셉니다. 저장소를 막아 두었으면 겹쳐 세게 되므로 세지 않습니다.
+  try { if (localStorage.getItem(ADMIN) || localStorage.getItem(KEY) === day) return; localStorage.setItem(KEY, day); } catch { return; }
+  const res = await fetch(`${firestore(config)}:commit?key=${config.apiKey}`, { method: 'POST', keepalive: true, body: JSON.stringify({ writes: [{ transform: { document: `projects/${config.projectId}/databases/(default)/documents/visits/${day}`, fieldTransforms: [{ fieldPath: 'n', increment: { integerValue: '1' } }] } }] }) }).catch(() => null);
+  if (!res?.ok) localStorage.removeItem(KEY); // 다음 화면에서 다시 셉니다.
+}

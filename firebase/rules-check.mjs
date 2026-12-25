@@ -3,13 +3,16 @@ import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 const req = createRequire(pathToFileURL(join(process.cwd(), 'x.js')));
 const { initializeTestEnvironment, assertFails, assertSucceeds } = req('@firebase/rules-unit-testing');
 const F = req('firebase/firestore');
 
 const env = await initializeTestEnvironment({ projectId: 'demo-yeeul', firestore: { host: '127.0.0.1', port: 8080, rules: await readFile(new URL('firestore.rules', import.meta.url), 'utf8') } });
 await env.clearFirestore();
-const as = (uid, provider = 'google.com') => env.authenticatedContext(uid, { firebase: { sign_in_provider: provider } }).firestore();
+// 탈퇴했다가 다시 로그인하면 계정 번호는 새로 생기고 Google 번호는 같습니다. 시험에서는 "이름~2"가 다시 로그인한 계정입니다.
+const gid = (uid) => `g-${uid.split('~')[0]}`, leftId = (uid) => createHash('sha256').update(gid(uid)).digest('hex');
+const as = (uid, provider = 'google.com') => env.authenticatedContext(uid, { firebase: { sign_in_provider: provider, identities: { 'google.com': [gid(uid)] } } }).firestore();
 const raw = (fn) => env.withSecurityRulesDisabled((c) => fn(c.firestore()));
 const now = F.serverTimestamp, old = () => F.Timestamp.fromMillis(Date.now() - 6e4);
 const rand = () => Math.random().toString(36).slice(2, 10).padEnd(8, 'a');
@@ -21,8 +24,8 @@ const yes = (name, p) => check(name, assertSucceeds(p)), no = (name, p) => check
 
 await raw(async (db) => {
   await F.setDoc(F.doc(db, 'admins', 'boss'), {});
-  for (const u of ['boss', 'ann', 'bob', 'cat', 'dan', 'ban']) await F.setDoc(F.doc(db, 'users', u), { name: u, joinedAt: old(), lastAt: old() });
-  await F.setDoc(F.doc(db, 'bans', 'ban'), { at: old() });
+  for (const u of ['boss', 'ann', 'bob', 'cat', 'dan', 'ban']) await F.setDoc(F.doc(db, 'users', u), { name: u, key: leftId(u), joinedAt: old(), lastAt: old() });
+  await F.setDoc(F.doc(db, 'bans', leftId('ban')), { at: old() });
 });
 const write = (uid, x = {}, { id, stamp = true, provider } = {}) => {
   const db = as(uid, provider), b = F.writeBatch(db), col = x.parent ? 'comments' : 'posts';
@@ -40,16 +43,17 @@ const report = (uid, col, id, reports, hidden, doc = true) => {
   return b.commit();
 };
 const keyOf = (name) => name.replace(/[ _/]/g, '').toLowerCase();
-const join_ = (uid, name, { user = uid, provider, key = keyOf(name), owner = uid } = {}) => {
+const join_ = (uid, name, { user = uid, provider, key = keyOf(name), owner = uid, gkey = leftId(uid) } = {}) => {
   const db = as(uid, provider), b = F.writeBatch(db);
-  b.set(F.doc(db, 'users', user), { name, joinedAt: now(), lastAt: now() });
+  b.set(F.doc(db, 'users', user), { name, ...(gkey && { key: gkey }), joinedAt: now(), lastAt: now() });
   if (key) b.set(F.doc(db, 'names', key), { uid: owner });
   return b.commit();
 };
-const leave = (uid, name, { user = true, key = true } = {}) => {
+const leave = (uid, name, { user = true, key = true, left = user, id = leftId(uid), x = {} } = {}) => {
   const db = as(uid), b = F.writeBatch(db);
   if (user) b.delete(F.doc(db, 'users', uid));
   if (key) b.delete(F.doc(db, 'names', keyOf(name)));
+  if (left) b.set(F.doc(db, 'left', id), { at: now(), name, ...x });
   return b.commit();
 };
 
@@ -76,7 +80,23 @@ await no('로그인 없이 별명 보기', F.getDoc(F.doc(env.unauthenticatedCon
 await no('남의 별명 풀기', F.deleteDoc(F.doc(as('gus'), 'names', '이브1')));
 await no('가입한 채로 별명 풀기', leave('eve', '이브 1', { user: false }));
 await no('별명을 두고 탈퇴', leave('eve', '이브 1', { key: false }));
+await no('기록 없이 탈퇴', leave('eve', '이브 1', { left: false }));
+await no('다른 사람 기록으로 탈퇴', leave('eve', '이브 1', { id: leftId('gus') }));
+await no('탈퇴한 때 속이기', leave('eve', '이브 1', { x: { at: old() } }));
+await no('탈퇴하지 않고 기록 만들기', F.setDoc(F.doc(as('eve'), 'left', leftId('eve')), { at: now() }));
 await yes('탈퇴', leave('eve', '이브 1'));
+await no('탈퇴하자마자 다시 가입', join_('eve~2', '이브둘'));
+await yes('내 탈퇴 기록 보기', F.getDoc(F.doc(as('eve~2'), 'left', leftId('eve'))));
+await no('남의 탈퇴 기록 보기', F.getDoc(F.doc(as('gus'), 'left', leftId('eve'))));
+await no('7일 전에 기록 지우기', F.deleteDoc(F.doc(as('eve~2'), 'left', leftId('eve'))));
+const leftAgo = (days) => raw((db) => F.setDoc(F.doc(db, 'left', leftId('eve')), { at: F.Timestamp.fromMillis(Date.now() - days * 864e5) }));
+await leftAgo(6.9);
+await no('6.9일 뒤 가입', join_('eve~2', '이브둘'));
+await leftAgo(7.01);
+await yes('7일 뒤 가입', join_('eve~2', '이브둘'));
+await no('일반 이용자가 탈퇴 기록 목록 보기', F.getDocs(F.query(F.collection(as('gus'), 'left'), F.limit(100))));
+await yes('관리자가 지난 탈퇴 기록 찾기', F.getDocs(F.query(F.collection(as('boss'), 'left'), F.where('at', '<', F.Timestamp.fromMillis(Date.now() - 7 * 864e5)), F.limit(100))));
+await yes('관리자가 지난 탈퇴 기록 지우기', F.deleteDoc(F.doc(as('boss'), 'left', leftId('eve'))));
 await yes('탈퇴한 사람의 별명 쓰기', join_('gus', '이브1'));
 await no('남의 회원 정보 보기', F.getDoc(F.doc(as('ann'), 'users', 'bob')));
 
@@ -102,7 +122,7 @@ await no('글 번호로 맨 위 차지', write('ann', {}, { id: `0000000000000${
 await no('제한된 사람', write('ban'));
 await no('가입하지 않은 사람', write('ghost'));
 await no('로그인 안 함', F.setDoc(F.doc(env.unauthenticatedContext().firestore(), 'posts', pid()), { body: 'x' }));
-await no('이용자가 채널주 게시판에 쓰기', write('ann', { board: 'channel' }));
+await no('이용자가 유튜브 커뮤니티에 쓰기', write('ann', { board: 'channel' }));
 await no('모르는 게시판', write('ann', { board: 'etc' }));
 await no('게시판 없이 쓰기', write('ann', { board: undefined }));
 await yes('운영자 글', write('boss', { board: 'channel' }));
@@ -155,14 +175,53 @@ await no('신고 기록 보기', Q(as('bob'), 'reports'));
 
 // 운영자와 삭제
 await no('스스로 운영자 되기', F.setDoc(F.doc(as('ann'), 'admins', 'ann'), {}));
-await no('남을 제한하기', F.setDoc(F.doc(as('ann'), 'bans', 'bob'), { at: now() }));
-await yes('운영자가 제한하기', F.setDoc(F.doc(as('boss'), 'bans', 'dan'), { at: now() }));
-await no('스스로 제한 풀기', F.deleteDoc(F.doc(as('dan'), 'bans', 'dan')));
+const later = (days) => F.Timestamp.fromMillis(Date.now() + days * 864e5);
+const ban = (by, uid, x = {}) => F.setDoc(F.doc(as(by), 'bans', leftId(uid)), { at: now(), name: uid, ...x });
+await rest('dan');
+await no('남을 제한하기', ban('ann', 'bob', { until: later(1) }));
+await no('운영자가 자기를 제한하기', ban('boss', 'boss'));
+await no('지난 때까지 제한하기', ban('boss', 'dan', { until: later(-1) }));
+await no('31일 넘게 제한하기', ban('boss', 'dan', { until: later(32) }));
+await no('끝나는 때가 시각이 아님', ban('boss', 'dan', { until: '내일' }));
+await no('별명 없이 제한하기', ban('boss', 'dan', { name: '' }));
+for (const d of [1, 3, 7, 14, 30]) await yes(`${d}일 제한`, ban('boss', 'dan', { until: later(d) }));
+await no('기간 제한 중에 쓰기', write('dan'));
+await no('기간 제한 중에 스스로 풀기', F.deleteDoc(F.doc(as('dan'), 'bans', leftId('dan'))));
+const appeal = (uid, text = '확인해 주세요', x = {}) => F.updateDoc(F.doc(as(uid), 'bans', leftId('dan')), { appeal: text, appealAt: now(), ...x });
+await no('빈 제보', appeal('dan', '  '));
+await no('501자 제보', appeal('dan', 'ㄱ'.repeat(501)));
+await no('제보하면서 기간 바꾸기', appeal('dan', '확인', { until: later(1) }));
+await no('제보한 때 속이기', appeal('dan', '확인', { appealAt: old() }));
+await no('남의 제한에 제보하기', appeal('cat'));
+await no('제한되지 않은 사람이 제보하기', F.setDoc(F.doc(as('cat'), 'bans', leftId('cat')), { appeal: 'x', appealAt: now() }));
+await yes('제한된 사람의 첫 제보', appeal('dan', 'ㄱ'.repeat(500)));
+await no('두 번째 제보', appeal('dan'));
+await no('보낸 제보 지우기', F.updateDoc(F.doc(as('dan'), 'bans', leftId('dan')), { appeal: F.deleteField(), appealAt: F.deleteField() }));
+await no('남의 제보 보기', F.getDoc(F.doc(as('cat'), 'bans', leftId('dan'))));
+await yes('운영자가 최근 순서로 제한 목록 보기', Q(as('boss'), 'bans', F.orderBy('at', 'desc'), F.limit(100)));
+await no('제한 기간 스스로 줄이기', F.updateDoc(F.doc(as('dan'), 'bans', leftId('dan')), { until: later(-1) }));
+await yes('내 제한 보기', F.getDoc(F.doc(as('dan'), 'bans', leftId('dan'))));
+await no('남의 제한 보기', F.getDoc(F.doc(as('cat'), 'bans', leftId('dan'))));
+await no('일반 이용자가 제한 목록 보기', Q(as('cat'), 'bans', F.limit(100)));
+await yes('운영자가 제한 목록 보기', Q(as('boss'), 'bans', F.limit(100)));
+await raw((db) => F.updateDoc(F.doc(db, 'bans', leftId('dan')), { until: old() }));
+await yes('기간이 지나면 쓰기', write('dan'));
+await yes('지난 기록 스스로 지우기', F.deleteDoc(F.doc(as('dan'), 'bans', leftId('dan'))));
+await raw((db) => F.setDoc(F.doc(db, 'bans', leftId('dan')), { at: old(), name: 'dan', until: old() }));
+await no('기간이 지난 뒤 제보', appeal('dan'));
+await yes('영구 제한', ban('boss', 'dan'));
+await yes('새 제한에는 다시 한 번 제보', appeal('dan'));
+await rest('dan');
+await no('영구 제한된 사람이 쓰기', write('dan'));
+await no('스스로 제한 풀기', F.deleteDoc(F.doc(as('dan'), 'bans', leftId('dan'))));
+await no('제한된 사람이 탈퇴한 뒤 다시 가입', (async () => { await raw((db) => F.deleteDoc(F.doc(db, 'users', 'dan'))); await join_('dan', '댄이'); })());
+await yes('운영자가 제한 풀기', F.deleteDoc(F.doc(as('boss'), 'bans', leftId('dan'))));
+await yes('풀린 뒤 가입', join_('dan', '댄이'));
 await no('남의 글 지우기', F.deleteDoc(F.doc(as('bob'), 'posts', p1)));
 await no('남의 댓글 지우기', F.deleteDoc(F.doc(as('cat'), 'comments', c1)));
 await yes('내 글의 댓글 지우기', F.deleteDoc(F.doc(as('ann'), 'comments', c1)));
 await yes('내 글 지우기', F.deleteDoc(F.doc(as('ann'), 'posts', p1)));
-await yes('내 회원 정보 지우기', F.deleteDoc(F.doc(as('ann'), 'users', 'ann')));
+await yes('내 회원 정보 지우기', leave('ann', 'ann', { key: false }));
 await no('그 밖의 저장소', F.setDoc(F.doc(as('boss'), 'etc', 'x'), {}));
 
 // 협업 문의와 디자인
@@ -201,13 +260,93 @@ await yes('누구나 디자인 읽기', F.getDoc(F.doc(guest(), 'settings', 'des
 await no('다른 설정 읽기', F.getDoc(F.doc(guest(), 'settings', 'other')));
 await no('스스로 관리자 되기', F.setDoc(F.doc(as('ann'), 'admins', 'ann'), {}));
 
-const yt = (db, x = {}) => F.setDoc(F.doc(db, 'settings', 'youtube'), { json: '[]', at: now(), ...x });
-await no('일반 이용자가 유튜브 글 올리기', yt(as('ann')));
-await no('로그인 없이 유튜브 글 올리기', yt(guest()));
-await yes('관리자가 유튜브 글 올리기', yt(as('boss')));
-await no('유튜브 글: 너무 큼', yt(as('boss'), { json: 'a'.repeat(300001) }));
-await yes('누구나 유튜브 글 읽기', F.getDoc(F.doc(guest(), 'settings', 'youtube')));
-await no('유튜브 글 지우기', F.deleteDoc(F.doc(as('ann'), 'settings', 'youtube')));
+// 하루 방문자 수
+const today = Math.floor((Date.now() + 324e5) / 864e5);
+const visit = (day, by = 1, db = guest(), x = {}) => F.setDoc(F.doc(db, 'visits', String(day)), { n: F.increment(by), ...x }, { merge: true });
+await no('두 명으로 시작', visit(today, 2));
+await yes('첫 방문', visit(today));
+await yes('다음 방문', visit(today));
+await no('한 번에 여러 명', visit(today, 5));
+await no('줄이기', visit(today, -1));
+await no('숫자 바꾸기', F.setDoc(F.doc(guest(), 'visits', String(today)), { n: 9 }));
+await no('다른 칸 넣기', visit(today, 1, guest(), { who: 'x' }));
+await no('어제 숫자 올리기', visit(today - 1));
+await no('내일 숫자 올리기', visit(today + 1));
+await no('이상한 날짜', visit('abc'));
+await no('방문자가 숫자 보기', F.getDoc(F.doc(guest(), 'visits', String(today))));
+await no('회원이 숫자 보기', F.getDoc(F.doc(as('cat'), 'visits', String(today))));
+await yes('관리자가 숫자 보기', (async () => { const n = (await F.getDoc(F.doc(as('boss'), 'visits', String(today)))).data().n; if (n !== 2) throw new Error(`방문자 ${n}`); })());
+await raw((db) => F.setDoc(F.doc(db, 'visits', String(today)), { n: 10000 }));
+await no('하루 1만 명 넘기기', visit(today));
+// 이용 제한은 Google 계정에 붙습니다. "이름~2"는 탈퇴하고 다시 로그인해 계정 번호가 바뀐 같은 사람입니다.
+await no('Google 계정 값 없이 가입', join_('hal', '할이', { gkey: '' }));
+await no('남의 Google 계정 값으로 가입', join_('hal', '할이', { gkey: leftId('cat') }));
+await yes('가입', join_('hal', '할이'));
+await no('Google 계정 값 바꾸기', F.updateDoc(F.doc(as('hal'), 'users', 'hal'), { key: leftId('cat') }));
+await raw((db) => F.setDoc(F.doc(db, 'users', 'ivy'), { name: 'ivy', joinedAt: old(), lastAt: old() }));
+await no('값을 채우기 전에 쓰기', write('ivy'));
+await no('예전 회원이 남의 값 채우기', F.updateDoc(F.doc(as('ivy'), 'users', 'ivy'), { key: leftId('cat') }));
+await yes('예전 회원이 값 채우기', F.updateDoc(F.doc(as('ivy'), 'users', 'ivy'), { key: leftId('ivy') }));
+await yes('값을 채운 뒤 쓰기', write('ivy'));
+await no('별명을 속여 탈퇴 기록 남기기', leave('hal', '할이', { x: { name: '다른 이름' } }));
+await yes('영구 제한', ban('boss', 'hal'));
+await yes('제한된 사람도 탈퇴', leave('hal', '할이'));
+await raw((db) => F.deleteDoc(F.doc(db, 'left', leftId('hal'))));
+await no('탈퇴한 뒤 새 번호로 가입', join_('hal~2', '할이둘'));
+await no('새 번호로 제한 풀기', F.deleteDoc(F.doc(as('hal~2'), 'bans', leftId('hal'))));
+await yes('제한 풀기', F.deleteDoc(F.doc(as('boss'), 'bans', leftId('hal'))));
+await yes('풀린 뒤 새 번호로 가입', join_('hal~2', '할이둘'));
+await yes('제한되지 않은 사람 탈퇴', leave('hal~2', '할이둘'));
+await yes('관리자가 최근 탈퇴한 사람 보기', F.getDocs(F.query(F.collection(as('boss'), 'left'), F.where('at', '>', F.Timestamp.fromMillis(Date.now() - 7 * 864e5)), F.orderBy('at', 'desc'), F.limit(100))));
+await no('회원이 탈퇴한 사람 블랙 등록', ban('cat', 'hal'));
+await yes('관리자가 탈퇴한 사람 블랙 등록', ban('boss', 'hal'));
+await raw((db) => F.setDoc(F.doc(db, 'left', leftId('hal')), { at: old(), name: '할이둘' }));
+await no('7일이 지나도 블랙은 가입 못 함', join_('hal~3', '할이셋'));
+await no('이상한 값으로 제한하기', F.setDoc(F.doc(as('boss'), 'bans', 'abc'), { at: now(), name: 'x' }));
+
+// 글에 넣은 사진. 새 이용자 pic의 글로 확인합니다.
+await raw(async (db) => { for (const u of ['pic', 'pal']) await F.setDoc(F.doc(db, 'users', u), { name: u, key: leftId(u), joinedAt: old(), lastAt: old() }); });
+const bytes = (size) => F.Bytes.fromUint8Array(new Uint8Array(size).fill(7));
+const withPics = async (sizes, { id = pid(), count = sizes.length, x = {}, by = 'pic', at = (i) => i, post = true } = {}) => {
+  await rest(by);
+  const db = as(by), b = F.writeBatch(db);
+  if (post) b.set(F.doc(db, 'posts', id), { uid: by, name: by, staff: false, board: 'user', title: '제목', tag: '일상', body: '글', createdAt: now(), hidden: false, reports: 0, photos: count });
+  sizes.forEach((s, i) => b.set(F.doc(db, 'photos', `${id}_${at(i)}`), { uid: by, data: bytes(s), createdAt: now(), ...x }));
+  b.update(F.doc(db, 'users', by), { lastAt: now() });
+  return b.commit();
+};
+const g1 = pid();
+await yes('사진 세 장과 글', withPics([250000, 250000, 250000], { id: g1 }));
+await no('250KB 넘는 사진', withPics([250001]));
+await no('빈 사진', withPics([0]));
+await no('네 장', withPics([10, 10, 10, 10]));
+await no('적은 수보다 많은 사진', withPics([10, 10], { count: 1 }));
+await no('사진 수 0', withPics([], { count: 0 }));
+await no('사진 수가 글자', withPics([], { count: '1' }));
+await no('글 없이 사진만', withPics([10], { post: false }));
+await no('이미 올린 글에 사진 더하기', withPics([10], { id: g1, post: false }));
+await no('남의 이름으로 사진', withPics([10], { x: { uid: 'pal' } }));
+await no('사진에 다른 칸', withPics([10], { x: { url: 'x' } }));
+await no('사진 대신 글자', withPics([10], { x: { data: 'x' } }));
+await no('이상한 순서', withPics([10], { at: () => 5 }));
+const pic = (db, i = 0) => F.getDoc(F.doc(db, 'photos', `${g1}_${i}`));
+await yes('로그인하지 않고 사진 보기', pic(guest()));
+await no('사진 목록 보기', F.getDocs(F.query(F.collection(guest(), 'photos'), F.limit(1))));
+await no('사진 바꾸기', F.updateDoc(F.doc(as('pic'), 'photos', `${g1}_0`), { data: bytes(5) }));
+await no('글의 사진 수 바꾸기', F.updateDoc(F.doc(as('pic'), 'posts', g1), { photos: 1 }));
+await raw((db) => F.updateDoc(F.doc(db, 'posts', g1), { hidden: true }));
+await no('숨긴 글의 사진 보기', pic(guest()));
+await no('다른 회원이 숨긴 글의 사진 보기', pic(as('pal')));
+await yes('쓴 사람이 숨긴 사진 보기', pic(as('pic')));
+await yes('관리자가 숨긴 사진 보기', pic(as('boss')));
+await raw((db) => F.updateDoc(F.doc(db, 'posts', g1), { hidden: false }));
+await no('남의 사진 지우기', F.deleteDoc(F.doc(as('pal'), 'photos', `${g1}_0`)));
+await no('사진을 남기고 글만 지우기', F.deleteDoc(F.doc(as('pic'), 'posts', g1)));
+const clear = (by, ...ids) => { const db = as(by), b = F.writeBatch(db); ids.forEach((id) => { b.delete(F.doc(db, 'posts', id)); for (let i = 0; i < 3; i++) b.delete(F.doc(db, 'photos', `${id}_${i}`)); }); return b.commit(); };
+await yes('관리자가 글과 사진 지우기', clear('boss', g1));
+const many = Array.from({ length: 10 }, () => pid());
+for (const id of many) await withPics([10, 10, 10], { id });
+await yes('탈퇴할 때 글 10개와 사진 30장 한꺼번에 지우기', clear('pic', ...many));
 console.log(`${n}개 가운데 ${n - bad}개 통과`);
 await env.cleanup();
 process.exit(bad ? 1 : 0);

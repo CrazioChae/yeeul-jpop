@@ -1,6 +1,8 @@
-// 구글 로그인 게시판. 글은 누구나 보고, 로그인한 사람이 글과 댓글을 씁니다. 채널주 게시판에는 운영자만 글을 씁니다. 목록은 community.js가 그립니다.
+// 구글 로그인 게시판. 글은 누구나 보고, 로그인한 사람과 운영자가 글과 댓글을 씁니다. 목록은 community.js가 그립니다.
 // 저장은 board-firebase.js, 읽기는 board-read.js, 권한은 firebase/firestore.rules가 맡습니다.
-import { board, boardOn, el, feeds, findVideo, focusIn, makeRow, openPanel, put, topic, youtubeRow } from './community.js';
+import { board, boardOn, el, feed, findVideo, focusIn, makeRow, openPanel, put, showTabs, topic } from './community.js';
+import { markAdmin } from './design.js';
+import { MAX, shrink } from './photo.js';
 const $ = (s) => document.querySelector(s);
 const { config, words = [], tags = [], t: TXT = {} } = JSON.parse($('#page-text')?.textContent ?? '{}').board ?? {};
 const t = (key) => TXT[key] ?? key;
@@ -9,9 +11,11 @@ const FLAG = 'yeeul-board'; // 전에 로그인한 기기인지. 처음 온 사�
 const flag = (v) => { try { if (v === undefined) return localStorage.getItem(FLAG); if (v) localStorage.setItem(FLAG, '1'); else localStorage.removeItem(FLAG); } catch { /* 저장소를 막아 둔 브라우저 */ } };
 const fmt = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
+const endFmt = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'long', timeStyle: 'short' });
+const BAN_DAYS = [1, 3, 7, 14, 30, 0]; // 0은 영구 제한
 const dayKey = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'medium' });
 
-const posts = { channel: [], user: [] };
+let posts = [];
 let store, read, opening, me = null;
 
 const button = (text, onclick, cls = 'btn btn-ghost btn-sm') => el('button', { type: 'button', className: cls, textContent: text, onclick });
@@ -22,7 +26,7 @@ async function run(btn, fn, fail = '알림/저장하지 못했을 때') {
   if (btn.disabled) return;
   btn.disabled = true;
   say('');
-  try { await fn(); } catch (e) { console.warn(e.code ?? e.message); say({ already: '알림/이미 신고했을 때', taken: '알림/별명이 겹칠 때' }[e.message] ?? fail); } finally { btn.disabled = false; }
+  try { await fn(); } catch (e) { console.warn(e.code ?? e.message); say({ already: '알림/이미 신고했을 때', taken: '알림/별명이 겹칠 때', noKey: '알림/아직 제한할 수 없을 때', photoBig: '알림/사진이 너무 클 때', photoType: '알림/사진을 열 수 없을 때' }[e.message] ?? fail); } finally { btn.disabled = false; }
 }
 
 function open() {
@@ -75,21 +79,59 @@ async function signOut() { flag(false); say(''); await store.logout(); }
 
 function field(label, input) { return el('label', {}, el('span', { textContent: label }), input); }
 
+// 사진 고르기. 고르는 즉시 줄여서 보여 주고, 올릴 때 줄인 사진을 보냅니다.
+function photoPicker(lock) {
+  let list = [];
+  const input = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp,image/gif', multiple: true });
+  const shown = el('div', { className: 'bd-picks' });
+  const draw = () => shown.replaceChildren(...list.map((x) => el('span', {}, el('img', { src: x.url, alt: '' }), button(t('버튼/사진 빼기'), () => { URL.revokeObjectURL(x.url); list = list.filter((y) => y !== x); draw(); }, 'bd-link'))));
+  input.onchange = async () => {
+    const files = [...input.files];
+    input.value = '';
+    lock(true);
+    say('알림/사진을 줄이는 중');
+    let note = '';
+    for (const file of files) {
+      if (list.length >= MAX) { note = '알림/사진이 너무 많을 때'; break; }
+      try { const blob = await shrink(file); list.push({ blob, url: URL.createObjectURL(blob) }); } catch (e) { note = e.message === 'photoBig' ? '알림/사진이 너무 클 때' : '알림/사진을 열 수 없을 때'; }
+    }
+    draw();
+    say(note);
+    lock(false);
+  };
+  return {
+    node: el('div', { className: 'bd-photo' }, field(t('칸 이름/사진'), input), el('p', { className: 'bd-note', textContent: t('알림/사진 안내') }), shown),
+    read: () => Promise.all(list.map(async (x) => new Uint8Array(await x.blob.arrayBuffer()))),
+    clear: () => { list.forEach((x) => URL.revokeObjectURL(x.url)); list = []; draw(); },
+  };
+}
+
 function composer({ parent, done }) {
   const body = el('textarea', { rows: parent ? 2 : 4, maxLength: parent ? 300 : 1000, required: true });
   const title = parent ? null : el('input', { maxLength: 60, required: true, autocomplete: 'off' });
   const tag = parent ? null : el('select', {}, ...tags.map((x) => el('option', { textContent: x })));
   const ok = el('button', { className: `btn btn-accent${parent ? ' btn-sm' : ''}`, textContent: t(parent ? '버튼/댓글 올리기' : '버튼/글 올리기') });
-  const form = el('form', { className: 'bd-form' }, tag && field(t('칸 이름/말머리'), tag), title && field(t('칸 이름/제목'), title), field(t(parent ? '칸 이름/댓글' : '칸 이름/내용'), body), el('div', { className: 'btn-row' }, ok));
+  const photos = parent ? null : photoPicker((on) => { ok.disabled = on; });
+  const form = el('form', { className: 'bd-form' }, tag && field(t('칸 이름/말머리'), tag), title && field(t('칸 이름/제목'), title), field(t(parent ? '칸 이름/댓글' : '칸 이름/내용'), body), photos?.node, el('div', { className: 'btn-row' }, ok));
   form.onsubmit = (e) => {
     e.preventDefault();
-    const x = { body: body.value.trim(), ...(parent ? { parent } : { board: board.now, title: title.value.trim(), tag: tag.value, ...(topic.video && { video: topic.video.id }) }) };
+    const x = { body: body.value.trim(), ...(parent ? { parent } : { title: title.value.trim(), tag: tag.value, ...(topic.video && { video: topic.video.id }) }) };
     if (!x.body || (!parent && !x.title)) return;
     const bad = problem(`${x.title ?? ''} ${x.body}`);
     if (bad) return say(bad);
-    run(ok, async () => { await store.add(x); form.reset(); if (!parent) topic.clear(); await done(); say('알림/올린 뒤'); });
+    run(ok, async () => { await store.add(photos ? { ...x, photos: await photos.read() } : x); form.reset(); photos?.clear(); if (!parent) topic.clear(); await done(); say('알림/올린 뒤'); });
   };
   return form;
+}
+
+// 이용 제한: 기간을 골라 제한합니다.
+function banTool(x) {
+  const days = el('select', { ariaLabel: t('칸 이름/제한 기간') }, ...BAN_DAYS.map((d) => el('option', { value: d, textContent: d ? `${d}일` : t('칸 이름/영구 제한') })));
+  const ok = button(t('버튼/제한하기'), () => confirm(`${x.name} · ${days.selectedOptions[0].textContent}\n${t('알림/이용 제한 확인')}`) && run(ok, async () => { await store.ban(x, Number(days.value)); box.hidden = true; open.setAttribute('aria-expanded', 'false'); say('알림/이용을 제한한 뒤'); }));
+  const box = el('span', { className: 'bd-ban', hidden: true }, days, ok);
+  const open = button(t('버튼/이용 제한'), () => { box.hidden = !box.hidden; open.setAttribute('aria-expanded', String(!box.hidden)); if (!box.hidden) days.focus(); }, 'bd-link');
+  open.setAttribute('aria-expanded', 'false');
+  return [open, box];
 }
 
 // 신고, 삭제, 관리자 단추. 로그인하지 않으면 나오지 않습니다.
@@ -100,29 +142,40 @@ function actions(x, refresh) {
   if (x.uid !== me.uid && !x.hidden) link('버튼/신고', (b) => run(b, async () => { await store.report(x); say('알림/신고한 뒤'); b.remove(); }, '알림/이미 신고했을 때'), '알림/신고 확인');
   if (x.uid === me.uid || me.admin) link('버튼/삭제', (b) => run(b, async () => { await store.remove(x); await refresh(); }), '알림/삭제 확인');
   if (me.admin && x.hidden) link('버튼/다시 보이기', (b) => run(b, async () => { await store.restore(x); await refresh(); }));
-  if (me.admin && x.uid !== me.uid) link('버튼/이용 제한', (b) => run(b, async () => { await store.ban(x.uid); b.remove(); }), '알림/이용 제한 확인');
+  if (me.admin && x.uid !== me.uid) list.push(...banTool(x));
   return list;
 }
 const who = (x) => [el('strong', { textContent: x.name }), x.staff ? el('span', { className: 'hub-badge', textContent: t('알림/운영자 표시') }) : null].filter(Boolean);
 
+// 사진. 누르면 크게, 한 번 더 누르면 작게 봅니다.
+async function drawPhotos(box, from, x) {
+  const urls = await from.photos(x);
+  box.replaceChildren(...urls.map((src, i) => {
+    const b = el('button', { type: 'button', className: 'bd-pic', ariaExpanded: 'false', onclick: () => { b.ariaExpanded = String(b.ariaExpanded !== 'true'); } }, el('img', { src, alt: `${t('칸 이름/사진 이름')} ${i + 1}`, onerror: () => b.remove() }));
+    return b;
+  }));
+}
+
 // 댓글 한 개, 또는 관리자가 보는 숨긴 글 한 개
 function card(x, refresh) {
+  const pics = x.photos ? el('div', { className: 'bd-pics' }) : null;
+  if (pics) drawPhotos(pics, store, x).catch((e) => { console.warn(e.code ?? e.message); pics.textContent = t('알림/사진을 불러오지 못했을 때'); });
   return el('li', { className: 'bd-reply' }, x.title ? el('h3', { textContent: x.title }) : null,
     el('div', { className: 'bd-meta' }, ...who(x), el('time', { dateTime: x.at.toISOString(), textContent: fmt.format(x.at) })),
-    el('p', { className: 'bd-body', textContent: x.body }), el('div', { className: 'bd-act' }, ...actions(x, refresh)));
+    el('p', { className: 'bd-body', textContent: x.body }), pics, el('div', { className: 'bd-act' }, ...actions(x, refresh)));
 }
 
 // 글 한 줄. 영상과 댓글은 글을 펼칠 때 불러옵니다.
 function postRow(x) {
-  const video = el('div', { className: 'bd-video' }), comments = el('ul', { className: 'bd-list' });
+  const video = el('div', { className: 'bd-video' }), comments = el('ul', { className: 'bd-list' }), pics = x.photos ? el('div', { className: 'bd-pics' }) : null;
   const load = async () => {
     const xs = await read.comments(x.id);
     comments.replaceChildren(...(xs.length ? xs.map((c) => card(c, load)) : [el('li', { className: 'bd-empty', textContent: t('알림/댓글이 없을 때') })]));
   };
   const reply = me ? composer({ parent: x.id, done: load }) : button(t('버튼/댓글 로그인'), () => openPanel());
   const node = makeRow({
-    key: dayKey.format(x.at), id: x.id, tag: x.tag ?? '', title: x.title, who: who(x), date: dayKey.format(x.at).slice(0, 10),
-    body: [el('p', { textContent: x.body }), video, el('div', { className: 'bd-act' }, el('time', { className: 'bd-meta', dateTime: x.at.toISOString(), textContent: fmt.format(x.at) }), ...actions(x, async () => { for (const k in posts) posts[k] = posts[k].filter((y) => y.id !== x.id); show(board.now); })),
+    key: dayKey.format(x.at), id: x.id, tag: x.tag ?? '', title: x.title, pics: x.photos ? `${t('칸 이름/사진 이름')} ${x.photos}` : '', who: who(x), date: dayKey.format(x.at).slice(0, 10),
+    body: [el('p', { textContent: x.body }), pics, video, el('div', { className: 'bd-act' }, el('time', { className: 'bd-meta', dateTime: x.at.toISOString(), textContent: fmt.format(x.at) }), ...actions(x, async () => { posts = posts.filter((y) => y.id !== x.id); show(); })),
       el('div', { className: 'bd-replies' }, el('h3', { textContent: t('버튼/댓글 보기') }), comments, reply)],
   });
   const box = node.firstElementChild;
@@ -131,23 +184,23 @@ function postRow(x) {
     if (!box.open || done) return;
     done = true;
     comments.replaceChildren(el('li', { className: 'bd-empty', textContent: t('알림/불러오는 중') }));
+    if (pics) drawPhotos(pics, read, x).catch((e) => { console.warn(e.message); done = false; pics.textContent = t('알림/사진을 불러오지 못했을 때'); });
     if (x.video) findVideo(x.video).then((v) => v && video.replaceChildren(el('a', { href: `https://youtu.be/${v.id}`, target: '_blank', rel: 'noopener' }, el('img', { src: `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`, alt: '', width: 80, height: 45 }), el('span', { textContent: v.title }))));
     try { await load(); } catch (e) { console.warn(e.message); done = false; comments.replaceChildren(el('li', { className: 'bd-empty', textContent: t('알림/불러오지 못했을 때') })); }
   });
   return node;
 }
 
-const show = (name, first = false) => put(name, posts[name].map(postRow), { first });
-async function load(name = board.now, { append = false, first = false } = {}) {
-  const feed = feeds[name];
+const show = (first = false) => put(posts.map(postRow), { first });
+async function load({ append = false, first = false } = {}) {
   if (feed.loading) return;
   feed.loading = true;
   try {
-    const got = await read.list(name, append ? feed.last : null);
-    posts[name] = append ? [...posts[name], ...got.items] : got.items;
+    const got = await read.list(append ? feed.last : null);
+    posts = append ? [...posts, ...got.items] : got.items;
     feed.last = got.last;
     feed.oldest = got.oldest ? dayKey.format(got.oldest) : '';
-    feed.next = got.more ? () => load(name, { append: true }) : null;
+    feed.next = got.more ? () => load({ append: true }) : null;
     feed.failed = false;
   } catch (e) {
     // 게시판 글을 못 불러와도 유튜브 글은 그대로 볼 수 있습니다.
@@ -157,47 +210,70 @@ async function load(name = board.now, { append = false, first = false } = {}) {
   }
   feed.loading = false;
   feed.ready = true;
-  show(name, first);
+  show(first);
 }
-// 읽는 양을 아끼려고 한 번도 보지 않은 게시판은 불러오지 않습니다.
-const reload = () => Promise.all(Object.keys(feeds).filter((k) => feeds[k].ready).map((k) => load(k)));
-// 채널주 게시판의 글쓰기 단추는 운영자에게만 보입니다.
-const canWrite = () => board.now === 'user' || !!me?.admin;
-const showWrite = () => { $('#cb-write').hidden = !canWrite(); };
-board.onchange = () => { say(''); showWrite(); if (!feeds[board.now].ready) load(); };
+// 유튜브 커뮤니티에서는 글을 쓰지 않으므로 단추를 숨기고, 읽는 양을 아끼려고 사용자 게시판을 열 때만 글을 불러옵니다.
+const change = () => { say(''); $('#cb-write').hidden = board.now !== 'user'; if (board.now === 'user' && !feed.ready) load(); };
+board.onchange = change;
 
 async function showHidden() {
   const xs = await store.hidden();
-  hiddenBox.replaceChildren(...(xs.length ? xs.map((x) => card(x, async () => { await showHidden(); await reload(); })) : [el('li', { className: 'bd-empty', textContent: t('알림/숨긴 글이 없을 때') })]));
-  hiddenBox.hidden = false;
+  hiddenBox.replaceChildren(...(xs.length ? xs.map((x) => card(x, async () => { await showHidden(); await load(); })) : [el('li', { className: 'bd-empty', textContent: t('알림/숨긴 글이 없을 때') })]));
+}
+
+// 이용이 제한된 사람: 끝나는 때를 알리고, 운영자에게 한 번 제보할 수 있게 합니다. 제보는 관리자 페이지의 이용 제한에 나옵니다.
+function showBanned(u) {
+  const kids = [el('p', { className: 'bd-empty', textContent: t('알림/이용이 제한됐을 때') }), el('p', { className: 'bd-note', textContent: u.until ? `${t('칸 이름/제한 끝')}: ${endFmt.format(u.until)}` : t('칸 이름/영구 제한') })];
+  if (u.sent) kids.push(el('p', { className: 'bd-note', textContent: t('알림/제보를 보낸 뒤') }));
+  else {
+    const body = el('textarea', { rows: 4, maxLength: 500, required: true });
+    const ok = el('button', { className: 'btn btn-accent btn-sm', textContent: t('버튼/제보 보내기') });
+    const form = el('form', { className: 'bd-form bd-appeal' }, field(t('칸 이름/제보'), body), el('p', { className: 'bd-note', textContent: t('알림/제보 안내') }), el('div', { className: 'btn-row' }, ok));
+    form.onsubmit = (e) => { e.preventDefault(); if (body.value.trim() && confirm(t('알림/제보 확인'))) run(ok, async () => { await store.appeal(body.value.trim()); showBanned({ ...u, sent: true }); }, '알림/제보를 보내지 못했을 때'); };
+    kids.push(form);
+  }
+  view.replaceChildren(...kids, el('div', { className: 'btn-row' }, button(t('버튼/로그아웃'), signOut), u.joined ? leaveButton() : null));
+}
+
+// 이용이 제한된 사람도 자기 정보를 지울 수 있습니다. 제한은 Google 계정에 붙어 있어 탈퇴해도 남습니다.
+function leaveButton() {
+  const leave = button(t('버튼/탈퇴'), () => confirm(t('알림/탈퇴 확인')) && run(leave, async () => { await store.leave(); flag(false); await load(); say('알림/탈퇴한 뒤'); }), 'bd-link');
+  return leave;
 }
 
 function showMember() {
-  const leave = button(t('버튼/탈퇴'), () => confirm(t('알림/탈퇴 확인')) && run(leave, async () => { await store.leave(); flag(false); await reload(); say('알림/탈퇴한 뒤'); }), 'bd-link');
   bar.replaceChildren(el('strong', { textContent: me.name }));
   if (me.admin) {
-    const h = button(t('버튼/숨긴 글 보기'), () => run(h, async () => { if (hiddenBox.hidden) await showHidden(); else hiddenBox.hidden = true; h.setAttribute('aria-expanded', String(!hiddenBox.hidden)); }, '알림/불러오지 못했을 때'), 'bd-link');
-    h.setAttribute('aria-expanded', 'false');
-    bar.append(h);
+    const b = button(t('버튼/숨긴 글 보기'), () => run(b, async () => {
+      const on = hiddenBox.hidden;
+      if (on) await showHidden();
+      hiddenBox.hidden = !on;
+      b.setAttribute('aria-expanded', String(on));
+    }, '알림/불러오지 못했을 때'), 'bd-link');
+    b.setAttribute('aria-expanded', 'false');
+    hiddenBox.hidden = true;
+    bar.append(b, el('a', { className: 'bd-link', href: 'admin.html#bans', textContent: t('버튼/제한 목록 보기') }));
   }
-  bar.append(button(t('버튼/로그아웃'), signOut, 'bd-link'), leave);
+  bar.append(button(t('버튼/로그아웃'), signOut, 'bd-link'), leaveButton());
   bar.hidden = false;
   // 새 글이 맨 위에 보이도록 첫 쪽으로 돌아갑니다.
-  view.replaceChildren(composer({ done: async () => { await load(board.now, { first: true }); openPanel(false); } }));
-  // 댓글을 쓰려고 로그인했으면 글쓰기 칸을 닫습니다.
-  if (!canWrite()) openPanel(false); else if (!$('#board').hidden) focusIn();
+  view.replaceChildren(composer({ done: async () => { await load({ first: true }); openPanel(false); } }));
+  if (!$('#board').hidden) focusIn();
 }
 
 function onUser(u) {
   const was = me;
   me = u.state === 'in' ? u.me : null;
+  board.signed = !!me || u.state === 'banned'; // 로그인한 사람에게는 로그인 안내를 보이지 않습니다.
+  showTabs();
+  if (config && u.state !== 'error') markAdmin(!!me?.admin);
   if (!me) { bar.hidden = hiddenBox.hidden = true; bar.replaceChildren(); }
-  showWrite();
-  if (!!was !== !!me && posts[board.now].length) show(board.now); // 단추가 달라지므로 다시 그립니다.
+  if (!!was !== !!me && posts.length) show(); // 단추가 달라지므로 다시 그립니다.
   if (config && (u.state === 'in' || u.state === 'new')) flag(true);
   if (u.state === 'in') return showMember();
   if (u.state === 'new') { showJoin(); return focusIn(); }
-  if (u.state === 'banned') { view.replaceChildren(el('p', { className: 'bd-empty', textContent: t('알림/이용이 제한됐을 때') }), button(t('버튼/로그아웃'), signOut)); return undefined; }
+  if (u.state === 'banned') return showBanned(u);
+  if (u.state === 'left') { flag(false); view.replaceChildren(el('p', { className: 'bd-empty', textContent: t('알림/다시 가입할 수 없을 때') }), el('p', { className: 'bd-note', textContent: `${t('칸 이름/다시 가입할 수 있는 때')}: ${endFmt.format(u.until)}` })); return undefined; }
   if (u.state === 'error') { showOut(); return say('알림/불러오지 못했을 때'); }
   if (!view.querySelector('.bd-check')) showOut(); // 동의 칸을 누른 직후에는 다시 그리지 않습니다.
   return undefined;
@@ -207,12 +283,12 @@ if (boardOn) {
   document.querySelectorAll('[data-board]').forEach((x) => { x.hidden = false; });
   document.querySelectorAll('[data-noboard]').forEach((x) => { x.hidden = true; });
   if (!config) $('#board-demo').hidden = false;
-  showWrite();
+  board.signed = !!config && !!flag();
+  showTabs();
   showOut();
   if (config) {
     read = (await import('./board-read.js')).reader(config);
-    read.youtube().then((xs) => { if (xs.length) put('youtube', xs.map(youtubeRow)); }, (e) => console.warn(e.message));
     if (flag()) { view.replaceChildren(el('p', { className: 'bd-empty', textContent: t('알림/불러오는 중') })); open().catch(() => { showOut(); say('알림/불러오지 못했을 때'); }); }
   } else await open();
-  load();
+  change();
 }

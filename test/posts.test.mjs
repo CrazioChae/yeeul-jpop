@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fromResponse, parseNotices, parsePosts, pick } from '../scripts/posts.mjs';
-import { mergePost, postId, sanitizePosts } from '../site/assets/yt-post.js';
+import { postId } from '../scripts/yt-post.mjs';
 
 const url = 'https://www.youtube.com/post/UgkxAAAAAAAAAA';
 
@@ -35,11 +35,7 @@ test('API 응답은 우리 채널의 공개 게시물만 쓰고, 오래되면 �
   assert.equal(pick({ updatedAt: Date.now(), posts: auto }, [{ id: 'UgkxAAAAAAAAAA', tag: '공연' }])[0].tag, '공연');
 });
 
-test('관리자 페이지에서 올린 유튜브 글: 같은 게시물은 바꾸고, 모양이 틀린 글은 뺀다', () => {
-  const a = { id: 'UgkxAAAAAAAA', date: '2026-12-20', tag: '일상', text: '처음', image: '' }, b = { ...a, id: 'UgkxBBBBBBBB', date: '2026-12-24' };
-  assert.deepEqual(mergePost([a], b).map((x) => x.id), [b.id, a.id]);
-  assert.deepEqual(mergePost([b, a], { ...a, text: '고침' }).map((x) => x.text), ['처음', '고침']);
-  assert.deepEqual(mergePost([b, a], null, b.id), [a]);
+test('YouTube 게시물 주소만 받는다', () => {
+  assert.equal(postId('https://www.youtube.com/post/UgkxAAAAAAAA'), 'UgkxAAAAAAAA');
   assert.equal(postId('https://www.youtube.com/watch?v=nf1RDUN8rkg'), '');
-  assert.deepEqual(sanitizePosts([a, { ...a, id: '"><script>' }, { ...a, date: '2026-99-99' }, { ...a, text: '' }, null, { ...a, image: 'https://evil.example/x.png' }]), [a, a]);
 });

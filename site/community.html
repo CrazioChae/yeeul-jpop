@@ -23,6 +23,7 @@
 </head>
 <body data-tab="community">
 <a class="skip" href="#main">본문으로 건너뛰기</a>
+<a class="admin-go" id="admin-go" href="admin.html" hidden>관리자 페이지 →</a>
 <header class="topbar">
   <div class="wrap topbar-inner">
     <a class="brand" href="./">
@@ -103,11 +104,11 @@
   <div class="wrap">
     <section id="posts" aria-label="커뮤니티">
       <div class="tool cb">
-        <div class="cb-tabs" id="cb-tabs" role="group" aria-label="게시판 고르기" data-board hidden><button type="button" data-tab="channel" aria-pressed="true">채널주 게시판</button><button type="button" data-tab="user" aria-pressed="false">사용자 게시판</button></div>
+        <div class="cb-tabs" id="cb-tabs" role="group" aria-label="게시판 고르기" data-board hidden><button type="button" data-tab="user" aria-pressed="true">사용자 게시판</button><button type="button" data-tab="channel" aria-pressed="false">유튜브 커뮤니티</button></div>
         <div class="cb-head">
           <p data-noboard>YouTube 커뮤니티의 글을 모아 봅니다. 글, 투표, 댓글은 YouTube에 올라갑니다.</p>
-          <p data-for="channel" hidden>제이팝듣는예을이가 쓴 글과 유튜브 커뮤니티의 글입니다. 유튜브 글의 댓글은 &quot;게시글 바로가기&quot;를 눌러 유튜브에서 남겨 주세요.</p>
-          <p data-for="user" hidden>Google로 로그인하면 누구나 글과 댓글을 쓸 수 있습니다.</p>
+          <p data-for="channel" data-guide hidden>제이팝듣는예을이의 유튜브 커뮤니티 글입니다. 댓글은 &quot;게시글 바로가기&quot;를 눌러 유튜브에서 남겨 주세요.</p>
+          <p data-for="user" data-guide hidden>Google로 로그인하면 누구나 글과 댓글을 쓸 수 있습니다.</p>
           <div class="btn-row">
             <button class="btn btn-accent btn-sm" type="button" id="cb-write" aria-expanded="false" aria-controls="cb-form">글쓰기</button>
             <a data-for="channel" class="btn btn-ghost btn-sm" href="https://www.youtube.com/@YeEul_JPOP/community" target="_blank" rel="noopener">YouTube에서 모든 글 보기 ↗</a>
@@ -115,7 +116,7 @@
         </div>
         <form id="cb-form" hidden>
           <div class="cb-topic" id="cb-topic" hidden><img id="cb-topic-img" alt="" width="80" height="45" referrerpolicy="no-referrer"><p><small>주제 영상</small><strong id="cb-topic-title"></strong></p><button type="button" class="btn btn-ghost btn-sm" id="cb-topic-off">빼기</button></div>
-          <label><span>말머리</span><select id="cb-tag"><option>일상</option><option>곡 추천</option><option>공연</option><option>질문</option><option>이벤트</option><option>기타</option></select></label>
+          <label><span>말머리</span><select id="cb-tag"><option>일상</option><option>정보</option><option>곡 추천</option><option>공연</option><option>질문</option><option>이벤트</option><option>기타</option></select></label>
           <label><span>내용</span><textarea id="cb-body" rows="4" maxlength="2000" required placeholder="예: 겨울에 듣기 좋은 곡 추천해 주세요"></textarea></label>
           <p class="bd-note">버튼을 누르면 글이 복사되고 YouTube 커뮤니티가 열립니다. &quot;어떤 생각을 하고 계신가요?&quot; 칸에 붙여 넣고 게시해 주세요. YouTube에 로그인하고 채널을 구독해야 하며, 구독한 뒤 일정 시간이 지나야 글을 쓸 수 있습니다. 여기 적은 글은 홈페이지에 저장되지 않습니다.</p>
           <div class="btn-row"><button class="btn btn-accent">글 복사하고 YouTube 열기 ↗</button><a class="btn btn-ink" id="cb-go" href="https://www.youtube.com/@YeEul_JPOP/community" target="_blank" rel="noopener" hidden>YouTube 다시 열기 ↗</a></div>
@@ -123,20 +124,20 @@
         </form>
         <section id="board" class="bd-panel" aria-label="글 올리기" hidden>
           <p class="bd-demo" id="board-demo" hidden>미리보기입니다. 실제 로그인이 아니며, 새로 고치면 쓴 글이 사라집니다. 이 안내는 내 컴퓨터에서만 보입니다.</p>
+          <div class="bd-bar" id="board-bar" hidden></div>
+          <ul class="bd-list" id="board-hidden" hidden></ul>
           <div id="board-view"></div>
-          <details class="bd-rules"><summary>운영 규칙</summary><ul><li>욕설, 비방, 차별, 사생활 침해, 다른 사람의 개인정보를 올리지 않습니다.</li><li>가사 전문, 음원, 불법 다운로드 주소처럼 저작권을 침해하는 내용을 올리지 않습니다.</li><li>티켓 양도와 거래, 홍보, 도배 글을 올리지 않습니다.</li><li>규칙을 어긴 글은 숨기거나 지우고 이용을 제한할 수 있습니다.</li><li>서로 다른 세 명이 신고한 글은 자동으로 숨기고 운영자가 확인합니다.</li></ul>
+          <details class="bd-rules"><summary>운영 규칙</summary><ul><li>욕설, 비방, 차별, 사생활 침해, 다른 사람의 개인정보를 올리지 않습니다.</li><li>가사 전문, 음원, 불법 다운로드 주소처럼 저작권을 침해하는 내용을 올리지 않습니다.</li><li>사진은 직접 찍었거나 올려도 되는 것만 올립니다. 다른 사람의 얼굴이나 개인정보가 보이는 사진은 올리지 않습니다.</li><li>티켓 양도와 거래, 홍보, 도배 글을 올리지 않습니다.</li><li>규칙을 어긴 글은 숨기거나 지우고 이용을 1일부터 30일까지, 또는 영구히 제한할 수 있습니다. 탈퇴해도 제한은 풀리지 않습니다. 제한된 사람은 운영자에게 한 번 제보할 수 있습니다.</li><li>서로 다른 세 명이 신고한 글은 자동으로 숨기고 운영자가 확인합니다.</li></ul>
 <p>내 권리를 침해하는 글은 <a href="mailto:jpopyeeul@gmail.com?subject=%5B%EA%B2%8C%EC%8B%9C%ED%8C%90%20%EC%82%AD%EC%A0%9C%20%EC%9A%94%EC%B2%AD%5D%20">jpopyeeul@gmail.com</a>로 알려 주세요.</p></details>
-          <template id="board-privacy">로그인하면 Google 계정의 이름, 이메일 주소, 프로필 사진과 식별 번호가 게시판을 운영하는 Firebase에 저장됩니다. 본인 확인과 게시판 운영에만 씁니다. <strong>별명과 쓴 글, 댓글은 로그인하지 않은 사람을 포함해 누구나 볼 수 있습니다.</strong> 신고된 글은 채널 운영자와 홈페이지 관리자가 함께 확인합니다. 탈퇴하면 삭제합니다. 동의하지 않아도 게시판을 뺀 모든 화면을 볼 수 있습니다. <a href="privacy.html">자세히 보기</a></template>
+          <template id="board-privacy">로그인하면 Google 계정의 이름, 이메일 주소, 프로필 사진과 식별 번호가 게시판을 운영하는 Firebase에 저장됩니다. 본인 확인과 게시판 운영에만 씁니다. <strong>별명과 쓴 글, 사진, 댓글은 로그인하지 않은 사람을 포함해 누구나 볼 수 있습니다.</strong> 신고된 글은 채널 운영자와 홈페이지 관리자가 함께 확인합니다. 탈퇴하면 삭제하며, 7일 동안 다시 가입할 수 없습니다. 이용이 제한된 사람은 탈퇴해도 제한이 끝날 때까지 다시 가입할 수 없고, 그 기록이 남습니다. 동의하지 않아도 게시판을 뺀 모든 화면을 볼 수 있습니다. <a href="privacy.html">자세히 보기</a></template>
         </section>
-        <div class="bd-bar" id="board-bar" hidden></div>
-        <ul class="bd-list" id="board-hidden" hidden></ul>
         <div class="out" id="board-out" role="status"></div>
         <p class="bd-empty" id="board-fail" hidden>게시판 글을 불러오지 못했습니다. 잠시 뒤 새로 고침해 주세요.</p>
         <div class="cb-bar">
-          <div class="cb-tags" id="cb-tags" role="group" aria-label="말머리"><button type="button" data-tag="" aria-pressed="true">전체</button><button type="button" data-tag="일상" aria-pressed="false">일상</button><button type="button" data-tag="곡 추천" aria-pressed="false">곡 추천</button><button type="button" data-tag="공연" aria-pressed="false">공연</button><button type="button" data-tag="질문" aria-pressed="false">질문</button><button type="button" data-tag="이벤트" aria-pressed="false">이벤트</button><button type="button" data-tag="기타" aria-pressed="false">기타</button></div>
+          <div class="cb-tags" id="cb-tags" role="group" aria-label="말머리"><button type="button" data-tag="" aria-pressed="true">전체</button><button type="button" data-tag="일상" aria-pressed="false">일상</button><button type="button" data-tag="정보" aria-pressed="false">정보</button><button type="button" data-tag="곡 추천" aria-pressed="false">곡 추천</button><button type="button" data-tag="공연" aria-pressed="false">공연</button><button type="button" data-tag="질문" aria-pressed="false">질문</button><button type="button" data-tag="이벤트" aria-pressed="false">이벤트</button><button type="button" data-tag="기타" aria-pressed="false">기타</button></div>
           <input id="cb-q" type="search" autocomplete="off" aria-label="글 검색" placeholder="글 검색">
         </div>
-        <div class="cb-list">
+        <noscript><style>.cb-list[data-wait] { display: block; }</style></noscript><div class="cb-list" data-wait>
         <div class="cb-row" data-key="2026-12-25" data-id="UgkxldrJ8sPssTs35bglKlEkb_5DtkzHCPYB" data-tag="일상"><details><summary><span class="cb-tag">일상</span><span class="cb-title">펩시 이건 무슨 초식이냐</span><img class="cb-thumb" src="https://yt3.ggpht.com/4iXHTLKw4aZqKopZWogz7-XXARDCFKjPfB6ymokB1pNi_6SvAxtnQ_j7QNqkTj9f9N2EUJlQEU-P=s160-c" alt="" width="56" height="56" loading="lazy" referrerpolicy="no-referrer"><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2026-12-25">2026년 12월 25일</time></span></summary>
           <div class="cb-body"><p>펩시 이건 무슨 초식이냐</p><img src="https://yt3.ggpht.com/4iXHTLKw4aZqKopZWogz7-XXARDCFKjPfB6ymokB1pNi_6SvAxtnQ_j7QNqkTj9f9N2EUJlQEU-P=s1000" alt="" loading="lazy" referrerpolicy="no-referrer"></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxldrJ8sPssTs35bglKlEkb_5DtkzHCPYB" target="_blank" rel="noopener" aria-label="펩시 이건 무슨 초식이냐 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
         <div class="cb-row" data-key="2026-12-20" data-id="UgkxYyJjcVxnXF6mSbwG9nY5HHHN_HyEf9wG" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">그저 GOAT 타카야 라이브 이거 못 본 분들 진짜 다음에 반드시 봐야댐 댕혜장 라이부임..</span><img class="cb-thumb" src="https://yt3.ggpht.com/bzym1mO-6z5ctLoleelDsmbivClitZTKrYQtW7j85NHj_1OlC-WqrkLuv4rw2Hcc8WkQwpQ536_rMyQ=s160-c" alt="" width="56" height="56" loading="lazy" referrerpolicy="no-referrer"><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2026-12-20">2026년 12월 20일</time></span></summary>
@@ -232,7 +233,7 @@
  youtube.com/@YeEul_JPOP/community
 
 글쓰기 권한 1주일 이상 구독자 vs 1일 이상 구독자 중에 머로 할까요</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkx70YR8cB8DM04x1PP0QM7zt_zzzxwcsKa" target="_blank" rel="noopener" aria-label="오 구독자 커뮤니티 신문물이래요 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2026" data-id="Ugkxrk3QS_n8v6NiN44e9AnUaEPzPh5kPuj9" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">《 한국 인디밴드의 J-POP 공연?!🔥 》</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2026">2026년</time></span></summary>
+        <div class="cb-row" data-key="2026" data-id="Ugkxrk3QS_n8v6NiN44e9AnUaEPzPh5kPuj9" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">《 한국 인디밴드의 J-POP 공연?!🔥 》</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2026">2026년</time></span></summary>
           <div class="cb-body"><p>《 한국 인디밴드의 J-POP 공연?!🔥 》
 다양한 J-POP 커버 공연과 자작 J-POP까지!
 
@@ -284,7 +285,7 @@
 - kaiju no hanauta(Vaundy)
 
 ※ 본 홍보글은 주최자분의 요청에 의하여 무료로 작성된 홍보글입니다. 제이팝과 관련된 인디 이벤트 및 서브컬쳐 행사 홍보 문의는 언제든 부담없이 부탁드립니다.</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkxrk3QS_n8v6NiN44e9AnUaEPzPh5kPuj9" target="_blank" rel="noopener" aria-label="《 한국 인디밴드의 J-POP 공연?!🔥 》 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2026" data-id="UgkxdWXZ2SqNzlaS5cS5grWYd1PU_BrDERRL" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">《 Vaundy 내한 소식 떴다!!🔥 》</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2026">2026년</time></span></summary>
+        <div class="cb-row" data-key="2026" data-id="UgkxdWXZ2SqNzlaS5cS5grWYd1PU_BrDERRL" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">《 Vaundy 내한 소식 떴다!!🔥 》</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2026">2026년</time></span></summary>
           <div class="cb-body"><p>《 Vaundy 내한 소식 떴다!!🔥 》
 
 🎫 2026 Vaundy 내한 정보
@@ -298,7 +299,7 @@
           <div class="cb-body"><p>해당 영상 중간에 누락 된 부분들이 발견돼서 전체적으로 구독자 수 점검하고 재업로드 하겠습니다.
 
 처음부터 제대로 검수 못해서 죄송합니다.😭😭</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkx6aWn13_aLTnjFdJDVPQQPDSTJYdlZf9R" target="_blank" rel="noopener" aria-label="해당 영상 중간에 누락 된 부분들이 발견돼서 전체적으로 구독자 수 점검하고 재업로드 하겠습니다. 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2026" data-id="UgkxmM-ydnlpamd1Vq_9BVM-gn5vs6jhC7ds" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">📆 2026 타케나카 유다이 솔로 팬 콘서트 내한</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2026">2026년</time></span></summary>
+        <div class="cb-row" data-key="2026" data-id="UgkxmM-ydnlpamd1Vq_9BVM-gn5vs6jhC7ds" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">📆 2026 타케나카 유다이 솔로 팬 콘서트 내한</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2026">2026년</time></span></summary>
           <div class="cb-body"><p>📆 2026 타케나카 유다이 솔로 팬 콘서트 내한
 
 일본 밴드 Novelbright의 보컬 타케나카 유다이의 첫 솔로 앨범 [DIVA]의 발매기념 투어가 발표되었습니다.
@@ -355,7 +356,7 @@ Mrs. GREEN APPLE이 2026년 1월 1일을 기점으로 세 번째 이야기, 페�
         <div class="cb-row" data-key="2025-12-02" data-id="UgkxxUl2jgZ8N8Q5Dq4KtfyclvTUAC8FSUdM" data-tag="일상"><details><summary><span class="cb-tag">일상</span><span class="cb-title">바운디: 어, 그래. 형이야.</span><img class="cb-thumb" src="https://yt3.ggpht.com/5XP--uWuZ1J6pCNEOf7pyTM6qKcCPBmIhbXtoodIfYC-dCFxC68WYl2-wIWUZO7-0cMdcJTXfODQSe0=s160-c" alt="" width="56" height="56" loading="lazy" referrerpolicy="no-referrer"><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025-12-02">2025년 12월 2일</time></span></summary>
           <div class="cb-body"><p>바운디: 어, 그래. 형이야.
 노브라: 어서오고.</p><img src="https://yt3.ggpht.com/5XP--uWuZ1J6pCNEOf7pyTM6qKcCPBmIhbXtoodIfYC-dCFxC68WYl2-wIWUZO7-0cMdcJTXfODQSe0=s1000" alt="" loading="lazy" referrerpolicy="no-referrer"></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxxUl2jgZ8N8Q5Dq4KtfyclvTUAC8FSUdM" target="_blank" rel="noopener" aria-label="바운디: 어, 그래. 형이야. 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025-12-02" data-id="UgkxJeWozP-t9pMujbQeKEmeN-kAGzn8p5Vb" data-tag="일상"><details><summary><span class="cb-tag">일상</span><span class="cb-title">📢 태진 반주기 '괴수의 꽃노래', '아이토카 코이토카' 추가!</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025-12-02">2025년 12월 2일</time></span></summary>
+        <div class="cb-row" data-key="2025-12-02" data-id="UgkxJeWozP-t9pMujbQeKEmeN-kAGzn8p5Vb" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">📢 태진 반주기 '괴수의 꽃노래', '아이토카 코이토카' 추가!</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025-12-02">2025년 12월 2일</time></span></summary>
           <div class="cb-body"><p>📢 태진 반주기 '괴수의 꽃노래', '아이토카 코이토카' 추가!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxJeWozP-t9pMujbQeKEmeN-kAGzn8p5Vb" target="_blank" rel="noopener" aria-label="📢 태진 반주기 '괴수의 꽃노래', '아이토카 코이토카' 추가! 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
         <div class="cb-row" data-key="2025-11-26" data-id="Ugkx0yi8YhZf9zB46PSWLUGUJ7x-rKoZGNIr" data-tag="질문"><details><summary><span class="cb-tag">질문</span><span class="cb-title">《제이팝 알못친구에게 제이팝을 한 곡 추천해준다면?》</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025-11-26">2025년 11월 26일</time></span></summary>
           <div class="cb-body"><p>《제이팝 알못친구에게 제이팝을 한 곡 추천해준다면?》
@@ -419,7 +420,7 @@ Mrs. GREEN APPLE이 2026년 1월 1일을 기점으로 세 번째 이야기, 페�
 (채널 소개란에도 바로가기 링크가 있습니다.)
 
 항상 제 채널에 와주시는 모든 분들에게 감사드립니다. 감사합니다.</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkx0Mrm5LrubGbY0OUvgi4Fml0hrEigdi1Z" target="_blank" rel="noopener" aria-label="최근 채널 조회수가 늘어가며 제이팝 팬 이외의 분들에게도 노출이 되고 있습니다. 이에 따라 일부로 어그로성 … 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025-10" data-id="UgkxMCcP9WZnKuaCsCVB6fj9nwSC6WWiFtoU" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'원더리벳 2025' 타임테이블 공유〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025-10">2025년 10월</time></span></summary>
+        <div class="cb-row" data-key="2025-10" data-id="UgkxMCcP9WZnKuaCsCVB6fj9nwSC6WWiFtoU" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'원더리벳 2025' 타임테이블 공유〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025-10">2025년 10월</time></span></summary>
           <div class="cb-body"><p>〔📢'원더리벳 2025' 타임테이블 공유〕
 ~국내 최대 J-POP &amp; Iconic Artist 뮤직 페스티벌~
 
@@ -500,7 +501,7 @@ Mrs. GREEN APPLE이 2026년 1월 1일을 기점으로 세 번째 이야기, 페�
         <div class="cb-row" data-key="2025-10-03" data-id="UgkxayRm5F8C7SYLrT11XHODqQlfYVaA44M_" data-tag="일상"><details><summary><span class="cb-tag">일상</span><span class="cb-title">즐거운 한가위 보내세요🎐</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025-10-03">2025년 10월 3일</time></span></summary>
           <div class="cb-body"><p>즐거운 한가위 보내세요🎐
 항상 감사합니다🎎🎏</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxayRm5F8C7SYLrT11XHODqQlfYVaA44M_" target="_blank" rel="noopener" aria-label="즐거운 한가위 보내세요🎐 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025-10" data-id="UgkxAV_wp4BjArx9hmd2gQmzBB_6J8MSzAhm" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'원더리벳 2025' 최종 라인업 정리〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025-10">2025년 10월</time></span></summary>
+        <div class="cb-row" data-key="2025-10" data-id="UgkxAV_wp4BjArx9hmd2gQmzBB_6J8MSzAhm" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'원더리벳 2025' 최종 라인업 정리〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025-10">2025년 10월</time></span></summary>
           <div class="cb-body"><p>〔📢'원더리벳 2025' 최종 라인업 정리〕
 ~국내 최대 J-POP &amp; Iconic Artist 뮤직 페스티벌~
 
@@ -551,7 +552,7 @@ Mrs. GREEN APPLE이 2026년 1월 1일을 기점으로 세 번째 이야기, 페�
   ⊙ Chilli Beans.
   ⊙ HANRORO
   ⊙ LEE SEUNG YOON</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxAV_wp4BjArx9hmd2gQmzBB_6J8MSzAhm" target="_blank" rel="noopener" aria-label="〔📢'원더리벳 2025' 최종 라인업 정리〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025-10" data-id="Ugkx_yEc16_CUHo19vhaRJOabdAasF2llZkG" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢(수정)원더리벳 2025, 목요일 20시 최종라인업 공개〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025-10">2025년 10월</time></span></summary>
+        <div class="cb-row" data-key="2025-10" data-id="Ugkx_yEc16_CUHo19vhaRJOabdAasF2llZkG" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢(수정)원더리벳 2025, 목요일 20시 최종라인업 공개〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025-10">2025년 10월</time></span></summary>
           <div class="cb-body"><p>〔📢(수정)원더리벳 2025, 목요일 20시 최종라인업 공개〕</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkx_yEc16_CUHo19vhaRJOabdAasF2llZkG" target="_blank" rel="noopener" aria-label="〔📢(수정)원더리벳 2025, 목요일 20시 최종라인업 공개〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
         <div class="cb-row" data-key="2025-09-21" data-id="Ugkxht6nsoWLqfOBWZVxLJusxZfjMu02BrDx" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">세카이노 오와리 내한콘! 다녀오겠습니다!</span><img class="cb-thumb" src="https://yt3.ggpht.com/BGebWjs4ZJdCfM588wJ672hnIHcrfymM6nn7pqACCYsbieacjSLY3hiGtfeK3sjqZLGNzN6Kq_vw2Q=s160-c" alt="" width="56" height="56" loading="lazy" referrerpolicy="no-referrer"><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025-09-21">2025년 9월 21일</time></span></summary>
           <div class="cb-body"><p>세카이노 오와리 내한콘! 다녀오겠습니다!</p><img src="https://yt3.ggpht.com/BGebWjs4ZJdCfM588wJ672hnIHcrfymM6nn7pqACCYsbieacjSLY3hiGtfeK3sjqZLGNzN6Kq_vw2Q=s1000" alt="" loading="lazy" referrerpolicy="no-referrer"></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkxht6nsoWLqfOBWZVxLJusxZfjMu02BrDx" target="_blank" rel="noopener" aria-label="세카이노 오와리 내한콘! 다녀오겠습니다! 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
@@ -565,7 +566,7 @@ Mrs. GREEN APPLE이 2026년 1월 1일을 기점으로 세 번째 이야기, 페�
         <div class="cb-row" data-key="2025-09" data-id="UgkxOQ7B8YKZdvKZsMt-tx2KF-Ua_qfPqoMA" data-tag="일상"><details><summary><span class="cb-tag">일상</span><span class="cb-title">미나미 현수막 편지 박제 당했어요</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025-09">2025년 9월</time></span></summary>
           <div class="cb-body"><p>미나미 현수막 편지 박제 당했어요
 저 찾아보세요</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxOQ7B8YKZdvKZsMt-tx2KF-Ua_qfPqoMA" target="_blank" rel="noopener" aria-label="미나미 현수막 편지 박제 당했어요 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025-09" data-id="UgkxiSZy-kgRKesYUJ0AlpwMxWRwyrs1gntm" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'리리아.' 2026 내한 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025-09">2025년 9월</time></span></summary>
+        <div class="cb-row" data-key="2025-09" data-id="UgkxiSZy-kgRKesYUJ0AlpwMxWRwyrs1gntm" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'리리아.' 2026 내한 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025-09">2025년 9월</time></span></summary>
           <div class="cb-body"><p>〔📢'리리아.' 2026 내한 정보〕
 ~riria. Asia Tour OneMan Live 「가을의 예감」 in Seoul~
 
@@ -579,7 +580,7 @@ Mrs. GREEN APPLE이 2026년 1월 1일을 기점으로 세 번째 이야기, 페�
           <div class="cb-body"><p>미세스 파밀리에 샤라웃</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxvSW6d3TUABoPC-6hZXLUFiukI-6mAIV4" target="_blank" rel="noopener" aria-label="미세스 파밀리에 샤라웃 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
         <div class="cb-row" data-key="2025-09" data-id="Ugkx5d0I8A2bSxccozvRkZ3IkJdYphsQ_vvY" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">오늘 미나미콘 가시는 분들 미니우산, 티켓, 신분증 깜빡하지 마세요!</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025-09">2025년 9월</time></span></summary>
           <div class="cb-body"><p>오늘 미나미콘 가시는 분들 미니우산, 티켓, 신분증 깜빡하지 마세요!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkx5d0I8A2bSxccozvRkZ3IkJdYphsQ_vvY" target="_blank" rel="noopener" aria-label="오늘 미나미콘 가시는 분들 미니우산, 티켓, 신분증 깜빡하지 마세요! 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025-09" data-id="UgkxHBPRJe2SoAj6tOG5S8e9ERUDIqMyDvnP" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'즛토마요' 2026 내한 발표〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025-09">2025년 9월</time></span></summary>
+        <div class="cb-row" data-key="2025-09" data-id="UgkxHBPRJe2SoAj6tOG5S8e9ERUDIqMyDvnP" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'즛토마요' 2026 내한 발표〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025-09">2025년 9월</time></span></summary>
           <div class="cb-body"><p>〔📢'즛토마요' 2026 내한 발표〕
 ~JAPAN &amp; ASIA TOUR 『ZUTOMAYO INTENSE II』2026~
 📅 공연일: 2026년 3월 14일(토)
@@ -609,7 +610,7 @@ https://youtube.com/shorts/ws1a21-iCd...
 아직 구상한 걸 미완성으로 만든 영상이라 많이 부족하니 감안하고 방향성만 봐주시면 될 것 같습니다!
 
 추후에 컨텐츠를 제작하게 된다면 많은 참여요청이 있었으면 좋겠네요!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxUlSps1vFk9-CqsoT4AZn0mHM0nj8dWsb" target="_blank" rel="noopener" aria-label="구독자 참여형 컨텐츠를 해보고 싶어서 오늘은 구상 및 데모영상 제작에 꽤 시간을 많이 썼었네요! ㅋㅋ 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxgY5-N2OQG1HbBEu2nDG3f-QKnB_Pk-V0" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'토미오카 아이' 2025 내한 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxgY5-N2OQG1HbBEu2nDG3f-QKnB_Pk-V0" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'토미오카 아이' 2025 내한 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢'토미오카 아이' 2025 내한 정보〕
 ~TOMIOKA AI ASIA TOUR 2025 IN SEOUL~
 
@@ -623,7 +624,7 @@ https://youtube.com/shorts/ws1a21-iCd...
   - 일반 99,000원
 
 ※본 공연은 '티켓앤' 스마트티켓 운영으로, 예매 당일 '티켓앤' 앱을 통해 스마트티켓이 발송됩니다.</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxgY5-N2OQG1HbBEu2nDG3f-QKnB_Pk-V0" target="_blank" rel="noopener" aria-label="〔📢'토미오카 아이' 2025 내한 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="Ugkx8Zk2sd_lB67Fk9h5YsoIlPSoJ3mpTEtx" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'비케블랑카' 2025 내한 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="Ugkx8Zk2sd_lB67Fk9h5YsoIlPSoJ3mpTEtx" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'비케블랑카' 2025 내한 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢'비케블랑카' 2025 내한 정보〕
 ~VK Blanka TOUR 2025 ＇Hermes＇ Asia~
 
@@ -642,7 +643,7 @@ https://youtube.com/shorts/ws1a21-iCd...
 오늘도 열심히 살아주셔서 감사합니다. 남은 하루, 이렇게 예쁘고 푸른 하늘처럼 모난 일 없이 지나가시길 진심으로 바랄게요.
 
 🙂‍↕️🙂‍↕️</p><img src="https://yt3.ggpht.com/luLsHD4MIgEjd1PQGOIwIqZKGhCS9M32L3oWEq5sg6YnKILxXEvoc7TRS3-ZabeDuP6PnLTgwRT2SQ=s1000" alt="" loading="lazy" referrerpolicy="no-referrer"></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxTqiVpH_Ilz-arnOpf-xzH7TXiWwToFZv" target="_blank" rel="noopener" aria-label="오늘 구름이 너무 예쁘네요! 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxhdR4sYbM7-e8O1_DQm-79AYHwZZASxWU" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'호시노 겐' 2025 내한 추가좌석 오픈〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxhdR4sYbM7-e8O1_DQm-79AYHwZZASxWU" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'호시노 겐' 2025 내한 추가좌석 오픈〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢'호시노 겐' 2025 내한 추가좌석 오픈〕
 ~호시노 겐 2025 서울공연 추가좌석 및 시야제한석 오픈안내~
 
@@ -659,7 +660,7 @@ https://youtube.com/shorts/ws1a21-iCd...
 ▪︎ 티켓처: NOL티켓(인터파크 티켓)
 
 ※ 추가회차 티켓 오픈일 기존 티켓 구매가 14:00부터 19:00까지 중단됩니다.</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxhdR4sYbM7-e8O1_DQm-79AYHwZZASxWU" target="_blank" rel="noopener" aria-label="〔📢'호시노 겐' 2025 내한 추가좌석 오픈〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxJDJ9Zc7DI4Opa69ODgFmA7Db2TTxuZVt" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'미쿠 엑스포 2025' 서울 추가회차 확정〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxJDJ9Zc7DI4Opa69ODgFmA7Db2TTxuZVt" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'미쿠 엑스포 2025' 서울 추가회차 확정〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢'미쿠 엑스포 2025' 서울 추가회차 확정〕
 
 ▪︎ 공연일
@@ -693,7 +694,7 @@ https://youtube.com/shorts/ws1a21-iCd...
 신청 구글폼: https://forms.gle/fDuR3yM7ByLrkgLK9 
 
 ※ 본 홍보글은 주최분의 요청에 의하여 무료로 작성된 홍보글입니다. 제이팝과 관련된 이벤트 및 서브컬쳐 행사 홍보 문의는 언제든 부담없이 부탁드립니다.</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxTfpZNQdLDzQTK-p6CD4cJ76Em4ZHW8fW" target="_blank" rel="noopener" aria-label="📢녹황색사회 Mela【댄스One 프로젝트'25】참여자 모집 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="Ugkx1G8u2PRKmNwmBMZfYmixxl5tVSwoB6l6" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢미나미 내한 MD 사전판매 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="Ugkx1G8u2PRKmNwmBMZfYmixxl5tVSwoB6l6" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢미나미 내한 MD 사전판매 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢미나미 내한 MD 사전판매 정보〕
 
 사전판매기간: 2025년 8월 19일(화) 18:00 ~ 24일(일) 23:55
@@ -743,7 +744,7 @@ https://youtube.com/shorts/ws1a21-iCd...
 제이팝을 사랑한다면, 요루시카를 안다면. 한 번쯤은 꼭 보시는 걸 추천드립니다.
 
 감사합니다.</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxroA4f6AhUZjck0rALzQ3axACljRpfy2g" target="_blank" rel="noopener" aria-label="🎑요루시카 《전생》라이브를 봤습니다. 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxDGzjEvfNyj6ISzvNnfQ6UOIWkpC3QazQ" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢속보! 'King Gnu' 내한 발표!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxDGzjEvfNyj6ISzvNnfQ6UOIWkpC3QazQ" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢속보! 'King Gnu' 내한 발표!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢속보! 'King Gnu' 내한 발표!〕
 ~King Gnu CEN+RAL Tour 2026~
 
@@ -771,7 +772,7 @@ King Gnu 사상 최다 도시를 순회합니다!
 
 “King Gnu CEN+RAL Tour 2026” ประกาศแล้ว!
 ทัวร์หลายเมืองมากที่สุดในประวัติศาสตร์ของ King Gnu!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxDGzjEvfNyj6ISzvNnfQ6UOIWkpC3QazQ" target="_blank" rel="noopener" aria-label="〔📢속보! 'King Gnu' 내한 발표!〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxvgsECc_gVBRfpCEskYbBLz6RSzJ8tMSb" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢New 제이팝 페스티벌! '콘크리트 잼' 타임테이블 밎 정보 공유〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxvgsECc_gVBRfpCEskYbBLz6RSzJ8tMSb" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢New 제이팝 페스티벌! '콘크리트 잼' 타임테이블 밎 정보 공유〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢New 제이팝 페스티벌! '콘크리트 잼' 타임테이블 밎 정보 공유〕
 
 ▪︎ 공연일: 2025년 10월 25일(토) ~ 26(일)
@@ -782,7 +783,7 @@ King Gnu 사상 최다 도시를 순회합니다!
 https://m.ticket.yes24.com/Perf/Detai...
 
 ※ 타임테이블 하단 이미지 참고</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxvgsECc_gVBRfpCEskYbBLz6RSzJ8tMSb" target="_blank" rel="noopener" aria-label="〔📢New 제이팝 페스티벌! '콘크리트 잼' 타임테이블 밎 정보 공유〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxyGsLFN6ix0JeiC5UZHSopHbtP7GaYgEh" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢원더리벳 2025, 1차 라인업 및 일정 공유〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxyGsLFN6ix0JeiC5UZHSopHbtP7GaYgEh" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢원더리벳 2025, 1차 라인업 및 일정 공유〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢원더리벳 2025, 1차 라인업 및 일정 공유〕
 ~국내 최대 J-POP &amp; Iconic Artist 뮤직 페스티벌~
 
@@ -797,13 +798,13 @@ https://m.ticket.yes24.com/Perf/Detai...
 ※ 금토/금일/토일 2일권 선택 가능
 ▪︎ 티켓처: 멜론티켓, 티켓링크
 ▪︎ 1차 라인업: 하단 이미지 참고!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxyGsLFN6ix0JeiC5UZHSopHbtP7GaYgEh" target="_blank" rel="noopener" aria-label="〔📢원더리벳 2025, 1차 라인업 및 일정 공유〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxeNe0bCdEAfuiVN76I216_OFrBNLXBlC3" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢원더리벳 2025, 큰 거 오나요?!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxeNe0bCdEAfuiVN76I216_OFrBNLXBlC3" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢원더리벳 2025, 큰 거 오나요?!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢원더리벳 2025, 큰 거 오나요?!〕
 
 2025년 8월 9일 금일 원더리벳 SNS 계정을 통하여 소식 발표 예정이 떴습니다! '8월11일 13:58' 원더리벳 유튜브를 통하여 소식을 전해들을 수 있다고 하네요!
 
 원더리벳 유튜브: https://youtu.be/drnUwlKd2Ak</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxeNe0bCdEAfuiVN76I216_OFrBNLXBlC3" target="_blank" rel="noopener" aria-label="〔📢원더리벳 2025, 큰 거 오나요?!〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="Ugkxpa4dda_5pwsk6RwdCi1dpI-_9F6i-AVB" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'맨 위드 어 미션' 내한정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="Ugkxpa4dda_5pwsk6RwdCi1dpI-_9F6i-AVB" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'맨 위드 어 미션' 내한정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢'맨 위드 어 미션' 내한정보〕
 ~HOWLING ACROSS THE WORLD 2025 ASIA TOUR~
  벌써 맨위드 내한 티켓팅 하루전이 되었네요!
@@ -824,7 +825,7 @@ https://m.ticket.yes24.com/Perf/Detai...
   - VIP 라미네이트 패스 증정
   - MD부스 우선구매
 ※ VIP 1인1매 / 일반예매 1인4매</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkxpa4dda_5pwsk6RwdCi1dpI-_9F6i-AVB" target="_blank" rel="noopener" aria-label="〔📢'맨 위드 어 미션' 내한정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="Ugkx06t1pcobfN0Y4YAdrId31nAgqv-96I-3" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢원더리벳 정보 유출?!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="Ugkx06t1pcobfN0Y4YAdrId31nAgqv-96I-3" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢원더리벳 정보 유출?!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢원더리벳 정보 유출?!〕
 ~J-POP&amp;iconic Artist 페스티벌 WONDERLIVET 2025~
 
@@ -836,7 +837,7 @@ https://m.ticket.yes24.com/Perf/Detai...
 ▪︎ 참고링크
 [https://wonderli.vet/26]
 [https://wonderli.vet/27]</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkx06t1pcobfN0Y4YAdrId31nAgqv-96I-3" target="_blank" rel="noopener" aria-label="〔📢원더리벳 정보 유출?!〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxII366A_3-woglvYhHqRsxUz581FBkpvF" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'브랜디 센키' 내한 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxII366A_3-woglvYhHqRsxUz581FBkpvF" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'브랜디 센키' 내한 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢'브랜디 센키' 내한 정보〕
 ~Brandy Senki ONE-MAN Live In Korea 2025~
 
@@ -851,7 +852,7 @@ https://m.ticket.yes24.com/Perf/Detai...
 ※ 1인 2매
 ※ 무통장 입금 불가
 ※ 미취학 아동 입장 불가</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxII366A_3-woglvYhHqRsxUz581FBkpvF" target="_blank" rel="noopener" aria-label="〔📢'브랜디 센키' 내한 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxnsDc3U35m6rJK2X9pDAwvdgU9scdEHIq" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'스즈키 코노미' 내한 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxnsDc3U35m6rJK2X9pDAwvdgU9scdEHIq" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'스즈키 코노미' 내한 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢'스즈키 코노미' 내한 정보〕
 ~Konomi Suzuki Asia Tour 2025 in Seoul~
 
@@ -870,7 +871,7 @@ https://m.ticket.yes24.com/Perf/Detai...
 (사회복무요원 포함)
 ※ 20세 미만 15% 할인
 ※ 할인은 전화예매시 가능 및 당일 증빙서류 미지참 시 차액지불</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxnsDc3U35m6rJK2X9pDAwvdgU9scdEHIq" target="_blank" rel="noopener" aria-label="〔📢'스즈키 코노미' 내한 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxHNw9cUU_puxzrsum4Ur1l1jqNpA1XhnZ" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">📢속보! '아마자라시' 내한 선언!?</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxHNw9cUU_puxzrsum4Ur1l1jqNpA1XhnZ" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">📢속보! '아마자라시' 내한 선언!?</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>📢속보! '아마자라시' 내한 선언!?
 
 'SOUNDBERRY FESTA’ 25'에 7월19일(토)에 참가한 아마자라시! 라이브 중 기쁜 소식을 알려줬습니다. 본인 피셜로 아마 2026년도에 내한을 올 것 같다고 하였다는 것인데요!
@@ -899,7 +900,7 @@ https://m.ticket.yes24.com/Perf/Detai...
 (Starlight)
 8. ゴースト
 (Ghost)</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxHNw9cUU_puxzrsum4Ur1l1jqNpA1XhnZ" target="_blank" rel="noopener" aria-label="📢속보! '아마자라시' 내한 선언!? 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxaQ99KdoBV8DdLYZLxKpV6raqakpeuGd_" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'토미오카 아이' 내한 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxaQ99KdoBV8DdLYZLxKpV6raqakpeuGd_" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'토미오카 아이' 내한 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢'토미오카 아이' 내한 정보〕
 ~TOMIOKA AI ASIA TOUR 2025 IN SEOUL~
 
@@ -915,7 +916,7 @@ https://m.ticket.yes24.com/Perf/Detai...
 ▪︎ 티켓처: 예스24 티켓
 
 ※ 1인4매 예매가능</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxaQ99KdoBV8DdLYZLxKpV6raqakpeuGd_" target="_blank" rel="noopener" aria-label="〔📢'토미오카 아이' 내한 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxPRsagyfv8zm7houqIXuFd8u0KJqNY9Yl" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'봇치더락 결속밴드' 내한 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxPRsagyfv8zm7houqIXuFd8u0KJqNY9Yl" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'봇치더락 결속밴드' 내한 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢'봇치더락 결속밴드' 내한 정보〕
 
 ▪︎ 공연일: 2025년 12월 6일(토) 19:30
@@ -926,7 +927,7 @@ https://m.ticket.yes24.com/Perf/Detai...
 ▪︎ 링크: https://m.ticket.melon.com/public/ind...
 
 ※ 1인3매 예매가능</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxPRsagyfv8zm7houqIXuFd8u0KJqNY9Yl" target="_blank" rel="noopener" aria-label="〔📢'봇치더락 결속밴드' 내한 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="Ugkx8cSU-1TPBR5gSno1bfYny8_SrJxU9-iA" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'미쿠 엑스포 2025' 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="Ugkx8cSU-1TPBR5gSno1bfYny8_SrJxU9-iA" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'미쿠 엑스포 2025' 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢'미쿠 엑스포 2025' 정보〕
 
 ▪︎ 공연일: 2025년 11월 29일(토) 19:00
@@ -935,7 +936,7 @@ https://m.ticket.yes24.com/Perf/Detai...
 ▪︎ 티켓가격: 추후공개
 ▪︎ 티켓처: 멜론티켓
 ▪︎ 참고: 미쿠 엑스포 공식홈페이지 (https://mikuexpo.com/)</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkx8cSU-1TPBR5gSno1bfYny8_SrJxU9-iA" target="_blank" rel="noopener" aria-label="〔📢'미쿠 엑스포 2025' 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxMU1SCNWpHem3WE4NFNn4FqUg64dj7sls" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'Saucy Dog' 내한 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxMU1SCNWpHem3WE4NFNn4FqUg64dj7sls" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'Saucy Dog' 내한 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢'Saucy Dog' 내한 정보〕
 
 ▪︎ 공연일: 2025년 11월 8일(토) 18:00
@@ -948,7 +949,7 @@ https://m.ticket.yes24.com/Perf/Detai...
 ※ 1인2매
 ※ 무통장 불가
 ※ 10월20일(월) 일괄배송</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxMU1SCNWpHem3WE4NFNn4FqUg64dj7sls" target="_blank" rel="noopener" aria-label="〔📢'Saucy Dog' 내한 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="Ugkxws6_RuDtj4IW-v1QZDA6ya7sLfmvkQL3" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">📢새로운 JPOP 페스티벌?! 'Concrete Jam 2025'</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="Ugkxws6_RuDtj4IW-v1QZDA6ya7sLfmvkQL3" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">📢새로운 JPOP 페스티벌?! 'Concrete Jam 2025'</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>📢새로운 JPOP 페스티벌?! 'Concrete Jam 2025'
 
 루이엔엠에서 새로운 제이팝 페스티벌이 출범했습니다!
@@ -962,7 +963,7 @@ https://m.ticket.yes24.com/Perf/Detai...
 ▪︎ 주최/제작: RUIENM
 
 이 외에 자세한 내용은 추후에 발표되면 공유하도록 하겠습니다!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkxws6_RuDtj4IW-v1QZDA6ya7sLfmvkQL3" target="_blank" rel="noopener" aria-label="📢새로운 JPOP 페스티벌?! 'Concrete Jam 2025' 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxR3v2k7JuoOFOdGeSUHtFegs6Mj8vFznV" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">[한국서브컬쳐공연] Summer BanG!</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxR3v2k7JuoOFOdGeSUHtFegs6Mj8vFznV" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">[한국서브컬쳐공연] Summer BanG!</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>[한국서브컬쳐공연] Summer BanG!
 ~대전 제이팝 밴드 연합 '뱅드림 커버 프로젝트'~
 
@@ -977,7 +978,7 @@ https://m.ticket.yes24.com/Perf/Detai...
 
 ※ 본 홍보는 요청을 받아 진행된 홍보입니다.
 ※ 한국 서브컬쳐 문화의 발전을 위해 서브컬쳐 공연을 무료로 홍보해드립니다. 홍보를 원하시는 분은 언제든지 신청 부탁드립니다.</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxR3v2k7JuoOFOdGeSUHtFegs6Mj8vFznV" target="_blank" rel="noopener" aria-label="[한국서브컬쳐공연] Summer BanG! 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxY8hOjyB57qfbZwwDsgrkANieGJcAly2R" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'알렉산드로스' 내한 티켓팅 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxY8hOjyB57qfbZwwDsgrkANieGJcAly2R" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'알렉산드로스' 내한 티켓팅 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢'알렉산드로스' 내한 티켓팅 정보〕
 
 ~Alexandros Provoke Tour Live in Seoul~
@@ -990,7 +991,7 @@ https://m.ticket.yes24.com/Perf/Detai...
    - VIP 138,000원 
    - 일반 99,000원
 ▪︎ 티켓처: 멜론티켓</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxY8hOjyB57qfbZwwDsgrkANieGJcAly2R" target="_blank" rel="noopener" aria-label="〔📢'알렉산드로스' 내한 티켓팅 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxEH7wEP3v3R_ZiW7l52e8wVQla69uAMwQ" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'크리피 넛츠' 내한 티켓팅 하루전!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxEH7wEP3v3R_ZiW7l52e8wVQla69uAMwQ" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'크리피 넛츠' 내한 티켓팅 하루전!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢'크리피 넛츠' 내한 티켓팅 하루전!〕
 
 ▪︎ 공연일: 2025년 10월 18일(토) 19:00
@@ -999,14 +1000,14 @@ https://m.ticket.yes24.com/Perf/Detai...
 ▪︎ 티켓가격: 스탠딩/좌석 127,000원
 ▪︎ 티켓처: 예스24 티켓
 (https://ticket.yes24.com/Perf/54330)</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxEH7wEP3v3R_ZiW7l52e8wVQla69uAMwQ" target="_blank" rel="noopener" aria-label="〔📢'크리피 넛츠' 내한 티켓팅 하루전!〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxICmvXGvda7Ut3FJ_alzWYblOKLuoRbNh" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'노벨브라이트' 내한 발표!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxICmvXGvda7Ut3FJ_alzWYblOKLuoRbNh" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'노벨브라이트' 내한 발표!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢'노벨브라이트' 내한 발표!〕
 
 ▪︎ 공연일: 2025년 10월 11일(토)
 ▪︎ 공연장소: 잠실 학생체육관
 
  추가 공연정보는 추후 발표입니다!!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxICmvXGvda7Ut3FJ_alzWYblOKLuoRbNh" target="_blank" rel="noopener" aria-label="〔📢'노벨브라이트' 내한 발표!〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxUNLemmVtHeY_81Jxin9Z_oHIDnMB2QPI" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'녹황색사회' 내한 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxUNLemmVtHeY_81Jxin9Z_oHIDnMB2QPI" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'녹황색사회' 내한 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢'녹황색사회' 내한 정보〕
 
 ▪︎ 공연일: 2025년 10월 11일(토) - 12일(일) 18:00
@@ -1017,7 +1018,7 @@ https://m.ticket.yes24.com/Perf/Detai...
 
 ※ 공연 회차당 1인1매
 ※ 직계가족 포함 모든 양도 금지</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxUNLemmVtHeY_81Jxin9Z_oHIDnMB2QPI" target="_blank" rel="noopener" aria-label="〔📢'녹황색사회' 내한 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="Ugkx2bTUB50BPzWCxa-bffyNCUPGNPGvTP3P" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'세카이노 오와리' 추가 공연 확정!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="Ugkx2bTUB50BPzWCxa-bffyNCUPGNPGvTP3P" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'세카이노 오와리' 추가 공연 확정!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢'세카이노 오와리' 추가 공연 확정!〕
 
  &lt;SEKAI NO OWARI ASIA TOUR 2025 [Phoenix]&gt;의 추가 공연이 확정되어 '추가 티켓팅'이 진행된다고 합니다!
@@ -1027,7 +1028,7 @@ https://m.ticket.yes24.com/Perf/Detai...
 ▪︎ 공연장소: 고려대학교 화정체육관
 ▪︎ 티켓가격: 전석 138,000원
 ▪︎ 티켓처: 멜론티켓, 티켓링크</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkx2bTUB50BPzWCxa-bffyNCUPGNPGvTP3P" target="_blank" rel="noopener" aria-label="〔📢'세카이노 오와리' 추가 공연 확정!〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="Ugkx_ZGMZmxyix0SC83F69AyHILXzHRu-TFx" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'나토리(natori)' 추가 티켓팅!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="Ugkx_ZGMZmxyix0SC83F69AyHILXzHRu-TFx" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'나토리(natori)' 추가 티켓팅!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢'나토리(natori)' 추가 티켓팅!〕
  
 ▪︎ 공연일: 2025년 11월 21일(금) / 22일(토) 19:00
@@ -1038,7 +1039,7 @@ https://m.ticket.yes24.com/Perf/Detai...
 https://ticket.melon.com/performance/...
 
  나토리 추가회차에 대한 추가 티켓팅이 열립니다!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkx_ZGMZmxyix0SC83F69AyHILXzHRu-TFx" target="_blank" rel="noopener" aria-label="〔📢'나토리(natori)' 추가 티켓팅!〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="Ugkxm-n1qrAtR9p5C4Af_-JJZRLwpURoUSdb" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'야마(yama)' 내한소식〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="Ugkxm-n1qrAtR9p5C4Af_-JJZRLwpURoUSdb" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'야마(yama)' 내한소식〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢'야마(yama)' 내한소식〕
  
 ▪︎ 공연일: 2025년 10월 11일(토) 18:00
@@ -1049,14 +1050,14 @@ https://ticket.melon.com/performance/...
 https://m.ticket.yes24.com/Perf/Detai...</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkxm-n1qrAtR9p5C4Af_-JJZRLwpURoUSdb" target="_blank" rel="noopener" aria-label="〔📢'야마(yama)' 내한소식〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
         <div class="cb-row" data-key="2025" data-id="Ugkx_yqeHmRGQYebZcw8_JNXZV7eW-QyPWiy" data-tag="기타"><details><summary><span class="cb-tag">기타</span><span class="cb-title">첨부 자료는 YouTube 원문에서 확인해 주세요.</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>첨부 자료는 YouTube 원문에서 확인해 주세요.</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkx_yqeHmRGQYebZcw8_JNXZV7eW-QyPWiy" target="_blank" rel="noopener" aria-label="첨부 자료는 YouTube 원문에서 확인해 주세요. 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxQYUkuPsNOlVtNyBjY9aeqQqqoU47E0CO" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'Saucy dog' 내한소식〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxQYUkuPsNOlVtNyBjY9aeqQqqoU47E0CO" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'Saucy dog' 내한소식〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢'Saucy dog' 내한소식〕
 
 ▪︎ 공연일: 2025년 11월 8일(토)
 ▪︎ 공연장소: YES24 라이브홀
 
 예매처, 시간 등 추후공개!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxQYUkuPsNOlVtNyBjY9aeqQqqoU47E0CO" target="_blank" rel="noopener" aria-label="〔📢'Saucy dog' 내한소식〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="Ugkxg0JP26ivJ1K7TUN4Zln0JxJP6D7QuoTH" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢&lt;긴급&gt;'알리' 내한 현장판매 소식〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="Ugkxg0JP26ivJ1K7TUN4Zln0JxJP6D7QuoTH" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢&lt;긴급&gt;'알리' 내한 현장판매 소식〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢&lt;긴급&gt;'알리' 내한 현장판매 소식〕
  
 YES24 티켓의 홈페이지 다운으로 인하여 '알리'의 티켓 현장판매가 진행된다고 합니다.
@@ -1065,7 +1066,7 @@ YES24 티켓의 홈페이지 다운으로 인하여 '알리'의 티켓 현장판
 ▪︎ 판매시간: 15:00 ~ 19:30
 ▪︎ 공연장소: YES24 원더로크 홀
 ▪︎ 티켓가격: 108,000원</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkxg0JP26ivJ1K7TUN4Zln0JxJP6D7QuoTH" target="_blank" rel="noopener" aria-label="〔📢&lt;긴급&gt;'알리' 내한 현장판매 소식〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="Ugkxmiv9jBOZd8SGl_q3u8konAp8Cbmzn1Wk" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'세카이노 오와리' 내한소식〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="Ugkxmiv9jBOZd8SGl_q3u8konAp8Cbmzn1Wk" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'세카이노 오와리' 내한소식〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢'세카이노 오와리' 내한소식〕
  
 ▪︎ 공연일: 2025년 9월 20일(토) 19:00
@@ -1073,7 +1074,7 @@ YES24 티켓의 홈페이지 다운으로 인하여 '알리'의 티켓 현장판
 ▪︎ 공연장소: 고려대학교 화정체육관
 ▪︎ 티켓가격: 전석 138,000원
 ▪︎ 티켓처: 멜론티켓, 티켓링크</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkxmiv9jBOZd8SGl_q3u8konAp8Cbmzn1Wk" target="_blank" rel="noopener" aria-label="〔📢'세카이노 오와리' 내한소식〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxvKcb6FIHtUrwREqbVlnMpyPeALk-9-sy" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'미나미' 티켓처/일정 변경 안내〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxvKcb6FIHtUrwREqbVlnMpyPeALk-9-sy" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'미나미' 티켓처/일정 변경 안내〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢'미나미' 티켓처/일정 변경 안내〕
 
 YES24 사이트 오류로 인하여 아래와 같이 변경되었다고 합니다.
@@ -1085,13 +1086,13 @@ YES24 사이트 오류로 인하여 아래와 같이 변경되었다고 합니�
 ▪︎ 티켓가격: 스탠딩 110,000원 / 지정석 110,000원
 ▪︎ 티켓처: NOL 티켓(인터파크)
 (https://tickets.interpark.com/content...)</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxvKcb6FIHtUrwREqbVlnMpyPeALk-9-sy" target="_blank" rel="noopener" aria-label="〔📢'미나미' 티켓처/일정 변경 안내〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="Ugkxl8lqGJ-xUUqBFm5AEU2xjBQMU70Tf8c3" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'미나미' 내한 티켓팅 연기소식〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="Ugkxl8lqGJ-xUUqBFm5AEU2xjBQMU70Tf8c3" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'미나미' 내한 티켓팅 연기소식〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢'미나미' 내한 티켓팅 연기소식〕
 
 YES24 티켓의 시스템 장애로 인하여 금일 6월9일 예정되어 있던 미나미의 티켓팅도 연기되었습니다.
 
 추후 자세한 일정을 재공지 한다고 하니 티켓팅 예정이었던 분들은 참고해주세요!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkxl8lqGJ-xUUqBFm5AEU2xjBQMU70Tf8c3" target="_blank" rel="noopener" aria-label="〔📢'미나미' 내한 티켓팅 연기소식〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="Ugkxar39vm6Q3QBohtbKYkIYRu78Z03XF3vO" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'나토리' 내한소식〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="Ugkxar39vm6Q3QBohtbKYkIYRu78Z03XF3vO" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'나토리' 내한소식〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢'나토리' 내한소식〕
  
 ▪︎ 공연일: 2025년 11월 22일(토) 19:00
@@ -1101,7 +1102,7 @@ YES24 티켓의 시스템 장애로 인하여 금일 6월9일 예정되어 있�
 ▪︎ 티켓가격: 스탠딩 127,000원 / 지정석 127,000원
 ▪︎ 티켓처: 예스24 티켓
 (http://ticket.yes24.com/Special/54136)</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkxar39vm6Q3QBohtbKYkIYRu78Z03XF3vO" target="_blank" rel="noopener" aria-label="〔📢'나토리' 내한소식〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="Ugkxs7PcQ5LIQpTSi1vSQQfcvhShGBuGyH6v" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'호시노 겐' 내한소식〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="Ugkxs7PcQ5LIQpTSi1vSQQfcvhShGBuGyH6v" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'호시노 겐' 내한소식〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢'호시노 겐' 내한소식〕
  
 ▪︎ 공연일: 2025년 9월 13일(토) 18:00
@@ -1111,7 +1112,7 @@ YES24 티켓의 시스템 장애로 인하여 금일 6월9일 예정되어 있�
     (전석 지정석)
 ▪︎ 티켓처: 인터파크
 (https://tickets.interpark.com/content...)</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkxs7PcQ5LIQpTSi1vSQQfcvhShGBuGyH6v" target="_blank" rel="noopener" aria-label="〔📢'호시노 겐' 내한소식〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxR_kJ_hxaM9Z9vreuSznGBqwd-tQwbtDt" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢'미나미' 내한소식〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxR_kJ_hxaM9Z9vreuSznGBqwd-tQwbtDt" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢'미나미' 내한소식〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢'미나미' 내한소식〕
  
 ▪︎ 공연일: 2025년 9월 12일(금) 20:00
@@ -1154,7 +1155,7 @@ YES24 티켓의 시스템 장애로 인하여 금일 6월9일 예정되어 있�
         <div class="cb-row" data-key="2025" data-id="UgkxM75BcfpUnv6_QHiAfR2pGblCfupd3sr1" data-tag="일상"><details><summary><span class="cb-tag">일상</span><span class="cb-title">마이 퍼스트 스토리 내한공연!</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>마이 퍼스트 스토리 내한공연!
 이쿠요~</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxM75BcfpUnv6_QHiAfR2pGblCfupd3sr1" target="_blank" rel="noopener" aria-label="마이 퍼스트 스토리 내한공연! 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="Ugkxb4UyhbFAoJuj4BDmZb9zS9hKcjSNkH-8" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">📢아마자라시, KK(카미키타 켄)을 한번에?!!</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="Ugkxb4UyhbFAoJuj4BDmZb9zS9hKcjSNkH-8" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">📢아마자라시, KK(카미키타 켄)을 한번에?!!</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>📢아마자라시, KK(카미키타 켄)을 한번에?!!
 
 SOUNDBERRY FESTA’ 25(사운드베리 페스타 2025)  첫날인 7월19일 토요일에 아마자라시와 KK가 한번에 나온다는 사실을 아시나요?!
@@ -1162,7 +1163,7 @@ SOUNDBERRY FESTA’ 25(사운드베리 페스타 2025)  첫날인 7월19일 토�
 무려 티켓팅 시작은 오늘 5월12일 18시부터입니다! 두 가수에 관심 있던 분들이면 가실만 할 것 같습니다!
 
 장소는 킨텍스라고 하네요! 아티스트 라인업이 아직 끝이 아니라서 추후 다른 아티스트가 추가될 수도 있어요!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkxb4UyhbFAoJuj4BDmZb9zS9hKcjSNkH-8" target="_blank" rel="noopener" aria-label="📢아마자라시, KK(카미키타 켄)을 한번에?!! 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxPSBJQwsNrbfZv6eru25_F-BIw6mig0ao" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">📢[JPOP내한정보] YUURI(유우리)</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxPSBJQwsNrbfZv6eru25_F-BIw6mig0ao" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">📢[JPOP내한정보] YUURI(유우리)</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>📢[JPOP내한정보] YUURI(유우리)
  
 ▪︎ 공연일: 2025년 11월 01일(토) 18:00 / 02일 17:00
@@ -1175,7 +1176,7 @@ SOUNDBERRY FESTA’ 25(사운드베리 페스타 2025)  첫날인 7월19일 토�
     ※ 1인2매/티켓링크
 ▪︎ 링크
 https://m.site.naver.com/1HjW5</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxPSBJQwsNrbfZv6eru25_F-BIw6mig0ao" target="_blank" rel="noopener" aria-label="📢[JPOP내한정보] YUURI(유우리) 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxBzofDumjGwxlWKbQXzjH7y1v1hFV9Mc9" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">📢[JPOP내한정보] Luminous Orange(루미너스 오렌지)</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxBzofDumjGwxlWKbQXzjH7y1v1hFV9Mc9" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">📢[JPOP내한정보] Luminous Orange(루미너스 오렌지)</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>📢[JPOP내한정보] Luminous Orange(루미너스 오렌지)
  
 ▪︎ 공연일: 2025년 6월 28일(토) 19:30
@@ -1188,7 +1189,7 @@ https://m.site.naver.com/1HjW5</p></div></details><a class="btn btn-ghost btn-sm
 ▪︎ 링크
 https://www.instagram.com/p/DJJhKPAym...
 (해당 피드에서 자세한 안내사항 및 예매방법 나와있습니다!)</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxBzofDumjGwxlWKbQXzjH7y1v1hFV9Mc9" target="_blank" rel="noopener" aria-label="📢[JPOP내한정보] Luminous Orange(루미너스 오렌지) 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxIYtX59TAIOAv2Mw5ubrKBM4ULHLNDz5J" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">📢[JPOP내한정보] LET ME KNOW(렛미노우)</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxIYtX59TAIOAv2Mw5ubrKBM4ULHLNDz5J" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">📢[JPOP내한정보] LET ME KNOW(렛미노우)</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>📢[JPOP내한정보] LET ME KNOW(렛미노우)
  
 ▪︎ 공연일: 2025년 7월 13일(일) 18:00
@@ -1201,13 +1202,13 @@ https://www.instagram.com/p/DJJhKPAym...
     ※ 1인2매/멜론티켓
 ▪︎ 링크
 https://ticket.melon.com/performance/...</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxIYtX59TAIOAv2Mw5ubrKBM4ULHLNDz5J" target="_blank" rel="noopener" aria-label="📢[JPOP내한정보] LET ME KNOW(렛미노우) 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxB47k4FlmHqSLrU_3GMK7KVShYTBHPqeP" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">&lt;📢 11월 유우리 재내한 확정!&gt;</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxB47k4FlmHqSLrU_3GMK7KVShYTBHPqeP" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">&lt;📢 11월 유우리 재내한 확정!&gt;</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>&lt;📢 11월 유우리 재내한 확정!&gt;
 
 대박사건</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxB47k4FlmHqSLrU_3GMK7KVShYTBHPqeP" target="_blank" rel="noopener" aria-label="&lt;📢 11월 유우리 재내한 확정!&gt; 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
         <div class="cb-row" data-key="2025" data-id="UgkxRwIeX0n2VQwsPv7nGsx16DwicWeOy9eT" data-tag="일상"><details><summary><span class="cb-tag">일상</span><span class="cb-title">유우리콘서트, 다녀오겠습니다!!</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>유우리콘서트, 다녀오겠습니다!!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxRwIeX0n2VQwsPv7nGsx16DwicWeOy9eT" target="_blank" rel="noopener" aria-label="유우리콘서트, 다녀오겠습니다!! 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxBxPUSh9f4g7TtHTJCQFHSZD5cJZktjHj" data-tag="기타"><details><summary><span class="cb-tag">기타</span><span class="cb-title">「요루시카 LP가 발매되었다는 사실을 알고 계신가요?」</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxBxPUSh9f4g7TtHTJCQFHSZD5cJZktjHj" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">「요루시카 LP가 발매되었다는 사실을 알고 계신가요?」</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>「요루시카 LP가 발매되었다는 사실을 알고 계신가요?」
 
 저는 전에 나왔던 7인치 싱글 '루버트/브레맨'반만 들고 있었는데 이번에 드디어 정규앨범하고 EP 앨범 동시 발매를 해줘서 바로 2장씩 구매했습니다! 혹시 요루시카 팬분들이 계시다면 망설이지 말고 주문하세요, 각 사이트에서 뜨자마자 품절 뜨고 있는데 수량이 많지는 않은 것 같아요!
@@ -1215,7 +1216,7 @@ https://ticket.melon.com/performance/...</p></div></details><a class="btn btn-gh
 + 구매링크는 댓글 참고해주세요!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxBxPUSh9f4g7TtHTJCQFHSZD5cJZktjHj" target="_blank" rel="noopener" aria-label="「요루시카 LP가 발매되었다는 사실을 알고 계신가요?」 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
         <div class="cb-row" data-key="2025" data-id="UgkxY2yVQ7JfI3Cht2gDipEb3Uvqg2nbc_u4" data-tag="일상"><details><summary><span class="cb-tag">일상</span><span class="cb-title">유우리 싸인 앨범 당첨!</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>유우리 싸인 앨범 당첨!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxY2yVQ7JfI3Cht2gDipEb3Uvqg2nbc_u4" target="_blank" rel="noopener" aria-label="유우리 싸인 앨범 당첨! 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="Ugkx7txv8POqBzuwA4bXF5VdHagdR7A6HVQq" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢Yuragi(유라기) 내한정보 공유〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="Ugkx7txv8POqBzuwA4bXF5VdHagdR7A6HVQq" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢Yuragi(유라기) 내한정보 공유〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢Yuragi(유라기) 내한정보 공유〕
  
 ▪︎ 공연일: 2025년 6월 15일(일) 19:00
@@ -1226,7 +1227,7 @@ https://ticket.melon.com/performance/...</p></div></details><a class="btn btn-gh
     ※ 1인4매(YES24 티켓)
 ▪︎ 예매링크:
 https://m.ticket.yes24.com/Perf/53625</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkx7txv8POqBzuwA4bXF5VdHagdR7A6HVQq" target="_blank" rel="noopener" aria-label="〔📢Yuragi(유라기) 내한정보 공유〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxYBYxhQMK2nFJOOOpFOBcE53fm8AEO_mT" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢MY FIRST STORY(마이 퍼스트 스토리) 일요일 콘서트 취소〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxYBYxhQMK2nFJOOOpFOBcE53fm8AEO_mT" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢MY FIRST STORY(마이 퍼스트 스토리) 일요일 콘서트 취소〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢MY FIRST STORY(마이 퍼스트 스토리) 일요일 콘서트 취소〕
 
 MY FIRST STORY의 일요일 콘서트가 취소되었습니다. 토요일 콘서트는 기존대로 진행되며, 일요일 콘서트 예매자는 수수료 없이 취소가 된다고 합니다. 아래는 공지 전문입니다.
@@ -1258,13 +1259,13 @@ MY FIRST STORY의 일요일 콘서트가 취소되었습니다. 토요일 콘서
 회차 취소로 인해 불편을 겪으신 관람객 여러분들께 죄송하다는 말씀드립니다. 부디 너그러운 양해를 부탁드립니다.
 
 감사합니다.​</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxYBYxhQMK2nFJOOOpFOBcE53fm8AEO_mT" target="_blank" rel="noopener" aria-label="〔📢MY FIRST STORY(마이 퍼스트 스토리) 일요일 콘서트 취소〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="Ugkxlj2Ls0L-OrBztlrsNeoWutcSAim2ybw2" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢녹황색사회 내한 발표!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="Ugkxlj2Ls0L-OrBztlrsNeoWutcSAim2ybw2" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢녹황색사회 내한 발표!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢녹황색사회 내한 발표!〕
  
 ▪︎ 공연일: 2025년 10월 11일(토) ~ 12일(일)
 
 큰 거 옵니다</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkxlj2Ls0L-OrBztlrsNeoWutcSAim2ybw2" target="_blank" rel="noopener" aria-label="〔📢녹황색사회 내한 발표!〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxP9A4ZdtEYHakY5gWKnrfq4leV99Z6jpc" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢あたらよ(아타라요) 내한정보 공유〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxP9A4ZdtEYHakY5gWKnrfq4leV99Z6jpc" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢あたらよ(아타라요) 내한정보 공유〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢あたらよ(아타라요) 내한정보 공유〕
  
 ▪︎ 공연일: 2025년 5월 25일(일) 20:00
@@ -1278,7 +1279,7 @@ MY FIRST STORY의 일요일 콘서트가 취소되었습니다. 토요일 콘서
           <div class="cb-body"><p>〔📢 미세스그린애플 '라일락', '춘수' 게시중단 안내〕
 
 아래 썸네일로 업로드 하였던 라일락, 춘수의 자막 영상을 금일로 게시 중단하게 되었습니다. 라일락이 먼저 강제삭제 됨에 따라 채널 경고가 1회 누적되어 춘수도 비공개로 돌렸습니다!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxfWc0Y8r5V1y4MLT8H-avngsd_ugnJI7C" target="_blank" rel="noopener" aria-label="〔📢 미세스그린애플 '라일락', '춘수' 게시중단 안내〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="Ugkxpt_mzp29b8u7lU_4xz7rDCM55YCTpcxX" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢센티밀리멘탈X애니메이트 팬사인회〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="Ugkxpt_mzp29b8u7lU_4xz7rDCM55YCTpcxX" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢센티밀리멘탈X애니메이트 팬사인회〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢센티밀리멘탈X애니메이트 팬사인회〕
 
 이번에 전해드릴 건 일본의 1인 밴드인 「센티밀리멘탈(Centimillimental)」의 팬사인회 소식입니다!
@@ -1300,7 +1301,7 @@ MY FIRST STORY의 일요일 콘서트가 취소되었습니다. 토요일 콘서
 
 🎵애니메이트 홍대점 : http://s.godo.kr/2p1pr
 🎵애니메이트 잠실롯데점: http://s.godo.kr/2p1pt</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkxpt_mzp29b8u7lU_4xz7rDCM55YCTpcxX" target="_blank" rel="noopener" aria-label="〔📢센티밀리멘탈X애니메이트 팬사인회〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="Ugkx1GgMhiHLVj3iRCXG7IQcqCWsk2LHto3Z" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢SPYAIR(스파이에어) VIP 예매응모 안내〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="Ugkx1GgMhiHLVj3iRCXG7IQcqCWsk2LHto3Z" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢SPYAIR(스파이에어) VIP 예매응모 안내〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢SPYAIR(스파이에어) VIP 예매응모 안내〕
 - 2025 Road to BU-ROCK ~ SPYAIR ASIA TOUR 2025 -BUDDY- in Seoul -
 
@@ -1308,7 +1309,7 @@ VIP 예매를 위해서는 VIP 예매 응모가 필요합니다. 아래 링크�
 
 응모링크: https://linktr.ee/busanrockfest
 자세한 사항: https://busanrockfestival.com/25notic...</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkx1GgMhiHLVj3iRCXG7IQcqCWsk2LHto3Z" target="_blank" rel="noopener" aria-label="〔📢SPYAIR(스파이에어) VIP 예매응모 안내〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxtgGyWCTC-acLrqRGfLOiGdoPE8T2_LpF" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢SPYAIR(스파이에어) 내한일정 안내〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxtgGyWCTC-acLrqRGfLOiGdoPE8T2_LpF" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢SPYAIR(스파이에어) 내한일정 안내〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢SPYAIR(스파이에어) 내한일정 안내〕
 - SPYAIR ASIA TOUR 2025 -BUDDY- in Seoul -
  
@@ -1325,7 +1326,7 @@ VIP 예매를 위해서는 VIP 예매 응모가 필요합니다. 아래 링크�
 자세한정보: https://busanrockfestival.com/25notic...</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxtgGyWCTC-acLrqRGfLOiGdoPE8T2_LpF" target="_blank" rel="noopener" aria-label="〔📢SPYAIR(스파이에어) 내한일정 안내〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
         <div class="cb-row" data-key="2025" data-id="UgkxqWFBr8Yr9BuZDb6ObJacQze52OXt3Iq0" data-tag="일상"><details><summary><span class="cb-tag">일상</span><span class="cb-title">유우리가 강남형 채널에 나오다니.. ㅇㄱㅈㅉㅇㅇ?</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>유우리가 강남형 채널에 나오다니.. ㅇㄱㅈㅉㅇㅇ?</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxqWFBr8Yr9BuZDb6ObJacQze52OXt3Iq0" target="_blank" rel="noopener" aria-label="유우리가 강남형 채널에 나오다니.. ㅇㄱㅈㅉㅇㅇ? 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="Ugkx4YdMib_bbpDoLBnwfjyxpnm9bTyfeOfX" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢신세이 카맛테짱 내한 발표〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="Ugkx4YdMib_bbpDoLBnwfjyxpnm9bTyfeOfX" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢신세이 카맛테짱 내한 발표〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢신세이 카맛테짱 내한 발표〕
 
 일본밴드 신세이 카맛테짱(神聖かまってちゃん)이 SNS를 통해 내한을 발표했습니다!
@@ -1333,11 +1334,11 @@ VIP 예매를 위해서는 VIP 예매 응모가 필요합니다. 아래 링크�
 아직 특정된 정보는 없으므로 추후 정보를 입수하게 된다면 공지하도록 하겠습니다!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkx4YdMib_bbpDoLBnwfjyxpnm9bTyfeOfX" target="_blank" rel="noopener" aria-label="〔📢신세이 카맛테짱 내한 발표〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
         <div class="cb-row" data-key="2025" data-id="UgkxOYlgJe3dW_AxjA9dsAkQQyG2y1BR95f6" data-tag="일상"><details><summary><span class="cb-tag">일상</span><span class="cb-title">오늘 일본가요대회 예선에 참여하게 됐는데 모르는 사람들 앞에서 노래 부르는거 진짜진짜 너무너무 떨리더라구요.…</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>오늘 일본가요대회 예선에 참여하게 됐는데 모르는 사람들 앞에서 노래 부르는거 진짜진짜 너무너무 떨리더라구요..</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxOYlgJe3dW_AxjA9dsAkQQyG2y1BR95f6" target="_blank" rel="noopener" aria-label="오늘 일본가요대회 예선에 참여하게 됐는데 모르는 사람들 앞에서 노래 부르는거 진짜진짜 너무너무 떨리더라구요.… 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxH64P61URjMWUebvinnNiFa0mX3YtvQEd" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">🔥 이케의 깜짝 한국 팬미팅 소식!</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxH64P61URjMWUebvinnNiFa0mX3YtvQEd" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">🔥 이케의 깜짝 한국 팬미팅 소식!</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>🔥 이케의 깜짝 한국 팬미팅 소식!
 
 SPYAIR의 전 멤버였던 IKE가 한국에서 생일 팬미팅을 한다고 합니다! 아직 정확한 정보는 없고, 인스타에 올라온 소식이라 차후 소식이 올라오는 데로 공유하도록 하겠습니다!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxH64P61URjMWUebvinnNiFa0mX3YtvQEd" target="_blank" rel="noopener" aria-label="🔥 이케의 깜짝 한국 팬미팅 소식! 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxYf-flahlvZizvb9P05b-eUwgXzw3pafc" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢MY FIRST STORY(마이 퍼스트 스토리) 내한일정〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxYf-flahlvZizvb9P05b-eUwgXzw3pafc" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢MY FIRST STORY(마이 퍼스트 스토리) 내한일정〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢MY FIRST STORY(마이 퍼스트 스토리) 내한일정〕
  
 ▪︎ 공연일: 2025년 5월 24일(토) ~ 25일(일) / 양일 18:00
@@ -1351,7 +1352,7 @@ SPYAIR의 전 멤버였던 IKE가 한국에서 생일 팬미팅을 한다고 합
 ▪︎ 예매정보(티켓링크): https://www.ticketlink.co.kr/help/not...
 
  쩝.. 1인4매라니.. 이러지 말아다오..</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxYf-flahlvZizvb9P05b-eUwgXzw3pafc" target="_blank" rel="noopener" aria-label="〔📢MY FIRST STORY(마이 퍼스트 스토리) 내한일정〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxLl_mPASTgDPpY3hNoP2L6cV0ftZ6iUF0" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">📢📢〈비상〉 아타라요(あたらよ) 내한 발표!</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxLl_mPASTgDPpY3hNoP2L6cV0ftZ6iUF0" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">📢📢〈비상〉 아타라요(あたらよ) 내한 발표!</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>📢📢〈비상〉 아타라요(あたらよ) 내한 발표!
 
 지난 3월 7일 도쿄에서 열린 Spotify O-Crest에서 팬클럽 한정 라이브 '아타라장(アタラ場)' 도중 2025년 5월 25일 개최되는 최초의 내한 공연 발표를 하였습니다!
@@ -1374,7 +1375,7 @@ SPYAIR의 전 멤버였던 IKE가 한국에서 생일 팬미팅을 한다고 합
 
 조금 늦었지만 오늘 3월 3일은 사우시도그의 보컬인 이시하라 신야의 생일입니다!
 현재 제일 많이 듣는 밴드 탑3 안에 드는 밴드인 만큼 생일축하 글 남기고 싶어서 써봤어요 히히</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkx4IXSSEF82NdcEsHDC7L193TJr4DdoZBR" target="_blank" rel="noopener" aria-label="〔🎊Saucy Dog 이시하라 신야 생일축하!🎊〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxoZGS6V67ke1i0Lr-_GoaCZomOlfyZw54" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢마이 퍼스트 스토리(MY FIRST STORY） 내한 확정!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxoZGS6V67ke1i0Lr-_GoaCZomOlfyZw54" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢마이 퍼스트 스토리(MY FIRST STORY） 내한 확정!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢마이 퍼스트 스토리(MY FIRST STORY） 내한 확정!〕
  
 ▪︎ 공연일: 2025년 5월 24일(토) / 25일(일)
@@ -1382,7 +1383,7 @@ SPYAIR의 전 멤버였던 IKE가 한국에서 생일 팬미팅을 한다고 합
 
 ※ 추후 자세한 티켓팅 일정 공개되면 공유하겠습니다!
   - 여담으로 KBS 아레나홀은 2018년 이케시절의 SPYAIR 마지막 내한 장소로 저한테도 그리운 장소인데 오랜만에 그 때 기억 되살리며 공연을 볼 수 있을 것 같네요 ㅎ</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxoZGS6V67ke1i0Lr-_GoaCZomOlfyZw54" target="_blank" rel="noopener" aria-label="〔📢마이 퍼스트 스토리(MY FIRST STORY） 내한 확정!〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxUqFjE1POK0cik5wMy7p0b_VBNcN8euIM" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢아이묭 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxUqFjE1POK0cik5wMy7p0b_VBNcN8euIM" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢아이묭 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢아이묭 내한 공연 정보〕
  
 ▪︎ 공연일: 2025년 4월 19일(토) 18:00 / 20일(일) 17:00
@@ -1404,14 +1405,14 @@ SPYAIR의 전 멤버였던 IKE가 한국에서 생일 팬미팅을 한다고 합
           <div class="cb-body"><p>미세스 콘서트 다녀오겠습니다!!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxuLnbhIkU7WHY0Ni4FwY1izOSofIcOaS-" target="_blank" rel="noopener" aria-label="미세스 콘서트 다녀오겠습니다!! 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
         <div class="cb-row" data-key="2025" data-id="Ugkx-RUTckDKd6TfWOXh6U9RcaRu_c0z0PHJ" data-tag="일상"><details><summary><span class="cb-tag">일상</span><span class="cb-title">현재 홋카이도 시골마을 상황.jpg</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>현재 홋카이도 시골마을 상황.jpg</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkx-RUTckDKd6TfWOXh6U9RcaRu_c0z0PHJ" target="_blank" rel="noopener" aria-label="현재 홋카이도 시골마을 상황.jpg 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxxOzfKKbY0iXrj44PSuv9IYJxBIuf7EvG" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢미세스 그린 애플 한국 공연 MD 온라인판매 게시〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxxOzfKKbY0iXrj44PSuv9IYJxBIuf7EvG" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢미세스 그린 애플 한국 공연 MD 온라인판매 게시〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢미세스 그린 애플 한국 공연 MD 온라인판매 게시〕
  
 ▪︎ 판매기간: 2025년 2월 3일 15:00 ~ 2월 10일
 ▪︎ 판매사이트: https://thesamee.com/category/store/1...
 
 저는 긴축모드여서 응원봉하고 팔찌만..!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxxOzfKKbY0iXrj44PSuv9IYJxBIuf7EvG" target="_blank" rel="noopener" aria-label="〔📢미세스 그린 애플 한국 공연 MD 온라인판매 게시〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxbSLnQH5Jrq59_PK8Bte9YIwJ6mV8LkHf" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢센티밀리멘탈 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxbSLnQH5Jrq59_PK8Bte9YIwJ6mV8LkHf" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢센티밀리멘탈 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢센티밀리멘탈 내한 공연 정보〕
  
 ▪︎ 공연일: 2025년 4월 12일(토) 18:00
@@ -1419,7 +1420,7 @@ SPYAIR의 전 멤버였던 IKE가 한국에서 생일 팬미팅을 한다고 합
 ▪︎ 공연장소: 무신사개러지
 ▪︎ 티켓가격: 전석 88,000원
 ▪︎ 인터파크(예매정보): https://ticket.interpark.com/webzine/...</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxbSLnQH5Jrq59_PK8Bte9YIwJ6mV8LkHf" target="_blank" rel="noopener" aria-label="〔📢센티밀리멘탈 내한 공연 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxUw2ipgfwiqC8u7MtmLYHErDle0xpYidF" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢나카시마 미카 내한 공연 정보(1차 티켓팅)〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxUw2ipgfwiqC8u7MtmLYHErDle0xpYidF" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢나카시마 미카 내한 공연 정보(1차 티켓팅)〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢나카시마 미카 내한 공연 정보(1차 티켓팅)〕
  
 ▪︎ 공연일: 2025년 5월 10일(토) 17:00
@@ -1428,7 +1429,7 @@ SPYAIR의 전 멤버였던 IKE가 한국에서 생일 팬미팅을 한다고 합
 ▪︎ 공연장소: 화정체육관
 ▪︎ 티켓가격: VIP 168,000원 / 일반석 154,000원
 ▪︎ 예매사이트: https://tickets.interpark.com/goods/2...</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxUw2ipgfwiqC8u7MtmLYHErDle0xpYidF" target="_blank" rel="noopener" aria-label="〔📢나카시마 미카 내한 공연 정보(1차 티켓팅)〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2025" data-id="UgkxqX2-JXZU4nJh1BryRNEleiTvVFe2z-Le" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢로쿠데나시(ロクデナシ) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
+        <div class="cb-row" data-key="2025" data-id="UgkxqX2-JXZU4nJh1BryRNEleiTvVFe2z-Le" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢로쿠데나시(ロクデナシ) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>〔📢로쿠데나시(ロクデナシ) 내한 공연 정보〕
  
 ▪︎ 공연일: 2025년 4월 18일(금) 20:00
@@ -1440,7 +1441,7 @@ SPYAIR의 전 멤버였던 IKE가 한국에서 생일 팬미팅을 한다고 합
   - 멜론티켓: https://ticket.melon.com/performance/...</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxqX2-JXZU4nJh1BryRNEleiTvVFe2z-Le" target="_blank" rel="noopener" aria-label="〔📢로쿠데나시(ロクデナシ) 내한 공연 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
         <div class="cb-row" data-key="2025" data-id="Ugkxa52OvlVytrEx1-u09nWPoUW_1t1Flw1m" data-tag="일상"><details><summary><span class="cb-tag">일상</span><span class="cb-title">🎉 새해 복 많이 받으세요 🎊</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2025">2025년</time></span></summary>
           <div class="cb-body"><p>🎉 새해 복 많이 받으세요 🎊</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkxa52OvlVytrEx1-u09nWPoUW_1t1Flw1m" target="_blank" rel="noopener" aria-label="🎉 새해 복 많이 받으세요 🎊 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxNW2wagQdIlZkSwqobKCWbZOy-VqTl8Hz" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢아이묭, 드디어 한국 상륙!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxNW2wagQdIlZkSwqobKCWbZOy-VqTl8Hz" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢아이묭, 드디어 한국 상륙!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢아이묭, 드디어 한국 상륙!〕
 
 내한일: 2025년 4월 19일(토) - 20일(일)
@@ -1480,7 +1481,7 @@ SPYAIR의 전 멤버였던 IKE가 한국에서 생일 팬미팅을 한다고 합
         <div class="cb-row" data-key="2024" data-id="Ugkx4vQgUoqbo5XgnYdOgkXNUKmaBIo5f3nw" data-tag="일상"><details><summary><span class="cb-tag">일상</span><span class="cb-title">요아소비 막콘 참전🔥🔥</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>요아소비 막콘 참전🔥🔥
 다녀오겠습니다!!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkx4vQgUoqbo5XgnYdOgkXNUKmaBIo5f3nw" target="_blank" rel="noopener" aria-label="요아소비 막콘 참전🔥🔥 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxHIXSnb8-DVmwWEZ7ccMIzXMoiCxRF4kJ" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢긴급! 미세스 내한 떴다!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxHIXSnb8-DVmwWEZ7ccMIzXMoiCxRF4kJ" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢긴급! 미세스 내한 떴다!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢긴급! 미세스 내한 떴다!〕
 
 ▪︎ 공연명: MGA LIVE in SEOUL, KOREA 2025
@@ -1495,7 +1496,7 @@ SPYAIR의 전 멤버였던 IKE가 한국에서 생일 팬미팅을 한다고 합
         <div class="cb-row" data-key="2024" data-id="UgkxgSjXaK60Ht99sDrRFhvl6JW2i9wRy9jl" data-tag="일상"><details><summary><span class="cb-tag">일상</span><span class="cb-title">Saucy Dog 인스타 출연! ㅋㅋ 잘 보니까 얼굴도 나왔어요</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>Saucy Dog 인스타 출연! ㅋㅋ 잘 보니까 얼굴도 나왔어요
 완전 인생 업적 달성! 강아지 솔직히 잘그린듯</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxgSjXaK60Ht99sDrRFhvl6JW2i9wRy9jl" target="_blank" rel="noopener" aria-label="Saucy Dog 인스타 출연! ㅋㅋ 잘 보니까 얼굴도 나왔어요 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxdKeYKbg6HAQxswoDpVXr46nfSblIthb8" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢유이카(ユイカ) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxdKeYKbg6HAQxswoDpVXr46nfSblIthb8" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢유이카(ユイカ) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢유이카(ユイカ) 내한 공연 정보〕
  
 ▪︎ 공연일: 2025년 3월 7일(금) 20:00
@@ -1506,7 +1507,7 @@ SPYAIR의 전 멤버였던 IKE가 한국에서 생일 팬미팅을 한다고 합
     └링크: http://ticket.yes24.com/Perf/51819
 
 안돼.. 왜 내 여행기간에..</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxdKeYKbg6HAQxswoDpVXr46nfSblIthb8" target="_blank" rel="noopener" aria-label="〔📢유이카(ユイカ) 내한 공연 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxkLtVzSZ7RY7GojVgWluGxVhLvzGzmBg0" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢한국에도 서브컬쳐 문화가 있다! JPOP 무료공연 안내〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxkLtVzSZ7RY7GojVgWluGxVhLvzGzmBg0" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢한국에도 서브컬쳐 문화가 있다! JPOP 무료공연 안내〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢한국에도 서브컬쳐 문화가 있다! JPOP 무료공연 안내〕
  한국의 서브컬쳐를 사랑하는 사람끼리 뭉친 밴드 분들이 연말 JPOP 무료공연을 열었습니다! 2024년의 마지막은 JPOP을 좋아하는 사람들끼리 뜨겁게 달궈 보는 건 어떠신가요?!
 
@@ -1527,7 +1528,7 @@ SPYAIR의 전 멤버였던 IKE가 한국에서 생일 팬미팅을 한다고 합
 다가오는 내한 콘서트들을 더욱 즐길 수 있게 해당 아티스트의 가장 최근 콘서트 세트리스트를 참고한 플레이리스트를 만들려고 합니다!
 
 이걸 '재생목록'으로 하여 링크를 공유할지 아니면 '플레이리스트 영상'으로 합쳐서 영상으로 올릴지 고민 중인데 어떤 방식이 보는 분들 입장에서 편할까요?!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxbFnq4kejunBpvr65E33ctMDiUdzvtbBe" target="_blank" rel="noopener" aria-label="〔📢투표 부탁드립니다!〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxCXiOapqRoD7Y3oEtFinNTznoAJZRdHbC" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢아도(Ado) 내한 공연 정보 / 선예매 링크〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxCXiOapqRoD7Y3oEtFinNTznoAJZRdHbC" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢아도(Ado) 내한 공연 정보 / 선예매 링크〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢아도(Ado) 내한 공연 정보 / 선예매 링크〕
  
 ▪︎ 공연일: 2025년 5월 15일(목) 20:00
@@ -1545,13 +1546,13 @@ SPYAIR의 전 멤버였던 IKE가 한국에서 생일 팬미팅을 한다고 합
 ▪︎ 예매사이트:
   - 선예매: crunchyroll
   - 일반예매: 인터파크 티켓</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxCXiOapqRoD7Y3oEtFinNTznoAJZRdHbC" target="_blank" rel="noopener" aria-label="〔📢아도(Ado) 내한 공연 정보 / 선예매 링크〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxxLqgbyGjPtRyyqs1LXKXo8bm1Crlhhvr" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢요아소비(YOASOBI) 멜론 뮤직 어워드 2024 참여!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxxLqgbyGjPtRyyqs1LXKXo8bm1Crlhhvr" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢요아소비(YOASOBI) 멜론 뮤직 어워드 2024 참여!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢요아소비(YOASOBI) 멜론 뮤직 어워드 2024 참여!〕
  
  11월30일(토) 17:00, 인스파이어 아레나에서 펼쳐지는 MMA(melon music awards) 해외 아티스트 라인업에 요아소비가 공개되었습니다!
 
  2년 연속 내한과 더불어 한국 음악 플랫폼 출연까지! 엉엉..</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxxLqgbyGjPtRyyqs1LXKXo8bm1Crlhhvr" target="_blank" rel="noopener" aria-label="〔📢요아소비(YOASOBI) 멜론 뮤직 어워드 2024 참여!〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxC_u_fIxmpmWSG6Tzjl9AaeGc2cdy-Yky" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢와치(Wacci) 한국 버스킹 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxC_u_fIxmpmWSG6Tzjl9AaeGc2cdy-Yky" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢와치(Wacci) 한국 버스킹 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢와치(Wacci) 한국 버스킹 공연 정보〕
  
 ▪︎공연일: 2024년 11월 29일(금) 15:30~
@@ -1559,7 +1560,7 @@ SPYAIR의 전 멤버였던 IKE가 한국에서 생일 팬미팅을 한다고 합
   (https://t.co/tegmCkrtxi)
 
 Wacci 한국 첫 버스킹 개최! 날짜하고 시간이 아주 많이 애매하지만 꼭 봐주세요!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxC_u_fIxmpmWSG6Tzjl9AaeGc2cdy-Yky" target="_blank" rel="noopener" aria-label="〔📢와치(Wacci) 한국 버스킹 공연 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="Ugkx_5TCgfDxvdPCbr650JznXGzKuPKMbwhO" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢레이나(Leina) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="Ugkx_5TCgfDxvdPCbr650JznXGzKuPKMbwhO" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢레이나(Leina) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢레이나(Leina) 내한 공연 정보〕
  
 ▪︎공연일: 2025년 01월 25일(토) 18:00
@@ -1570,7 +1571,7 @@ Wacci 한국 첫 버스킹 개최! 날짜하고 시간이 아주 많이 애매�
    - 지정석 99,000원
 ▪︎예매사이트: 예스24 티켓
     http://ticket.yes24.com/Perf/51641</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkx_5TCgfDxvdPCbr650JznXGzKuPKMbwhO" target="_blank" rel="noopener" aria-label="〔📢레이나(Leina) 내한 공연 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxsajyQZQpPzADc9z0a4eeBZVwVQGjpAuQ" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢2025 유우리 서울 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxsajyQZQpPzADc9z0a4eeBZVwVQGjpAuQ" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢2025 유우리 서울 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢2025 유우리 서울 내한 공연 정보〕
  
 ▪︎공연일: 2025년 05월 03일(토) 18:00 / 04일(일) 17:00
@@ -1601,7 +1602,7 @@ Wacci 한국 첫 버스킹 개최! 날짜하고 시간이 아주 많이 애매�
           <div class="cb-body"><p>노벨브라이트.. 드가잣,,!!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkx6Ipf21npZbSJy0SSc83g1pwdcvzC6vDm" target="_blank" rel="noopener" aria-label="노벨브라이트.. 드가잣,,!! 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
         <div class="cb-row" data-key="2024" data-id="UgkxfGKuMS6AP1bIuEY_CJR5_7MsOsI9eU9-" data-tag="일상"><details><summary><span class="cb-tag">일상</span><span class="cb-title">카미키타 켄(KK).. 다녀오겠습니다!</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>카미키타 켄(KK).. 다녀오겠습니다!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxfGKuMS6AP1bIuEY_CJR5_7MsOsI9eU9-" target="_blank" rel="noopener" aria-label="카미키타 켄(KK).. 다녀오겠습니다! 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxJh4tU_3zeLALm5F6yBcad5ZF0GBVp_mS" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢요네즈 켄시 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxJh4tU_3zeLALm5F6yBcad5ZF0GBVp_mS" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢요네즈 켄시 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢요네즈 켄시 내한 공연 정보〕
  
 ▪︎공연일: 2025년 03월 22일(토) 19:00 / 23일(일) 18:00
@@ -1618,14 +1619,14 @@ Wacci 한국 첫 버스킹 개최! 날짜하고 시간이 아주 많이 애매�
 
 라네코 선예매 사이트: https://m.site.naver.com/1v9Z0
 인터파크 링크: https://m.site.naver.com/1v9YW</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxJh4tU_3zeLALm5F6yBcad5ZF0GBVp_mS" target="_blank" rel="noopener" aria-label="〔📢요네즈 켄시 내한 공연 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="Ugkxs2oG31X2-450zA66SxeRCPyUfPz0KMHh" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢후지이 카제 내한 VIP석 취소표 안내〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="Ugkxs2oG31X2-450zA66SxeRCPyUfPz0KMHh" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢후지이 카제 내한 VIP석 취소표 안내〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢후지이 카제 내한 VIP석 취소표 안내〕
 
 24년 12월 14일 토요일 19:00 티켓 두 자리 취소합니다!
 VIP석 F블록이고 총 두 자리이며, 아래 표시한 동그라미 부근에 있습니다.
 
 티켓 취소 대략적인 시간은 10월 4일 22:00이고, +- 5분 정도 오차가 있을 수 있습니다!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkxs2oG31X2-450zA66SxeRCPyUfPz0KMHh" target="_blank" rel="noopener" aria-label="〔📢후지이 카제 내한 VIP석 취소표 안내〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="Ugkxc2EqzqzxkYuibf3t-2GDIdN7b4P1eXSn" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢JPOP 내한 티켓팅 스케줄러 2〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="Ugkxc2EqzqzxkYuibf3t-2GDIdN7b4P1eXSn" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢JPOP 내한 티켓팅 스케줄러 2〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢JPOP 내한 티켓팅 스케줄러 2〕
  ＊ 본 스케줄러는 곧 다가올 티켓팅을 구독자님들이 보다 간편하게 볼 수 있게 정리한 표입니다. 자세한 티켓 링크는 아래 내용을 참고해주세요.
 
@@ -1640,11 +1641,11 @@ VIP석 F블록이고 총 두 자리이며, 아래 표시한 동그라미 부근�
 4. 후지이 카제(티켓링크): 추후공개
 
 위 일정 이외의 다른 내한 일정을 알고 계신다면 댓글로 공유 부탁드립니다.</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkxc2EqzqzxkYuibf3t-2GDIdN7b4P1eXSn" target="_blank" rel="noopener" aria-label="〔📢JPOP 내한 티켓팅 스케줄러 2〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="Ugkx8P5NuwiyJv3fOqZ4yLzs2EFG_47a62r9" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢제이팝페스티벌 wonderlivet 2차 라인업 및 스케줄표 발표!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="Ugkx8P5NuwiyJv3fOqZ4yLzs2EFG_47a62r9" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢제이팝페스티벌 wonderlivet 2차 라인업 및 스케줄표 발표!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢제이팝페스티벌 wonderlivet 2차 라인업 및 스케줄표 발표!〕
 
  금요일은 진짜 알짜배기만 있는데요..? 와.. 3일권 산 사람 연전연승</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkx8P5NuwiyJv3fOqZ4yLzs2EFG_47a62r9" target="_blank" rel="noopener" aria-label="〔📢제이팝페스티벌 wonderlivet 2차 라인업 및 스케줄표 발표!〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxPin8Ev39vjLZO-OV8pjnxQZYAcToaO8c" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢주목! wonderlivet 스페셜 게스트 「유우리」 확정!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxPin8Ev39vjLZO-OV8pjnxQZYAcToaO8c" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢주목! wonderlivet 스페셜 게스트 「유우리」 확정!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢주목! wonderlivet 스페셜 게스트 「유우리」 확정!〕
  
   JPOP 페스티벌 원더리벳의 스페셜 라인업이 금일 발표되었습니다! 그 주인공은 바로 유우리! 사실 본 페스티벌 종료 직후 내한이 예정되어 있었던지라 대부분의 사람들이 예상하고 있었는데요. 역시 기대를 져버리지 않고 출두해 주네요!!
@@ -1667,7 +1668,7 @@ VIP석 F블록이고 총 두 자리이며, 아래 표시한 동그라미 부근�
      └ 카카오T에서 셔틀버스 예약 가능(유료)
 
 * '원더리벳'이 뭔가요? : 2024 국내 최대 JPOP&amp;iconic artist 페스티벌</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxPin8Ev39vjLZO-OV8pjnxQZYAcToaO8c" target="_blank" rel="noopener" aria-label="〔📢주목! wonderlivet 스페셜 게스트 「유우리」 확정!〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxuvW-XQTkHPpSe60SdlxC9HSHVWfqLY5b" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢실화?! 와치(wacci) 내한 공연 정보!!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxuvW-XQTkHPpSe60SdlxC9HSHVWfqLY5b" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢실화?! 와치(wacci) 내한 공연 정보!!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢실화?! 와치(wacci) 내한 공연 정보!!〕
  
 ▪︎공연일: 2024년 11월 30일(토) 19:00
@@ -1680,7 +1681,7 @@ VIP석 F블록이고 총 두 자리이며, 아래 표시한 동그라미 부근�
   - 사이트 링크 추후 공개
 
 한국 첫 내한 공연을 펼치는 일본 밴드 와치(wacci)입니다! 개인적으로 제가 아주 옛날부터 좋아하던 밴드였는데.. 베츠노 히토노 카노죠니 낫타요 노래방에서 거짓말 안 하고 오억번은 불렀는데..!! 드디어 떼창을 할 수 있는 기회가 엉엉...</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxuvW-XQTkHPpSe60SdlxC9HSHVWfqLY5b" target="_blank" rel="noopener" aria-label="〔📢실화?! 와치(wacci) 내한 공연 정보!!〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxZ5A-kG4lTZpKx54qMYiRUkiPxnpGhweI" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢후지이 카제(藤井 風) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxZ5A-kG4lTZpKx54qMYiRUkiPxnpGhweI" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢후지이 카제(藤井 風) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢후지이 카제(藤井 風) 내한 공연 정보〕
  
 ▪︎공연일: 2024년 12월 14일(토) 19:00
@@ -1691,7 +1692,7 @@ VIP석 F블록이고 총 두 자리이며, 아래 표시한 동그라미 부근�
 ▪︎예매일: 2024년 9월 20일(금) 20:00
 ▪︎예매사이트: 티켓링크
   - 사이트 링크 추후 공개</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxZ5A-kG4lTZpKx54qMYiRUkiPxnpGhweI" target="_blank" rel="noopener" aria-label="〔📢후지이 카제(藤井 風) 내한 공연 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxuTPHehwrSmpoeLAS3qMXB4P010SDhytw" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢비상! 요아소비(YOASOBI) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxuTPHehwrSmpoeLAS3qMXB4P010SDhytw" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢비상! 요아소비(YOASOBI) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢비상! 요아소비(YOASOBI) 내한 공연 정보〕
  
 ▪︎공연일: 2024년 12월 7일(토) ~ 8일(일) 18시30분
@@ -1707,7 +1708,7 @@ VIP석 F블록이고 총 두 자리이며, 아래 표시한 동그라미 부근�
 요아소비 연참 내한 떴다.. 이번엔 진짜 좋은 공연장으로 골랐는데 제발 1자리만 먹게 해주세요 엉엉...</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxuTPHehwrSmpoeLAS3qMXB4P010SDhytw" target="_blank" rel="noopener" aria-label="〔📢비상! 요아소비(YOASOBI) 내한 공연 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
         <div class="cb-row" data-key="2024" data-id="Ugkxm1WSKqk_tCgaa0GHxaujreJVIz_1We-n" data-tag="일상"><details><summary><span class="cb-tag">일상</span><span class="cb-title">라일락.. 드가자</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>라일락.. 드가자</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkxm1WSKqk_tCgaa0GHxaujreJVIz_1We-n" target="_blank" rel="noopener" aria-label="라일락.. 드가자 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxlqdTyp_A6Y_r8JhYNOvHWTBBUlvfjprQ" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢카미키타 켄(KK, 上北 健) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxlqdTyp_A6Y_r8JhYNOvHWTBBUlvfjprQ" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢카미키타 켄(KK, 上北 健) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢카미키타 켄(KK, 上北 健) 내한 공연 정보〕
  
 ▪︎공연일: 2024년 10월 24일(목) 20:00
@@ -1720,11 +1721,11 @@ VIP석 F블록이고 총 두 자리이며, 아래 표시한 동그라미 부근�
   - 링크: https://tickets.interpark.com/goods/2...
 
 미스트 떼창.. 드가야겠지..? 마 드가자.. (근데 목요일은 쓰읍..)</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxlqdTyp_A6Y_r8JhYNOvHWTBBUlvfjprQ" target="_blank" rel="noopener" aria-label="〔📢카미키타 켄(KK, 上北 健) 내한 공연 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxgTL6NZ1gjS4r6uLibiyfeiogWlF18Ohe" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢오피셜히게단디즘 내한 공연 팬클럽 추가추첨 안내〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxgTL6NZ1gjS4r6uLibiyfeiogWlF18Ohe" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢오피셜히게단디즘 내한 공연 팬클럽 추가추첨 안내〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢오피셜히게단디즘 내한 공연 팬클럽 추가추첨 안내〕
 
 오피셜히게단디즘의 내한 추가 추첨이 진행된다고 합니다. 내한공연 추가 진행이 아닌 기존 공연에서 표만 추가하는 것이므로 일반예매와는 관계가 없으며 팬클럽 가입자분들만 해당되는 것입니다.</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxgTL6NZ1gjS4r6uLibiyfeiogWlF18Ohe" target="_blank" rel="noopener" aria-label="〔📢오피셜히게단디즘 내한 공연 팬클럽 추가추첨 안내〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="Ugkxj9076MFU6TuR4k3FOlbf5IvF-sdCQgtD" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢8월 JPOP 내한 티켓팅 타임라인 정보 공유〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="Ugkxj9076MFU6TuR4k3FOlbf5IvF-sdCQgtD" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢8월 JPOP 내한 티켓팅 타임라인 정보 공유〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢8월 JPOP 내한 티켓팅 타임라인 정보 공유〕
   *공지: 유우리 티켓팅 -&gt; 20시입니다.
 
@@ -1746,7 +1747,7 @@ VIP석 F블록이고 총 두 자리이며, 아래 표시한 동그라미 부근�
   -&gt; 유우리 시간 18시가 아니라 20시입니다!
 
 ⑥ 나니와단시(티켓공지): https://url.kr/615uxw</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkxj9076MFU6TuR4k3FOlbf5IvF-sdCQgtD" target="_blank" rel="noopener" aria-label="〔📢8월 JPOP 내한 티켓팅 타임라인 정보 공유〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxSgpblubY7sTeX1AfQdWgbtgucQa3EzZy" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢유우리(優里, Yuuri) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxSgpblubY7sTeX1AfQdWgbtgucQa3EzZy" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢유우리(優里, Yuuri) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢유우리(優里, Yuuri) 내한 공연 정보〕
  
 ▪︎공연일: 2024년 11월 11일(월) 19:30
@@ -1759,7 +1760,7 @@ VIP석 F블록이고 총 두 자리이며, 아래 표시한 동그라미 부근�
   - 링크: https://ko.fm/4kE
 
 19일에 히게단, 유우리 티켓팅.. 이거 진짜 히트다 내 인생을 건 티켓팅이다..</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxSgpblubY7sTeX1AfQdWgbtgucQa3EzZy" target="_blank" rel="noopener" aria-label="〔📢유우리(優里, Yuuri) 내한 공연 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxirQ7_8KKQZldmDrRd9lWkFJv8ntOp0PD" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢나니와단시(なにわ男子) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxirQ7_8KKQZldmDrRd9lWkFJv8ntOp0PD" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢나니와단시(なにわ男子) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢나니와단시(なにわ男子) 내한 공연 정보〕
 
 일본 남자 아이돌 그룹 '나니와단시'의 내한 소식이 방금 기사로 올라왔습니다!
@@ -1778,7 +1779,7 @@ VIP석 F블록이고 총 두 자리이며, 아래 표시한 동그라미 부근�
 참고기사: https://www.niigata-nippo.co.jp/artic...</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxirQ7_8KKQZldmDrRd9lWkFJv8ntOp0PD" target="_blank" rel="noopener" aria-label="〔📢나니와단시(なにわ男子) 내한 공연 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
         <div class="cb-row" data-key="2024" data-id="Ugkxok8mQovDpKpbM16eKod3SfKoQgPc9Td1" data-tag="질문"><details><summary><span class="cb-tag">질문</span><span class="cb-title">지금 무슨 노래 들어요?</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>지금 무슨 노래 들어요?</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkxok8mQovDpKpbM16eKod3SfKoQgPc9Td1" target="_blank" rel="noopener" aria-label="지금 무슨 노래 들어요? 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxmhOkfBUl3iUrtGJlNiBWegerEqAeltHl" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢오피셜히게단디즘(Official髭男dism) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxmhOkfBUl3iUrtGJlNiBWegerEqAeltHl" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢오피셜히게단디즘(Official髭男dism) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢오피셜히게단디즘(Official髭男dism) 내한 공연 정보〕
  
 ▪︎공연일: 2024년 12월 1일(일) 18:00
@@ -1794,7 +1795,7 @@ VIP석 F블록이고 총 두 자리이며, 아래 표시한 동그라미 부근�
 말 안 해도 구독자 분들이라면 이미 다 아시는 그 밴드! '오피셜히게단디즘'입니다.
 
 이러다 진짜 아이묭 유우리 미세스.. 거물급들 차례대로 다 오는거 아닌지ㄷㄷ</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxmhOkfBUl3iUrtGJlNiBWegerEqAeltHl" target="_blank" rel="noopener" aria-label="〔📢오피셜히게단디즘(Official髭男dism) 내한 공연 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxOlpr-FZz158b4tAI1u_poKTlD2Tp7c9p" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢JPOP 페스티벨 '원더리벳' 티켓팅 오픈〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxOlpr-FZz158b4tAI1u_poKTlD2Tp7c9p" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢JPOP 페스티벨 '원더리벳' 티켓팅 오픈〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢JPOP 페스티벨 '원더리벳' 티켓팅 오픈〕
  
 금일 12:00 기준으로 일전에 정보 공유하였던 국내최대 제이팝 페스티벌 '원더리벳'의 티켓팅이 오픈되었습니다.
@@ -1818,7 +1819,7 @@ VIP석 F블록이고 총 두 자리이며, 아래 표시한 동그라미 부근�
 * '원더리벳'이 뭔가요? : 2024 국내 최대 JPOP&amp;iconic artist 페스티벌
 
 참고로 주인장은 3일권으로 다 갑니다..! 2차 라인업은 8월 말에 공지한다고 되어있으니 그 때쯤 다시 소식 전해드릴게요!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxOlpr-FZz158b4tAI1u_poKTlD2Tp7c9p" target="_blank" rel="noopener" aria-label="〔📢JPOP 페스티벨 '원더리벳' 티켓팅 오픈〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxosdVUoM_z6m0ezJQmjb--IZKMAcZ4C4D" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢Love Chips 록 페스티벌 2024 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxosdVUoM_z6m0ezJQmjb--IZKMAcZ4C4D" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢Love Chips 록 페스티벌 2024 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢Love Chips 록 페스티벌 2024 정보〕
 본 페스티벌은 한국 록 페스티벌이며 일본 밴드도 다수 참여하여 정보글을 올리게 되었습니다.
  
@@ -1849,7 +1850,7 @@ VIP석 F블록이고 총 두 자리이며, 아래 표시한 동그라미 부근�
 * 제보해주시면 검토 후 올리므로 모두 다 올라가지 않는 점 양해 부탁드립니다.
 
  * 해당 링크는 채널 소개란에도 기재하였습니다.</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkx5ZRDCa-3CEaOr1QUtnoc8r6mbLNOQF9h" target="_blank" rel="noopener" aria-label="〔📢각종 서브컬쳐 공연 및 내한 소식 등 제보 카카오톡 링크 개설〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxY1S3baqQT6aqcuBnJfhT8HY61NYGyvSt" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢서브컬쳐 밴드 공연 '낭만치사량' 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxY1S3baqQT6aqcuBnJfhT8HY61NYGyvSt" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢서브컬쳐 밴드 공연 '낭만치사량' 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢서브컬쳐 밴드 공연 '낭만치사량' 정보〕
  
 공연일: 2024년 8월 4일(일) 16:30
@@ -1860,7 +1861,7 @@ VIP석 F블록이고 총 두 자리이며, 아래 표시한 동그라미 부근�
 서브컬쳐를 위해! 서브컬쳐를 위한! 청춘의 밴드들이 모였습니다. 간바리야상의 주인공 다이핀치도 전곡 자작곡으로 참여한다고 하니까 &quot;이건.. 가야겠지?&quot;
 
 #일본노래 #서브컬처 #밴드 #공연</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxY1S3baqQT6aqcuBnJfhT8HY61NYGyvSt" target="_blank" rel="noopener" aria-label="〔📢서브컬쳐 밴드 공연 '낭만치사량' 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxVk6aEMEIH_D6NyIvjerYrMRlgZ6msOcL" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢JPOP 페스티벨 '원더리벳' 1차 라인업 공개〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxVk6aEMEIH_D6NyIvjerYrMRlgZ6msOcL" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢JPOP 페스티벨 '원더리벳' 1차 라인업 공개〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢JPOP 페스티벨 '원더리벳' 1차 라인업 공개〕
 
 1. AKB48
@@ -1967,7 +1968,7 @@ VIP석 F블록이고 총 두 자리이며, 아래 표시한 동그라미 부근�
   - 3일권(할인) 298,000원
 
 #제이팝페스티벌 #제이팝공연 #JPOP #wonderlivet #livet</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxVk6aEMEIH_D6NyIvjerYrMRlgZ6msOcL" target="_blank" rel="noopener" aria-label="〔📢JPOP 페스티벨 '원더리벳' 1차 라인업 공개〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxergpGLwY5H9v4lUBYkh8WpG5mi--edoD" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢JPOP 페스티벨 '원더리벳' 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxergpGLwY5H9v4lUBYkh8WpG5mi--edoD" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢JPOP 페스티벨 '원더리벳' 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢JPOP 페스티벨 '원더리벳' 정보〕
  
 * 일정: 2024년 11월 8일(금) ~ 10일(일)
@@ -1995,7 +1996,7 @@ VIP석 F블록이고 총 두 자리이며, 아래 표시한 동그라미 부근�
           <div class="cb-body"><p>와.. 저 노벨브라이트 버스킹 이번주인줄 알고 있다가 저번주인거 지금 알았어요..
 
 기다리기용 의자랑 멤버들 편지써주려고 편지지도 샀는데..</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxM1K_IKVwmmoIQT0i6HjDJSVQVXW2aE6A" target="_blank" rel="noopener" aria-label="와.. 저 노벨브라이트 버스킹 이번주인줄 알고 있다가 저번주인거 지금 알았어요.. 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxNffzRWt0mGZsfrkmGPFdEvltsgeDlR-H" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢노아(noa, 乃紫) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxNffzRWt0mGZsfrkmGPFdEvltsgeDlR-H" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢노아(noa, 乃紫) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢노아(noa, 乃紫) 내한 공연 정보〕
  
 공연일: 2024년 9월 7일(토) 18:00
@@ -2006,7 +2007,7 @@ VIP석 F블록이고 총 두 자리이며, 아래 표시한 동그라미 부근�
 예매링크: http://ticket.yes24.com/New/Perf/Deta...
 
 전방향미소녀(全方向美少女)로 쇼츠, 릴스를 강타시킨 바로 그 주인공! 노아(noa, 乃紫)가 9월 한국에 상륙합니다!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxNffzRWt0mGZsfrkmGPFdEvltsgeDlR-H" target="_blank" rel="noopener" aria-label="〔📢노아(noa, 乃紫) 내한 공연 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxGCKPkLWIdEL-0VG29o7ZCTMGpzLs4Y0q" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢히토리에(ヒトリエ) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxGCKPkLWIdEL-0VG29o7ZCTMGpzLs4Y0q" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢히토리에(ヒトリエ) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢히토리에(ヒトリエ) 내한 공연 정보〕
  
 공연일: 2024년 10월 6일(일) 18:00
@@ -2021,7 +2022,7 @@ VIP석 F블록이고 총 두 자리이며, 아래 표시한 동그라미 부근�
 하지만 남은 히토리에 멤버는 떠나간 오와카의 빈자리를 잊지 않기 위해, 오와카의 뜻을 이어나가며 현재까지 그 밴드를 이끌어 왔습니다. 그렇게 이어져 온 의지가 드디어 한국 땅으로 상륙합니다.
 
 ※ 댓글을 통해 오와카 보카로P의 곡 및 히토리에 밴드곡 추천 링크를 보실 수 있습니다.</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxGCKPkLWIdEL-0VG29o7ZCTMGpzLs4Y0q" target="_blank" rel="noopener" aria-label="〔📢히토리에(ヒトリエ) 내한 공연 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="Ugkxl_NVtx8OttR3tf9tk72wNJTFwVIdiOA0" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢시샤모(SHISHAMO) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="Ugkxl_NVtx8OttR3tf9tk72wNJTFwVIdiOA0" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢시샤모(SHISHAMO) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢시샤모(SHISHAMO) 내한 공연 정보〕
  
 공연일: 2024년 12월 7일(토) 19:00
@@ -2031,13 +2032,13 @@ VIP석 F블록이고 총 두 자리이며, 아래 표시한 동그라미 부근�
 예매사이트: 인터파크 티켓(https://tickets.interpark.com/goods/2...)
 
 2012년 일본 고교 아마추어 대회 우수상 및 베스트 보컬상, 2017년 홍백가합전 출전 등 굵직한 경력을 자랑하는 일본의 대표 3인조 걸밴드 중 하나인 시샤모(柳葉魚, SHISHAMO)입니다.</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkxl_NVtx8OttR3tf9tk72wNJTFwVIdiOA0" target="_blank" rel="noopener" aria-label="〔📢시샤모(SHISHAMO) 내한 공연 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxaVYJ4YxbJZE10WSgnVWsRIebpUWaKk8T" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢노벨브라이트(Novelbright) 한국 버스킹 발표!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxaVYJ4YxbJZE10WSgnVWsRIebpUWaKk8T" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢노벨브라이트(Novelbright) 한국 버스킹 발표!〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢노벨브라이트(Novelbright) 한국 버스킹 발표!〕
  
 공연시간: 7월21일(일) 14:30 시작
 공연장소: 신촌 스타광장(서대문구 연세로 13 유플렉스, 연세로5길 사이)
 참고: 관람 무료 및 촬영 가능</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxaVYJ4YxbJZE10WSgnVWsRIebpUWaKk8T" target="_blank" rel="noopener" aria-label="〔📢노벨브라이트(Novelbright) 한국 버스킹 발표!〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxEavVqhJwIE9pCbrG_X4WAIe96krmfi6L" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢노벨브라이트(Novelbright) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxEavVqhJwIE9pCbrG_X4WAIe96krmfi6L" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢노벨브라이트(Novelbright) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢노벨브라이트(Novelbright) 내한 공연 정보〕
  
 공연일: 10월 26일(토), 27일(일)
@@ -2048,7 +2049,7 @@ VIP석 F블록이고 총 두 자리이며, 아래 표시한 동그라미 부근�
 예매링크: http://m.ticket.yes24.com/Perf/Detail...
 
 드디어..!!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxEavVqhJwIE9pCbrG_X4WAIe96krmfi6L" target="_blank" rel="noopener" aria-label="〔📢노벨브라이트(Novelbright) 내한 공연 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="Ugkx5RQTZOHI6KhRav0KHMQ6wav6D-E4NcOe" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢요니게(yonige) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="Ugkx5RQTZOHI6KhRav0KHMQ6wav6D-E4NcOe" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢요니게(yonige) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢요니게(yonige) 내한 공연 정보〕
 
 공연일: 2024년 7월 12일(금) 20:00
@@ -2058,7 +2059,7 @@ VIP석 F블록이고 총 두 자리이며, 아래 표시한 동그라미 부근�
 예매사이트: 티켓링크(추후 세부사항 재발표)
 
 일본의 2인조 걸밴드입니다. 사진상엔 4명의 멤버고, 보통 4명이서 공연을 하기 때문에 4인밴드라고 생각하실 수 있지만, 정식멤버는 현재 기준으로는 앞에 있는 2명입니다.</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkx5RQTZOHI6KhRav0KHMQ6wav6D-E4NcOe" target="_blank" rel="noopener" aria-label="〔📢요니게(yonige) 내한 공연 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="Ugkxhj6jQvvh5GOv17UHiIsRo0g4xgLdKGw9" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢오오하시 아야카(大橋彩香) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="Ugkxhj6jQvvh5GOv17UHiIsRo0g4xgLdKGw9" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢오오하시 아야카(大橋彩香) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢오오하시 아야카(大橋彩香) 내한 공연 정보〕
 
 공연일: 2024년 6월 30일(일) 17:00
@@ -2069,7 +2070,7 @@ VIP석 F블록이고 총 두 자리이며, 아래 표시한 동그라미 부근�
 예매사이트: http://ticket.yes24.com/Perf/49502?Gc...
 
 오오하시 아야카는 일본의 성우 및 가수입니다. 성우 활동으로 대표작인 것은 아이돌 마스터 신데렐라 걸즈의 '시마무라 우즈키'가 있으며, 뱅드림에서도 활약하였었다.</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkxhj6jQvvh5GOv17UHiIsRo0g4xgLdKGw9" target="_blank" rel="noopener" aria-label="〔📢오오하시 아야카(大橋彩香) 내한 공연 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxFC74CDuvURIbfM3MC1na5OEByqhLfDFO" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢피뇨(PINYO) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxFC74CDuvURIbfM3MC1na5OEByqhLfDFO" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢피뇨(PINYO) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢피뇨(PINYO) 내한 공연 정보〕
 
 공연일: 2024년 7월 21일(일)
@@ -2080,7 +2081,7 @@ VIP석 F블록이고 총 두 자리이며, 아래 표시한 동그라미 부근�
 예매사이트: https://tickets.interpark.com/goods/2...
 
 베이스, 어쿠스틱 기타 등의 연주 영상으로 일본에서 유튜버 활동을 하고 있는 PINYO입니다. 첫 1st 미니앨범 발매기념 1인 투어를 개최하며, 자신의 오리지널 곡을 많은 사람에게 전달하는 것이 목표라고 합니다.</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxFC74CDuvURIbfM3MC1na5OEByqhLfDFO" target="_blank" rel="noopener" aria-label="〔📢피뇨(PINYO) 내한 공연 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxwUAl0z9fQlMtNgvXQjjRPtcOfWs1NX9C" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢스캔달(SCANDAL) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxwUAl0z9fQlMtNgvXQjjRPtcOfWs1NX9C" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢스캔달(SCANDAL) 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢스캔달(SCANDAL) 내한 공연 정보〕
 
 공연일: 2024년 6월 15일(토)
@@ -2091,7 +2092,7 @@ VIP석 F블록이고 총 두 자리이며, 아래 표시한 동그라미 부근�
 예매사이트: https://tickets.interpark.com/goods/2...
 
 일본 걸즈 밴드 '스캔달(SCANDAL) 내한 정보입니다!</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxwUAl0z9fQlMtNgvXQjjRPtcOfWs1NX9C" target="_blank" rel="noopener" aria-label="〔📢스캔달(SCANDAL) 내한 공연 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxBZDzDrf3bUD1IfPTg5_GLD1M2144RFMc" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢 우버월드(UVERworld) × 씨엔블루(CNBLUE) 합동내한공연 재안내 📢〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxBZDzDrf3bUD1IfPTg5_GLD1M2144RFMc" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢 우버월드(UVERworld) × 씨엔블루(CNBLUE) 합동내한공연 재안내 📢〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢 우버월드(UVERworld) × 씨엔블루(CNBLUE) 합동내한공연 재안내 📢〕
 
 우버월드 첫 내한! 드디어 티켓 선예매일이 하루 앞으로 다가왔습니다! 우버월드 팬은 이번 기회를 놓치지 마시길!
@@ -2105,14 +2106,14 @@ VIP석 F블록이고 총 두 자리이며, 아래 표시한 동그라미 부근�
 일본 대표밴드 중 하나인 우버월드의 첫 내한을 한국 대표밴드 중 하나인 씨엔블루와 함께 즐겨보세요!
 
 UVERworld＆CNBLUE SUMMER LIVE IN JAPAN and KOREA UNLIMITED CHALLENGE</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxBZDzDrf3bUD1IfPTg5_GLD1M2144RFMc" target="_blank" rel="noopener" aria-label="〔📢 우버월드(UVERworld) × 씨엔블루(CNBLUE) 합동내한공연 재안내 📢〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="Ugkxo25iFFtdju5aci1NAirj-8VUKTT7gNUk" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢「imase(이마세)」 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="Ugkxo25iFFtdju5aci1NAirj-8VUKTT7gNUk" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢「imase(이마세)」 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢「imase(이마세)」 내한 공연 정보〕
 
 일시: 2024년 7월 16일(화) 19:30
 장소: 예스24 라이브홀
 티켓가격: 스탠딩석 121,000원 / 지정석 110,000원
 예매사이트: http://ticket.yes24.com/Perf/49526?Gc...</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkxo25iFFtdju5aci1NAirj-8VUKTT7gNUk" target="_blank" rel="noopener" aria-label="〔📢「imase(이마세)」 내한 공연 정보〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxsDT6ODp4Ytx1KeMdkNDCa_4A-IJiZWCo" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢(긴급공지) 래드윔프스 내한 취소표 안내〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxsDT6ODp4Ytx1KeMdkNDCa_4A-IJiZWCo" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢(긴급공지) 래드윔프스 내한 취소표 안내〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢(긴급공지) 래드윔프스 내한 취소표 안내〕
 
 현재 래드윔프스 스탠딩 앞열 취소표가 많이 나오고 있는 상황입니다.(갑자기 많이 나오는거 보니까 암표 업자들 표가 풀리는게 아닐지 의심중)
@@ -2122,7 +2123,7 @@ UVERworld＆CNBLUE SUMMER LIVE IN JAPAN and KOREA UNLIMITED CHALLENGE</p></div><
 참고로 '스탠딩 번호'는 '지정석'이 정해진 것이 아니라, 단순한 입장 순서이므로 무조건 앞번호이면 다 좋은겁니다. 중간보다 앞번호이시면 웬만하게는 콘서트를 즐겁게 관람할 수 있는 수준이니까 아직 몰랐던 분들, 포기했던 분들은 바로 달려가세요!
 
 예매 사이트 링크는 댓글에 남겨두겠습니다.</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxsDT6ODp4Ytx1KeMdkNDCa_4A-IJiZWCo" target="_blank" rel="noopener" aria-label="〔📢(긴급공지) 래드윔프스 내한 취소표 안내〕 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxV_AU9KkCPvF7ZK-s-zKlHd-Z91G1NM8d" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">〔📢일본 아이돌그룹 「RAY(레이)」 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxV_AU9KkCPvF7ZK-s-zKlHd-Z91G1NM8d" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">〔📢일본 아이돌그룹 「RAY(레이)」 내한 공연 정보〕</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>〔📢일본 아이돌그룹 「RAY(레이)」 내한 공연 정보〕
 
  RAY(レイ, 레이)는 2019년 4월 15일 결성된 일본 도쿄 라이브 공연을 중심으로 활동하는 아이돌그룹입니다. 드림 팝, 팝 펑크, 멜로딕펑크, 이모, IDM 등 마이너 장르를 다루고 있습니다. 본 공연은 일본 그룹 '레이'를 포함한 다양한 그룹으로 이루어진 무대인 점 참고 바랍니다. 지하아이돌 좋아하시거나 관심 가져보고 싶으신 분들에게 적극 추천합니다.
@@ -2163,7 +2164,7 @@ UVERworld＆CNBLUE SUMMER LIVE IN JAPAN and KOREA UNLIMITED CHALLENGE</p></div><
 그만 알아보자..</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxFEJAjQx9vUPYyz6beFTJzAP45anoL2E1" target="_blank" rel="noopener" aria-label="&lt;유다이가 한국에 입고 온 아우터에 대해 알아보자&gt; 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
         <div class="cb-row" data-key="2024" data-id="Ugkx4uc04QeY_d423DHDrL02ZRyGN-8xoD9P" data-tag="곡 추천"><details><summary><span class="cb-tag">곡 추천</span><span class="cb-title">요즘 자주 듣는 일본 가수 &lt;카와사키 타카야&gt;</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>요즘 자주 듣는 일본 가수 &lt;카와사키 타카야&gt;</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkx4uc04QeY_d423DHDrL02ZRyGN-8xoD9P" target="_blank" rel="noopener" aria-label="요즘 자주 듣는 일본 가수 &lt;카와사키 타카야&gt; 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="Ugkx1hFdtTg4Yqzz89aJC-z7P1SDbgmioWlW" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">[서브컬쳐 커버 밴드 공연 - '여름의 냄새가 나기 시작했다']</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="Ugkx1hFdtTg4Yqzz89aJC-z7P1SDbgmioWlW" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">[서브컬쳐 커버 밴드 공연 - '여름의 냄새가 나기 시작했다']</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>[서브컬쳐 커버 밴드 공연 - '여름의 냄새가 나기 시작했다']
 
 날짜: 2024년 5월 12일(일)
@@ -2177,7 +2178,7 @@ UVERworld＆CNBLUE SUMMER LIVE IN JAPAN and KOREA UNLIMITED CHALLENGE</p></div><
 ※ 일본 가수가 아닌 한국의 커버밴드가 하는 서브컬쳐 공연입니다 ※
 
 ※ 본 홍보는 누구한테 부탁 받은 건 아니고 그냥 서브컬쳐 문화가 좀 더 흥했으면 하는 주인장의 맘에 따라 진행됩니다. ※</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/Ugkx1hFdtTg4Yqzz89aJC-z7P1SDbgmioWlW" target="_blank" rel="noopener" aria-label="[서브컬쳐 커버 밴드 공연 - '여름의 냄새가 나기 시작했다'] 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxnDFesGa6_80RyBpH09_uc-o3_SmEcmI5" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">[오모이노타케(思いの丈) 2024 내한정보]</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxnDFesGa6_80RyBpH09_uc-o3_SmEcmI5" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">[오모이노타케(思いの丈) 2024 내한정보]</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>[오모이노타케(思いの丈) 2024 내한정보]
 
 일시: 2024년 9월 28일(토) 19:00
@@ -2189,7 +2190,7 @@ UVERworld＆CNBLUE SUMMER LIVE IN JAPAN and KOREA UNLIMITED CHALLENGE</p></div><
 대표곡: 고정댓글 참고
 
 #오모이노타케 #Omoinotake #일본밴드 #내한 #라이브</p></div></details><a class="btn btn-ghost btn-sm cb-link" href="https://www.youtube.com/post/UgkxnDFesGa6_80RyBpH09_uc-o3_SmEcmI5" target="_blank" rel="noopener" aria-label="[오모이노타케(思いの丈) 2024 내한정보] 게시글 바로가기 ↗">게시글 바로가기 ↗</a></div>
-        <div class="cb-row" data-key="2024" data-id="UgkxXiR9cfdYwkpDNXOtdb4f9gqT6ElwjYqc" data-tag="공연"><details><summary><span class="cb-tag">공연</span><span class="cb-title">[우버월드(UVERworld) × 씨엔블루(CNBLUE) 합동공연 정보]</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
+        <div class="cb-row" data-key="2024" data-id="UgkxXiR9cfdYwkpDNXOtdb4f9gqT6ElwjYqc" data-tag="정보"><details><summary><span class="cb-tag">정보</span><span class="cb-title">[우버월드(UVERworld) × 씨엔블루(CNBLUE) 합동공연 정보]</span><span class="cb-meta"><span class="cb-who">유튜브</span><time datetime="2024">2024년</time></span></summary>
           <div class="cb-body"><p>[우버월드(UVERworld) × 씨엔블루(CNBLUE) 합동공연 정보]
 
 일본의 대표적인 거장 록밴드 우버월드와 '외톨이야' 등으로 한국에서 이름을 떨친 씨엔블루가 만나 한/일 양국에서 합동공연을 펼친다고 합니다. 일본에서 선공연 후 한국에서도 함께 합동공연을 한다고 하네요.
@@ -2240,14 +2241,14 @@ UVERworld＆CNBLUE SUMMER LIVE IN JAPAN and KOREA UNLIMITED CHALLENGE</p></div><
 </section>
 <dialog class="live-dlg" id="live-dlg" aria-labelledby="live-dlg-title">
   <div class="dlg-body">
-    <h2 id="live-dlg-title">라이브 알림 받기</h2>
-    <section><h3>YouTube 알림 (추천)</h3><p>홈페이지를 닫아 두어도 휴대폰과 PC로 알림이 옵니다. 채널을 구독하고 종 모양을 눌러 &quot;전체&quot;를 고르세요.</p><a class="btn btn-accent" href="https://www.youtube.com/@YeEul_JPOP?sub_confirmation=1" target="_blank" rel="noopener">YouTube에서 구독하기 ↗</a></section>
-    <section id="live-web-part"><h3>이 브라우저 알림</h3><p>홈페이지를 탭에 열어 둔 동안 알려 드립니다. 라이브를 시작하고 5~30분쯤 뒤에 올 수 있습니다.</p><button type="button" class="btn btn-stage-ghost" id="live-web">브라우저 알림 켜기</button><p id="live-out" role="status"></p></section>
+    <h2 id="live-dlg-title">영상 알림 받기</h2>
+    <section><h3>YouTube 알림 (추천)</h3><p>홈페이지를 닫아 두어도 새 영상과 라이브 알림이 휴대폰과 PC로 옵니다. 채널을 구독하고 종 모양을 눌러 &quot;전체&quot;를 고르세요.</p><a class="btn btn-accent" href="https://www.youtube.com/@YeEul_JPOP?sub_confirmation=1" target="_blank" rel="noopener">YouTube에서 구독하기 ↗</a></section>
+    <section id="live-web-part"><h3>이 브라우저 알림</h3><p>홈페이지를 탭에 열어 둔 동안 새 영상과 라이브 시작을 알려 드립니다. 영상이 올라오고 1시간 넘게 지나서 올 수도 있습니다.</p><button type="button" class="btn btn-stage-ghost" id="live-web">브라우저 알림 켜기</button><p id="live-out" role="status"></p></section>
     <div class="dlg-actions"><button type="button" class="nav-btn" id="live-dlg-close">닫기</button></div>
   </div>
 </dialog>
-<script type="application/json" id="live-text">{"large":"크게 보기","small":"작게 보기","youtube":"YouTube에서 보기 ↗","now":"🔴 지금 라이브 중","bell":"🔔 라이브 알림 받기","on":"🔔 라이브 알림 켜짐","start":"제이팝듣는예을이 라이브 시작","webOn":"브라우저 알림 켜기","webOff":"브라우저 알림 끄기","onDone":"켰습니다. 홈페이지 탭을 닫지 마세요.","offDone":"껐습니다.","blocked":"브라우저에서 알림이 막혀 있습니다. 주소창 왼쪽의 사이트 설정에서 알림을 허용해 주세요.","icon":"https://yt3.googleusercontent.com/oKDgw5XksEi5yCONNI82DJJCHRZqFTps6FdJHWFSkItruhHkECJ-wocBwqp6_2s_LdZxzDCg=s900-c-k-c0x00ffffff-no-rj"}</script>
-<script>(function(){var b=document.getElementById('theme-toggle');var meta=document.querySelector('meta[name="theme-color"]');function sync(){var dark=document.documentElement.dataset.theme==='dark';if(b){b.setAttribute('aria-checked',String(dark));b.setAttribute('aria-label',dark?'라이트 모드로 전환':'다크 모드로 전환');}if(meta)meta.content=dark?'#12141b':'#f6f5f1';}sync();document.addEventListener('yeeul-theme',sync);if(b){b.addEventListener('click',function(){var next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;try{localStorage.setItem('yeeul-theme',next);}catch(e){}sync();});}
+<script type="application/json" id="live-text">{"large":"크게 보기","small":"작게 보기","youtube":"YouTube에서 보기 ↗","now":"🔴 지금 라이브 중","bell":"🔔 영상 알림 받기","on":"🔔 영상 알림 켜짐","start":"제이팝듣는예을이 라이브 시작","video":"제이팝듣는예을이 새 영상","webOn":"브라우저 알림 켜기","webOff":"브라우저 알림 끄기","onDone":"켰습니다. 홈페이지 탭을 닫지 마세요.","offDone":"껐습니다.","blocked":"브라우저에서 알림이 막혀 있습니다. 주소창 왼쪽의 사이트 설정에서 알림을 허용해 주세요.","icon":"https://yt3.googleusercontent.com/oKDgw5XksEi5yCONNI82DJJCHRZqFTps6FdJHWFSkItruhHkECJ-wocBwqp6_2s_LdZxzDCg=s900-c-k-c0x00ffffff-no-rj"}</script>
+<script>(function(){var ag=document.getElementById('admin-go');if(ag)try{ag.hidden=!localStorage.getItem('yeeul-admin');}catch(e){}var b=document.getElementById('theme-toggle');var meta=document.querySelector('meta[name="theme-color"]');function sync(){var dark=document.documentElement.dataset.theme==='dark';if(b){b.setAttribute('aria-checked',String(dark));b.setAttribute('aria-label',dark?'라이트 모드로 전환':'다크 모드로 전환');}if(meta)meta.content=dark?'#12141b':'#f6f5f1';}sync();document.addEventListener('yeeul-theme',sync);if(b){b.addEventListener('click',function(){var next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;try{localStorage.setItem('yeeul-theme',next);}catch(e){}sync();});}
 var topBtn=document.getElementById('scroll-top');if(topBtn){var onScroll=function(){topBtn.classList.toggle('show',window.scrollY>360);};window.addEventListener('scroll',onScroll,{passive:true});onScroll();topBtn.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});});}
 var bar=document.querySelector('.topbar');if(bar){var lastY=window.scrollY;window.addEventListener('scroll',function(){var y=Math.max(0,Math.min(window.scrollY,document.documentElement.scrollHeight-window.innerHeight));if(y<=80){bar.classList.remove('is-away');lastY=y;return;}if(Math.abs(y-lastY)<8)return;bar.classList.toggle('is-away',y>lastY);lastY=y;},{passive:true});}
 var mb=document.getElementById('mobile-preview-btn');if(!mb||window.self!==window.top)return;
@@ -2273,7 +2274,7 @@ mb.addEventListener('click',function(){
 });})();</script>
 <script type="module" src="assets/drag.js"></script>
 <script type="module" src="assets/live.js"></script>
-<script type="application/json" id="page-text">{"community":{"none":"조건에 맞는 글이 없습니다.","copied":"글을 복사했습니다. 열린 YouTube 화면에 붙여 넣고 게시해 주세요.","blocked":"글을 복사했습니다. \"YouTube 다시 열기\"를 누른 뒤 붙여 넣고 게시해 주세요.","copyFailed":"자동으로 복사하지 못했습니다. 위에 선택된 글을 직접 복사한 뒤 \"YouTube 다시 열기\"를 눌러 주세요.","go":"게시글 바로가기 ↗","source":"유튜브","photo":"사진"},"board":{"config":{"apiKey":"AIzaSyCKgPSlOAsyo_CjGFv877uP4DoAXtiCGwo","authDomain":"yeeul-home.firebaseapp.com","projectId":"yeeul-home","appId":"1:681066172590:web:fd328df016854686a59d3f"},"tags":["일상","곡 추천","공연","질문","이벤트","기타"],"words":["시발","씨발","병신","개새끼","지랄","좆같","느금마","니애미","엿먹어"],"t":{"안내/동의":"만 14세 이상이며, 운영 규칙과 개인정보 수집·이용에 동의합니다.","버튼/로그인":"Google로 로그인","버튼/로그아웃":"로그아웃","버튼/탈퇴":"탈퇴","버튼/시작":"게시판 시작하기","버튼/글 올리기":"글 올리기","버튼/댓글 보기":"댓글","버튼/댓글 로그인":"로그인하고 댓글 쓰기","버튼/댓글 올리기":"댓글 올리기","버튼/더 보기":"글 더 보기","버튼/신고":"신고","버튼/삭제":"삭제","버튼/숨긴 글 보기":"숨긴 글 확인","버튼/다시 보이기":"다시 보이기","버튼/이용 제한":"이용 제한","칸 이름/말머리":"말머리","칸 이름/별명":"별명","칸 이름/별명 설명":"2~12자. 모든 이용자에게 보입니다. 다른 사람이 쓰는 별명은 쓸 수 없습니다. 실명은 쓰지 마세요.","칸 이름/제목":"제목","칸 이름/내용":"내용","칸 이름/댓글":"댓글","알림/운영자 표시":"운영자","알림/불러오는 중":"불러오는 중입니다.","알림/글이 없을 때":"아직 글이 없습니다. 첫 글을 남겨 주세요.","알림/댓글이 없을 때":"아직 댓글이 없습니다.","알림/숨긴 글이 없을 때":"숨긴 글이 없습니다.","알림/올린 뒤":"올렸습니다.","알림/막을 단어가 있을 때":"쓸 수 없는 단어가 있습니다. 고쳐서 다시 올려 주세요.","알림/연락처가 있을 때":"전화번호나 주민등록번호로 보이는 숫자가 있습니다. 개인정보를 지우고 다시 올려 주세요.","알림/별명을 쓸 수 없을 때":"쓸 수 없는 별명입니다. 운영자로 보이는 이름은 쓸 수 없습니다.","알림/별명이 겹칠 때":"다른 사람이 쓰고 있는 별명입니다. 다른 별명을 정해 주세요.","알림/신고 확인":"이 글을 신고할까요? 운영자가 확인합니다.","알림/신고한 뒤":"신고했습니다.","알림/이미 신고했을 때":"이미 신고한 글입니다.","알림/삭제 확인":"이 글을 지울까요? 되돌릴 수 없습니다.","알림/이용 제한 확인":"이 이용자가 더는 게시판을 쓰지 못하게 할까요?","알림/탈퇴 확인":"내가 쓴 글과 댓글, 로그인 정보를 모두 지울까요? 되돌릴 수 없습니다.","알림/탈퇴한 뒤":"탈퇴했습니다. 글과 댓글을 모두 지웠습니다.","알림/이용이 제한됐을 때":"이용이 제한된 계정입니다. 문의는 jpopyeeul@gmail.com로 보내 주세요.","알림/로그인하지 못했을 때":"로그인하지 못했습니다. 팝업 차단을 풀고 다시 시도해 주세요. 카카오톡 같은 앱 안에서는 로그인할 수 없으니 Chrome이나 Safari로 열어 주세요.","알림/저장하지 못했을 때":"저장하지 못했습니다. 글은 20초에 하나씩 올릴 수 있습니다. 잠시 뒤 다시 시도해 주세요.","알림/불러오지 못했을 때":"게시판을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.","알림/회원 글을 불러오지 못했을 때":"게시판 글을 불러오지 못했습니다. 잠시 뒤 새로 고침해 주세요.","알림/미리보기 안내":"미리보기입니다. 실제 로그인이 아니며, 새로 고치면 쓴 글이 사라집니다. 이 안내는 내 컴퓨터에서만 보입니다."}}}</script>
+<script type="application/json" id="page-text">{"community":{"none":"조건에 맞는 글이 없습니다.","copied":"글을 복사했습니다. 열린 YouTube 화면에 붙여 넣고 게시해 주세요.","blocked":"글을 복사했습니다. \"YouTube 다시 열기\"를 누른 뒤 붙여 넣고 게시해 주세요.","copyFailed":"자동으로 복사하지 못했습니다. 위에 선택된 글을 직접 복사한 뒤 \"YouTube 다시 열기\"를 눌러 주세요."},"board":{"config":{"apiKey":"AIzaSyCKgPSlOAsyo_CjGFv877uP4DoAXtiCGwo","authDomain":"yeeul-home.firebaseapp.com","projectId":"yeeul-home","appId":"1:681066172590:web:fd328df016854686a59d3f"},"tags":["일상","정보","곡 추천","공연","질문","이벤트","기타"],"words":["시발","씨발","병신","개새끼","지랄","좆같","느금마","니애미","엿먹어"],"t":{"안내/동의":"만 14세 이상이며, 운영 규칙과 개인정보 수집·이용에 동의합니다.","버튼/로그인":"Google로 로그인","버튼/로그아웃":"로그아웃","버튼/탈퇴":"탈퇴","버튼/시작":"게시판 시작하기","버튼/글 올리기":"글 올리기","버튼/댓글 보기":"댓글","버튼/댓글 로그인":"로그인하고 댓글 쓰기","버튼/댓글 올리기":"댓글 올리기","버튼/더 보기":"글 더 보기","버튼/신고":"신고","버튼/삭제":"삭제","버튼/사진 빼기":"빼기","버튼/숨긴 글 보기":"숨긴 글 확인","버튼/다시 보이기":"다시 보이기","버튼/이용 제한":"이용 제한","버튼/제한하기":"제한하기","버튼/제한 목록 보기":"이용 제한 목록","버튼/제보 보내기":"제보 보내기","칸 이름/말머리":"말머리","칸 이름/별명":"별명","칸 이름/별명 설명":"2~12자. 모든 이용자에게 보입니다. 다른 사람이 쓰는 별명은 쓸 수 없습니다. 실명은 쓰지 마세요.","칸 이름/제목":"제목","칸 이름/내용":"내용","칸 이름/사진":"사진 (3장까지)","칸 이름/사진 이름":"사진","칸 이름/댓글":"댓글","칸 이름/제한 기간":"제한 기간","칸 이름/다시 가입할 수 있는 때":"다시 가입할 수 있는 때","칸 이름/제보":"운영자에게 제보","칸 이름/제한 끝":"제한이 끝나는 때","칸 이름/영구 제한":"영구 제한","알림/운영자 표시":"운영자","알림/불러오는 중":"불러오는 중입니다.","알림/글이 없을 때":"아직 글이 없습니다. 첫 글을 남겨 주세요.","알림/댓글이 없을 때":"아직 댓글이 없습니다.","알림/숨긴 글이 없을 때":"숨긴 글이 없습니다.","알림/올린 뒤":"올렸습니다.","알림/사진 안내":"20MB보다 작은 사진을 고르면 250KB 이하로 자동으로 줄여서 올립니다. 찍은 위치 정보는 지워지고, 움직이는 사진은 멈춘 사진이 됩니다.","알림/사진을 줄이는 중":"사진을 줄이고 있습니다.","알림/사진이 너무 많을 때":"사진은 글 하나에 3장까지 넣을 수 있습니다.","알림/사진이 너무 클 때":"20MB보다 큰 사진은 넣을 수 없습니다.","알림/사진을 열 수 없을 때":"열 수 없는 사진입니다. JPG나 PNG 사진을 골라 주세요.","알림/사진을 불러오지 못했을 때":"사진을 불러오지 못했습니다.","알림/막을 단어가 있을 때":"쓸 수 없는 단어가 있습니다. 고쳐서 다시 올려 주세요.","알림/연락처가 있을 때":"전화번호나 주민등록번호로 보이는 숫자가 있습니다. 개인정보를 지우고 다시 올려 주세요.","알림/별명을 쓸 수 없을 때":"쓸 수 없는 별명입니다. 운영자로 보이는 이름은 쓸 수 없습니다.","알림/별명이 겹칠 때":"다른 사람이 쓰고 있는 별명입니다. 다른 별명을 정해 주세요.","알림/신고 확인":"이 글을 신고할까요? 운영자가 확인합니다.","알림/신고한 뒤":"신고했습니다.","알림/이미 신고했을 때":"이미 신고한 글입니다.","알림/삭제 확인":"이 글을 지울까요? 되돌릴 수 없습니다.","알림/이용 제한 확인":"이 이용자가 고른 기간 동안 글과 댓글을 쓰지 못하게 할까요?","알림/아직 제한할 수 없을 때":"예전에 가입한 뒤 다시 로그인하지 않은 사람이라 아직 제한할 수 없습니다. 글은 지울 수 있습니다.","알림/이용을 제한한 뒤":"이용을 제한했습니다.","알림/제보 안내":"이용 제한에 대해 알릴 내용을 한 번 보낼 수 있습니다. 운영자만 봅니다. 연락처 같은 개인정보는 적지 마세요.","알림/제보 확인":"이 내용으로 보낼까요? 한 번만 보낼 수 있고, 보낸 뒤에는 고칠 수 없습니다.","알림/제보를 보낸 뒤":"제보를 보냈습니다. 운영자가 확인합니다.","알림/제보를 보내지 못했을 때":"제보를 보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.","알림/탈퇴 확인":"내가 쓴 글과 사진, 댓글, 로그인 정보를 모두 지울까요? 되돌릴 수 없고, 7일 동안 다시 가입할 수 없습니다.","알림/탈퇴한 뒤":"탈퇴했습니다. 글과 사진, 댓글을 모두 지웠습니다. 7일 뒤부터 다시 가입할 수 있습니다.","알림/다시 가입할 수 없을 때":"탈퇴한 뒤 7일이 지나지 않아 다시 가입할 수 없습니다.","알림/이용이 제한됐을 때":"이용이 제한된 계정입니다. 문의는 jpopyeeul@gmail.com로 보내 주세요.","알림/로그인하지 못했을 때":"로그인하지 못했습니다. 팝업 차단을 풀고 다시 시도해 주세요. 카카오톡 같은 앱 안에서는 로그인할 수 없으니 Chrome이나 Safari로 열어 주세요.","알림/저장하지 못했을 때":"저장하지 못했습니다. 글은 20초에 하나씩 올릴 수 있습니다. 잠시 뒤 다시 시도해 주세요.","알림/불러오지 못했을 때":"게시판을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.","알림/회원 글을 불러오지 못했을 때":"게시판 글을 불러오지 못했습니다. 잠시 뒤 새로 고침해 주세요.","알림/미리보기 안내":"미리보기입니다. 실제 로그인이 아니며, 새로 고치면 쓴 글이 사라집니다. 이 안내는 내 컴퓨터에서만 보입니다."}}}</script>
 <script type="module" src="assets/community.js"></script>
 <script type="module" src="assets/board.js"></script>
 </body>

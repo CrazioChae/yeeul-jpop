@@ -24,7 +24,7 @@ GitHub Actions([.github/workflows/site.yml](.github/workflows/site.yml))가 30�
 
 [.github/workflows/live.yml](.github/workflows/live.yml)이 5분마다 채널이 라이브 중인지 확인합니다. 시작하거나 끝나면 다시 배포합니다. GitHub이 붐비면 30분 넘게 늦을 수 있습니다. 바로 반영하려면 "새 영상 반영과 홈페이지 배포"를 직접 실행합니다.
 
-방문자가 켜는 브라우저 알림은 홈페이지를 탭에 열어 둔 동안에만 옵니다. 닫아 두어도 받는 알림은 YouTube 구독 알림으로 안내합니다.
+방문자가 켜는 브라우저 알림은 새 영상과 라이브 시작을 알립니다. 홈페이지를 탭에 열어 둔 동안에만 오고, 새 영상은 홈페이지에 자동 등록된 뒤에 옵니다. 닫아 두어도 받는 알림은 YouTube 구독 알림으로 안내합니다.
 
 ## 인터넷에 공개하기
 
@@ -68,7 +68,7 @@ $env:YOUTUBE_API_KEY = Read-Host "API 키"; npm run update; Remove-Item Env:YOUT
 
 ## 관리자 페이지
 
-`홈페이지주소/admin.html`에서 협업 문의를 보고, 유튜브 글을 커뮤니티에 올리고, 디자인을 바꿉니다. 켜는 방법은 [firebase/README.md](firebase/README.md)에 있습니다.
+`홈페이지주소/admin.html`에서 협업 문의를 보고, 디자인을 바꿉니다. 켜는 방법은 [firebase/README.md](firebase/README.md)에 있습니다.
 
 ## 구글 로그인 게시판
 

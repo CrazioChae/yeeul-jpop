@@ -1,5 +1,5 @@
-// 채널이 라이브 중이면 구석에 작은 라이브 화면을 띄우고, 켜 둔 사람에게 알립니다.
-// 라이브 상태는 data/live.json에서 1분마다 읽습니다. 방문자 정보는 어디에도 보내지 않습니다.
+// 채널이 라이브 중이면 구석에 작은 라이브 화면을 띄웁니다. 영상 알림을 켜 둔 사람에게는 새 영상과 라이브 시작을 알립니다.
+// 라이브 상태는 data/live.json에서 1분마다, 새 영상은 알림을 켠 사람만 data/videos.json에서 10분마다 읽습니다. 방문자 정보는 어디에도 보내지 않습니다.
 const $ = (s) => document.querySelector(s);
 const T = JSON.parse($('#live-text').textContent);
 const root = document.documentElement;
@@ -11,6 +11,7 @@ const canNotify = 'Notification' in window && window.isSecureContext && !framed 
 const kept = (area, key) => ({ get: () => { try { return area()[key] ?? ''; } catch { return ''; } }, set: (v) => { try { area()[key] = v; } catch { /* 저장소를 막아 둔 브라우저 */ } } });
 const bell = kept(() => localStorage, 'yeeul-live-bell'); // 알림을 켰는지
 const told = kept(() => localStorage, 'yeeul-live-told'); // 마지막으로 알린 라이브. 여러 화면에서 거듭 알리지 않습니다.
+const seen = kept(() => localStorage, 'yeeul-video-told'); // 마지막으로 알린 영상을 올린 때
 const shut = kept(() => sessionStorage, 'yeeul-live-shut'); // 이번에 닫은 라이브
 const bellOn = () => canNotify && bell.get() === '1' && Notification.permission === 'granted';
 const watch = (id) => `https://www.youtube.com/watch?v=${id}`;
@@ -28,6 +29,7 @@ function open() {
       a.append(Object.assign(new Image(), { src: `https://i.ytimg.com/vi/${live.id}/hqdefault.jpg`, alt: '' }));
       frame.replaceChildren(a);
     } else {
+      // 누르지 않아도 저절로 열리므로 맞춤 광고에 시청 정보를 쓰지 않는 개인정보 보호 강화 모드를 씁니다. 처리방침에도 그렇게 적었습니다.
       const q = new URLSearchParams({ autoplay: 1, mute: 1, playsinline: 1, rel: 0, enablejsapi: 1, origin: location.origin });
       frame.replaceChildren(Object.assign(document.createElement('iframe'), {
         src: `https://www.youtube-nocookie.com/embed/${live.id}?${q}`, title: live.title,
@@ -81,6 +83,25 @@ function notify() {
   } catch { /* 이 방식을 지원하지 않는 브라우저 */ }
 }
 
+// 새 영상이 목록에 들어오면 알립니다. 처음 켰을 때는 지금 있는 영상을 기준으로만 삼습니다.
+let videoAt = 0;
+async function checkVideos() {
+  if (!bellOn() || Date.now() - videoAt < 10 * EVERY - 5e3) return;
+  videoAt = Date.now();
+  try {
+    const { videos } = await (await fetch('data/videos.json', { cache: 'no-cache' })).json();
+    const at = (v) => Date.parse(v.published) || 0;
+    const newest = Math.max(...videos.map(at)), before = Number(seen.get());
+    if (!before) { seen.set(newest); return; }
+    if (newest <= before) return;
+    seen.set(newest);
+    const fresh = videos.filter((v) => at(v) > before && v.format !== 'live').sort((a, b) => at(b) - at(a)); // 라이브는 따로 알립니다.
+    if (!fresh.length) return;
+    const n = new Notification(T.video, { body: fresh[0].title + (fresh.length > 1 ? ` 외 ${fresh.length - 1}편` : ''), icon: T.icon, tag: `yeeul-video-${fresh[0].id}` });
+    n.onclick = () => { n.close(); window.open(watch(fresh[0].id), '_blank', 'noopener'); };
+  } catch { /* 다음에 다시 확인합니다. */ }
+}
+
 function label() {
   document.querySelectorAll('[data-live-bell]').forEach((b) => {
     b.textContent = live ? T.now : bellOn() ? T.on : T.bell;
@@ -101,6 +122,7 @@ function show(next) {
 }
 
 async function check() {
+  checkVideos();
   if (document.hidden && !bellOn()) return;
   try {
     const res = await fetch('data/live.json', { cache: 'no-cache' });
@@ -129,10 +151,12 @@ document.querySelectorAll('[data-live-bell]').forEach((b) => {
 });
 $('#live-web-part').hidden = !canNotify;
 web.onclick = async () => {
-  if (bellOn()) { bell.set(''); out.textContent = T.offDone; } else {
+  if (bellOn()) { bell.set(''); seen.set(''); out.textContent = T.offDone; } else {
     const ok = await Notification.requestPermission() === 'granted';
     bell.set(ok ? '1' : '');
     out.textContent = ok ? T.onDone : T.blocked;
+    videoAt = 0;
+    checkVideos();
   }
   label();
 };

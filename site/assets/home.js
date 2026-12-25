@@ -81,7 +81,7 @@ function renderPlayer() {
   $('#dnext').disabled = qIdx >= queue.length - 1;
   // 자동 재생한 영상은 YouTube 조회수에 들어가지 않아, 방문자가 플레이어의 재생 버튼을 직접 누르게 합니다.
   $('#frame').replaceChildren(el('iframe', {
-    src: `https://www.youtube-nocookie.com/embed/${v.id}?playsinline=1&rel=0`,
+    src: `https://www.youtube.com/embed/${v.id}?playsinline=1&rel=0`,
     title: v.title,
     allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen',
     allowFullscreen: true,
