@@ -1,4 +1,4 @@
-// 게시판 저장소(Firebase). 이용자가 동의 칸을 누르거나 전에 로그인한 적이 있을 때만 불러옵니다.
+// 게시판 로그인과 저장(Firebase). 읽기는 board-read.js가 합니다. 이용자가 동의 칸을 누르거나 전에 로그인한 적이 있을 때만 불러옵니다.
 const CDN = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
 
 export async function connect(config, onUser) {
@@ -11,7 +11,6 @@ export async function connect(config, onUser) {
   const provider = new A.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
 
-  const PAGE = 20;
   let me = null; // { uid, name, admin }
   const ref = (col, id) => F.doc(db, col, id);
   const own = () => auth.currentUser.uid;
@@ -47,17 +46,12 @@ export async function connect(config, onUser) {
       me = { uid: own(), name, admin: (await F.getDoc(ref('admins', own()))).exists() };
       onUser({ state: 'in', me });
     },
-    async list(after) {
-      const got = await rows('posts', F.where('hidden', '==', false), F.orderBy(F.documentId()), ...(after ? [F.startAfter(after)] : []), F.limit(PAGE));
-      return { items: got, more: got.length === PAGE };
-    },
-    comments: (parent) => rows('comments', F.where('parent', '==', parent), F.where('hidden', '==', false), F.limit(100)),
     hidden: async () => [...await rows('posts', F.where('hidden', '==', true), F.limit(50)), ...await rows('comments', F.where('hidden', '==', true), F.limit(50))],
-    async add({ parent, title, body }) {
+    async add({ parent, title, body, tag, video }) {
       const col = parent ? 'comments' : 'posts', t = Date.now();
       const id = `${String(parent ? t : 9999999999999 - t).padStart(13, '0')}${rand()}`;
       const batch = F.writeBatch(db);
-      batch.set(ref(col, id), { uid: me.uid, name: me.name, staff: me.admin, ...(parent ? { parent } : { title }), body, createdAt: now(), hidden: false, reports: 0 });
+      batch.set(ref(col, id), { uid: me.uid, name: me.name, staff: me.admin, ...(parent ? { parent } : { title, tag, ...(video && { video }) }), body, createdAt: now(), hidden: false, reports: 0 });
       batch.update(ref('users', me.uid), { lastAt: now() });
       await batch.commit();
     },

@@ -35,11 +35,15 @@ const fmtViews = (n) => {
 };
 const watchUrl = (v) => v.format === 'short' ? `https://www.youtube.com/shorts/${v.id}` : `https://www.youtube.com/watch?v=${v.id}`;
 
+// 채널에서 설정한 썸네일을 씁니다. 숏폼은 YouTube 숏폼 탭에 나오는 세로 그림(oardefault)이고, 없으면 가로 썸네일의 가운데를 보여 줍니다.
+// oar2는 YouTube가 영상에서 자동으로 뽑은 장면이라 설정한 것과 다릅니다.
 function thumbImg(v, tall, eager = false) {
-  const src = (n) => `https://i.ytimg.com/vi/${v.id}/${n}.jpg`;
+  const list = [...(tall ? [`vi_webp/${v.id}/oardefault.webp`] : []), `vi/${v.id}/hq720.jpg`, `vi/${v.id}/hqdefault.jpg`];
   const img = el('img', { alt: '', loading: eager ? 'eager' : 'lazy', decoding: 'async' });
-  img.onerror = () => { img.onerror = null; img.src = src('hqdefault'); };
-  img.src = src(tall ? 'oar2' : 'hq720');
+  const next = () => { if (list.length) img.src = `https://i.ytimg.com/${list.shift()}`; else img.onload = img.onerror = null; };
+  img.onerror = next;
+  img.onload = () => { if (img.naturalWidth <= 120) next(); }; // 없는 그림이면 YouTube가 너비 120px 회색 그림을 보냅니다.
+  next();
   return img;
 }
 
@@ -72,10 +76,12 @@ function renderPlayer() {
   $('#dtitle').textContent = v.title;
   $('#dmeta').textContent = [v.date && dateFmt.format(new Date(v.date)), fmtViews(v.views)].filter(Boolean).join(' · ');
   $('#dlink').href = watchUrl(v);
+  $('#dwrite').href = `community.html?video=${v.id}#cb-form`;
   $('#dprev').disabled = qIdx <= 0;
   $('#dnext').disabled = qIdx >= queue.length - 1;
+  // 자동 재생한 영상은 YouTube 조회수에 들어가지 않아, 방문자가 플레이어의 재생 버튼을 직접 누르게 합니다.
   $('#frame').replaceChildren(el('iframe', {
-    src: `https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&playsinline=1&rel=0`,
+    src: `https://www.youtube-nocookie.com/embed/${v.id}?playsinline=1&rel=0`,
     title: v.title,
     allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen',
     allowFullscreen: true,

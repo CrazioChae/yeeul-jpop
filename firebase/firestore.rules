@@ -1,5 +1,5 @@
 rules_version = '2';
-// 게시판 권한. Firebase 콘솔 → Firestore Database → 규칙에 전부 붙여 넣고 "게시"를 누릅니다.
+// 관리자 페이지, 협업 문의, 게시판의 권한. Firebase 콘솔 → Firestore Database → 규칙에 전부 붙여 넣고 "게시"를 누릅니다.
 // 화면(board.js)을 우회해도 여기서 막습니다.
 service cloud.firestore {
   match /databases/{db}/documents {
@@ -20,7 +20,10 @@ service cloud.firestore {
         && d.createdAt == request.time && d.hidden == false && d.reports == 0
         && getAfter(/databases/$(db)/documents/users/$(me())).data.lastAt == request.time;
     }
-    function canRead() { return google() && (resource.data.uid == me() || (resource.data.hidden == false && member()) || admin()); }
+    // 숨기지 않은 글은 로그인하지 않아도 봅니다. 숨긴 글은 쓴 사람과 관리자만 봅니다.
+    function canRead() { return resource.data.hidden == false || (google() && (resource.data.uid == me() || admin())); }
+    // 한 번에 너무 많이 읽어 무료 한도를 다 쓰지 못하게 합니다.
+    function canList() { return canRead() && request.query.limit <= 100; }
     // 신고: 한 사람이 한 번, 숫자는 1씩만. 세 번째 신고에서 숨깁니다. 운영자 글은 숨기지 않습니다.
     function isReport(col, id) {
       return member() && resource.data.uid != me() && resource.data.hidden == false
@@ -33,16 +36,19 @@ service cloud.firestore {
     function isModeration() { return admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reports', 'hidden']); }
 
     match /posts/{id} {
-      allow read: if canRead();
+      allow get: if canRead();
+      allow list: if canList();
       allow create: if member() && id.matches('^[0-9]{13}[A-Za-z0-9]{8}$') && near(9999999999999 - int(id[0:13]))
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'staff', 'title', 'body', 'createdAt', 'hidden', 'reports'])
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'staff', 'title', 'tag', 'video', 'body', 'createdAt', 'hidden', 'reports'])
+        && len(request.resource.data.tag, 10) && (!('video' in request.resource.data) || (request.resource.data.video is string && request.resource.data.video.matches('^[A-Za-z0-9_-]{11}$')))
         && len(request.resource.data.title, 60) && len(request.resource.data.body, 1000) && validNew(request.resource.data);
       allow update: if isModeration() || isReport('posts', id);
       allow delete: if google() && (resource.data.uid == me() || admin());
     }
 
     match /comments/{id} {
-      allow read: if canRead();
+      allow get: if canRead();
+      allow list: if canList();
       allow create: if member() && id.matches('^[0-9]{13}[A-Za-z0-9]{8}$') && near(int(id[0:13]))
         && request.resource.data.keys().hasOnly(['uid', 'name', 'staff', 'parent', 'body', 'createdAt', 'hidden', 'reports'])
         && len(request.resource.data.body, 300) && validNew(request.resource.data)
@@ -82,7 +88,41 @@ service cloud.firestore {
       allow delete: if admin();
     }
 
-    // 운영자는 Firebase 콘솔에서만 정합니다.
+    // 협업 문의: 누구나 보낼 수 있고 관리자만 봅니다. 장난으로 가득 차지 않게 전체에서 20초에 하나만 받습니다.
+    match /contacts/{id} {
+      allow read, delete: if admin();
+      allow create: if request.resource.data.keys().hasOnly(['name', 'company', 'email', 'tel', 'type', 'message', 'state', 'createdAt'])
+        && len(request.resource.data.name, 50) && len(request.resource.data.message, 3000)
+        && request.resource.data.email is string && request.resource.data.email.size() <= 120 && request.resource.data.email.matches('^[^\\s@,;<>"]+@[^\\s@,;<>"]+[.][^\\s@,;<>"]+$')
+        && request.resource.data.company is string && request.resource.data.company.size() <= 80
+        && request.resource.data.tel is string && request.resource.data.tel.size() <= 30
+        && request.resource.data.type is string && request.resource.data.type.size() <= 30
+        && request.resource.data.state == 'new' && request.resource.data.createdAt == request.time
+        && getAfter(/databases/$(db)/documents/gate/contact).data.at == request.time;
+      allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'doneAt'])
+        && request.resource.data.state in ['new', 'read', 'done']
+        && (request.resource.data.state == 'done' ? request.resource.data.doneAt == request.time : !('doneAt' in request.resource.data));
+    }
+    match /gate/contact {
+      allow create, update: if request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time
+        && (resource == null || resource.data.at < request.time - duration.value(20, 's'));
+    }
+
+    // 홈페이지 디자인: 누구나 읽고 관리자만 바꿉니다.
+    match /settings/design {
+      allow get: if true;
+      allow create, update: if admin() && request.resource.data.keys().hasOnly(['json', 'prev', 'at']) && request.resource.data.at == request.time
+        && len(request.resource.data.json, 1000) && len(request.resource.data.prev, 1000);
+    }
+
+    // 관리자 페이지에서 올린 YouTube 게시물: 누구나 읽고 관리자만 바꿉니다.
+    match /settings/youtube {
+      allow get: if true;
+      allow create, update: if admin() && request.resource.data.keys().hasOnly(['json', 'at']) && request.resource.data.at == request.time
+        && len(request.resource.data.json, 300000);
+    }
+
+    // 관리자는 Firebase 콘솔에서만 정합니다.
     match /admins/{uid} { allow get: if google() && uid == me(); }
   }
 }

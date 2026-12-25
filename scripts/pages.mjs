@@ -1,8 +1,10 @@
 // site/*.html 생성기. 화면 구조만 여기에 있고, 글은 모두 문구/*.md에 있습니다.
 // 글을 고치려면 문구/*.md를, 구조를 고치려면 이 파일을 고친 뒤: npm run pages
 import { readFile, writeFile } from 'node:fs/promises';
-import { loadPosts } from './posts.mjs';
-import { open, unused } from './text.mjs';
+import { loadNotices, loadPosts } from './posts.mjs';
+import { inline, open, unused } from './text.mjs';
+import { readDesign, sanitize } from '../site/assets/design.js';
+import { photo as ytPhoto } from '../site/assets/yt-post.js';
 
 // 문서를 잘못 고쳤을 때 어디가 문제인지만 알려 줍니다.
 process.on('uncaughtException', (e) => {
@@ -18,89 +20,128 @@ const MAIL = channel.text('채널 정보/이메일 주소');
 if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(MAIL)) throw new Error(`문구/1-공통.md: 이메일 주소 "${MAIL}"을(를) 확인해 주세요.`);
 
 // c('구역/항목')은 문서의 글을 넣습니다. .plain은 링크 없는 글, .block은 문단과 목록, .body는 "---" 아래 본문 전체입니다.
-const [c, v, m, k, a, p, l, r, b] = ['공통', '영상', '커뮤니티', '내한공연', '채널소개', '저작권', '법적고지', '개인정보', '게시판'].map((x) => open(x, { name: NAME, mail: MAIL }));
+const [c, v, m, k, a, p, l, r, b, co, ad] = ['공통', '영상', '커뮤니티', '내한공연', '채널소개', '저작권', '법적고지', '개인정보', '게시판', '협업문의', '관리자'].map((x) => open(x, { name: NAME, mail: MAIL }));
 const YT = 'https://www.youtube.com/@YeEul_JPOP';
 const AVATAR = 'https://yt3.googleusercontent.com/oKDgw5XksEi5yCONNI82DJJCHRZqFTps6FdJHWFSkItruhHkECJ-wocBwqp6_2s_LdZxzDCg=s900-c-k-c0x00ffffff-no-rj';
 
 const ext = (href, text, cls = '') => `<a${cls && ` class="${cls}"`} href="${href}" target="_blank" rel="noopener">${text}</a>`;
 
-// 게시판은 channel.config.json의 board에 Firebase 값을 모두 넣어야 열립니다.
-const { board: fb = {} } = JSON.parse(await readFile(new URL('../channel.config.json', import.meta.url), 'utf8'));
-const boardConfig = ['apiKey', 'authDomain', 'projectId', 'appId'].every((x) => fb[x]?.trim()) ? fb : null;
+// firebase에 값을 모두 넣으면 관리자 페이지 로그인과 협업 문의 저장이 켜집니다. 게시판은 board의 open도 true여야 열립니다. 방법은 firebase/README.md에 있습니다.
+const { firebase = {}, board = {}, contact = {}, theme: themeCfg = {} } = JSON.parse(await readFile(new URL('../channel.config.json', import.meta.url), 'utf8'));
+const fbConfig = ['apiKey', 'authDomain', 'projectId', 'appId'].every((x) => firebase[x]?.trim()) ? firebase : null;
+const boardConfig = board.open === true ? fbConfig : null;
+if (board.open === true && !fbConfig) throw new Error('channel.config.json: 게시판을 열려면 firebase의 값 4개를 모두 넣어 주세요.');
+// 기본 디자인은 theme에 있습니다. 배포할 때는 관리자 페이지에서 저장한 디자인을 미리 넣어 처음 온 사람에게도 깜박임 없이 보이게 합니다.
+const saved = fbConfig && process.env.GITHUB_ACTIONS ? await readDesign(fbConfig).catch((e) => console.warn(`디자인을 불러오지 못했습니다: ${e.message}`)) : null;
+const theme = sanitize(saved ?? themeCfg);
+// 협업 문의를 관리자 메일로 바로 보내는 주소입니다. 비어 있으면 방문자의 메일 앱을 엽니다. 켜는 방법은 contact/README.md에 있습니다.
+const contactUrl = contact.url?.trim() ?? '';
+if (contactUrl && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(contactUrl)) throw new Error('channel.config.json: contact의 url은 https://script.google.com/macros/s/로 시작하고 /exec로 끝나야 합니다.');
 // 게시판을 열지 않으면 화면에 넣지 않습니다. preview를 true로 바꾸면 내 컴퓨터에서만 모양을 볼 수 있습니다.
-const boardOn = !!boardConfig || fb.preview === true;
+const boardOn = !!boardConfig || board.preview === true;
 const boardTexts = {
   config: boardConfig,
+  tags: m.text('커뮤니티 게시판/말머리').split(',').slice(1).map((x) => x.trim()).filter(Boolean),
   words: b.text('안내/막을 단어').split(',').map((w) => w.trim()).filter(Boolean),
   t: Object.fromEntries(['안내/동의', ...b.keys('버튼'), ...b.keys('칸 이름'), ...b.keys('알림')].map((x) => [x, b.text(x)])),
 };
-const boardHtml = `<section class="hub-block" id="board" hidden>
-      <div class="hub-head">
-        <h2>${b('안내/제목')}</h2>
-        <p>${b('안내/설명')}</p>
-      </div>
-      <div class="tool">
-        <p class="bd-demo" id="board-demo" hidden>${b('알림/미리보기 안내')}</p>
-        <details class="bd-rules"><summary>${b('안내/운영 규칙 제목')}</summary>${b.block('안내/운영 규칙')}</details>
-        <div id="board-view"></div>
+const boardHtml = `<section id="board" class="bd-panel" aria-label="${b.plain('버튼/글 올리기')}" hidden>
+          <p class="bd-demo" id="board-demo" hidden>${b('알림/미리보기 안내')}</p>
+          <div id="board-view"></div>
+          <details class="bd-rules"><summary>${b('안내/운영 규칙 제목')}</summary>${b.block('안내/운영 규칙')}</details>
+          <template id="board-privacy">${b('안내/개인정보 안내')}</template>
+        </section>
+        <div class="bd-bar" id="board-bar" hidden></div>
+        <ul class="bd-list" id="board-hidden" hidden></ul>
         <div class="out" id="board-out" role="status"></div>
-      </div>
-      <template id="board-privacy">${b('안내/개인정보 안내')}</template>
-    </section>`;
+        <p class="bd-empty" id="board-fail" hidden>${b('알림/회원 글을 불러오지 못했을 때')}</p>`;
 
 const escText = (s) => s.replace(/[&<>"]/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[x]);
 const ytPosts = await loadPosts();
 const day = (d) => d.replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$1년 $2월 $3일').replace(/^(\d+)-0?(\d+)$/, '$1년 $2월').replace(/^\d+$/, '$&년');
 const [tagAll, ...TAGS] = m.text('커뮤니티 게시판/말머리').split(',').map((x) => x.trim()).filter(Boolean);
 const PHOTO = m.text('커뮤니티 게시판/사진만 있는 글');
-// 유튜브 사진 주소에 크기를 붙여 필요한 만큼만 받습니다.
-const photo = (u, size) => escText(/^https:\/\/i\.ytimg/.test(u) ? u : `${u.split('=')[0]}=${size}`);
+const photo = (u, size) => escText(ytPhoto(u, size));
 const postRow = (x) => {
-  const [first, ...rest] = x.text.split('\n');
+  const [first] = x.text.split('\n');
   const title = first.length > 60 ? `${first.slice(0, 60)}…` : first;
-  const full = rest.join('').trim() || title !== first;
-  return `<details class="cb-row" data-tag="${escText(x.tag)}"><summary>${x.tag ? `<span class="cb-tag">${escText(x.tag)}</span>` : ''}<span class="cb-title">${escText(title || PHOTO)}</span>${x.image ? `<img class="cb-thumb" src="${photo(x.image, 's160-c')}" alt="" width="56" height="56" loading="lazy" referrerpolicy="no-referrer">` : ''}<time datetime="${x.date}">${day(x.date)}</time></summary>
-          <div class="cb-body">${full ? `<p>${escText(x.text)}</p>` : ''}${x.image ? `<img src="${photo(x.image, 's1000')}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}${ext(`https://www.youtube.com/post/${x.id}`, m('커뮤니티 게시판/댓글 버튼'), 'btn btn-ghost btn-sm')}</div></details>`;
+  const alt = escText(title || PHOTO), src = `https://www.youtube.com/post/${x.id}`;
+  // 같은 모양을 site/assets/community.js의 makeRow에서도 만듭니다.
+  return `<div class="cb-row" data-key="${x.date}" data-id="${x.id}" data-tag="${escText(x.tag)}"><details><summary>${x.tag ? `<span class="cb-tag">${escText(x.tag)}</span>` : ''}<span class="cb-title">${alt}</span>${x.image ? `<img class="cb-thumb" src="${photo(x.image, 's160-c')}" alt="" width="56" height="56" loading="lazy" referrerpolicy="no-referrer">` : ''}<span class="cb-meta"><span class="cb-who">${m('커뮤니티 게시판/출처 표시')}</span><time datetime="${x.date}">${day(x.date)}</time></span></summary>
+          <div class="cb-body">${x.text ? `<p>${escText(x.text)}</p>` : ''}${x.image ? `<img src="${photo(x.image, 's1000')}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</div></details><a class="btn btn-ghost btn-sm cb-link" href="${src}" target="_blank" rel="noopener" aria-label="${alt} ${m.plain('커뮤니티 게시판/바로가기 버튼')}">${m('커뮤니티 게시판/바로가기 버튼')}</a></div>`;
 };
-const usedTags = TAGS.filter((x) => ytPosts.some((y) => y.tag === x));
-const postsStageHtml = `<section class="stage stage-compact">
-  <div class="wrap">
-    <div class="stage-spot">
-      <div class="stage-spot-copy">
-        <div class="stage-eyebrow">${m('커뮤니티 게시판/작은 영문 제목')}</div>
-        <h2 class="stage-title">${m('커뮤니티 게시판/제목')}</h2>
-        <p class="stage-desc">${m('커뮤니티 게시판/설명')}</p>
-      </div>
-      <div class="btn-row stage-spot-actions">
-        <button class="btn btn-accent" type="button" id="cb-write" aria-expanded="false" aria-controls="cb-form">${m('커뮤니티 게시판/글쓰기 버튼')}</button>
-        ${ext(YT + '/community', m('커뮤니티 게시판/전체 보기 버튼'), 'btn btn-stage-ghost')}
-      </div>
+// 회원 글에만 쓰인 말머리도 고를 수 있게 모두 넣고, 글이 없는 말머리는 숨깁니다.
+const usedTags = new Set(ytPosts.map((x) => x.tag));
+// 공지는 한 번에 하나씩 보이고 옆으로 넘깁니다. 전체 내용은 누르면 열리는 창에 있습니다. 적은 줄바꿈을 그대로 살립니다.
+const notices = await loadNotices();
+const noticeOpt = { file: '문구/11-공지사항.md' };
+const noticeLine = (s) => inline(s.replace(/(?<![(\[])https?:\/\/[^\s)\]]+/g, '[$&]($&)'), { name: NAME, mail: MAIL }, noticeOpt);
+const noticeItem = (x) => {
+  const title = noticeLine(x.title).replace(/<[^>]+>/g, ''), body = x.text.split('\n').map(noticeLine).join('\n');
+  return `<li>
+          <button type="button" class="nt-card" aria-haspopup="dialog"><time datetime="${x.date}">${day(x.date)}</time><strong>${title}</strong><span>${body.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ')}</span></button>
+          <template><time datetime="${x.date}">${day(x.date)}</time><h2 id="nt-dlg-title">${title}</h2><p>${body}</p></template>
+        </li>`;
+};
+const noNotice = `<p class="stage-desc">${m('공지사항/공지가 없을 때')}</p>`;
+const noticeHtml = `<section class="stage stage-compact" id="notice">
+  <div class="wrap nt">
+    <div class="nt-head">
+      <div class="stage-eyebrow">${m('공지사항/작은 영문 제목')}</div>
+      <h2 class="stage-title">${m('공지사항/제목')}</h2>
     </div>
+    ${notices.length ? `<div class="nt-row" role="group" aria-label="${m.plain('공지사항/제목')}">
+      <button type="button" class="nt-go" id="nt-prev" aria-label="이전 공지" hidden>‹</button>
+      <div class="nt-view">
+        <ul class="nt-track" id="nt-track">
+        ${notices.map(noticeItem).join('\n        ')}
+        </ul>
+        <p class="nt-count" id="nt-count" role="status" hidden></p>
+      </div>
+      <button type="button" class="nt-go" id="nt-next" aria-label="다음 공지" hidden>›</button>
+    </div>` : noNotice}
   </div>
-</section>`;
+</section>
+<dialog class="live-dlg nt-dlg" id="nt-dlg" aria-labelledby="nt-dlg-title">
+  <div class="dlg-body">
+    <div id="nt-full"></div>
+    <div class="dlg-actions"><button type="button" class="nav-btn" id="nt-close">${m('공지사항/닫기 버튼')}</button></div>
+  </div>
+</dialog>`;
 
-const postsHtml = `<section id="posts">
+const postsHtml = `<section id="posts" aria-label="${m.plain('화면 위쪽/큰 제목')}">
       <div class="tool cb">
+        <div class="cb-head">
+          <p${boardOn ? ' data-noboard' : ''}>${m('커뮤니티 게시판/설명')}</p>${boardOn ? `
+          <p data-board hidden>${b('안내/설명')}</p>` : ''}
+          <div class="btn-row">
+            <button class="btn btn-accent btn-sm" type="button" id="cb-write" aria-expanded="false" aria-controls="cb-form">${m('커뮤니티 게시판/글쓰기 버튼')}</button>
+            ${ext(YT + '/community', m('커뮤니티 게시판/전체 보기 버튼'), 'btn btn-ghost btn-sm')}
+          </div>
+        </div>
         <form id="cb-form" hidden>
+          <div class="cb-topic" id="cb-topic" hidden><img id="cb-topic-img" alt="" width="80" height="45" referrerpolicy="no-referrer"><p><small>${m('글쓰기/주제 영상 이름')}</small><strong id="cb-topic-title"></strong></p><button type="button" class="btn btn-ghost btn-sm" id="cb-topic-off">${m('글쓰기/주제 영상 빼기 버튼')}</button></div>
           <label><span>${m('글쓰기/말머리 칸 이름')}</span><select id="cb-tag">${TAGS.map((x) => `<option>${escText(x)}</option>`).join('')}</select></label>
           <label><span>${m('글쓰기/내용 칸 이름')}</span><textarea id="cb-body" rows="4" maxlength="2000" required placeholder="${m.plain('글쓰기/내용 칸 예시')}"></textarea></label>
           <p class="bd-note">${m('글쓰기/안내')}</p>
           <div class="btn-row"><button class="btn btn-accent">${m('글쓰기/복사 버튼')}</button><a class="btn btn-ink" id="cb-go" href="${YT}/community" target="_blank" rel="noopener" hidden>${m('글쓰기/올리기 버튼')}</a></div>
           <div class="out" id="cb-out" role="status"></div>
-        </form>
+        </form>${boardOn ? `
+        ${boardHtml}` : ''}
         <div class="cb-bar">
-          <div class="cb-tags" id="cb-tags" role="group" aria-label="${m.plain('글쓰기/말머리 칸 이름')}">${[['', tagAll], ...usedTags.map((x) => [x, x])].map(([val, label], i) => `<button type="button" data-tag="${escText(val)}" aria-pressed="${i === 0}">${escText(label)}</button>`).join('')}</div>
+          <div class="cb-tags" id="cb-tags" role="group" aria-label="${m.plain('글쓰기/말머리 칸 이름')}">${[['', tagAll], ...TAGS.map((x) => [x, x])].map(([val, label], i) => `<button type="button" data-tag="${escText(val)}" aria-pressed="${i === 0}"${val && !usedTags.has(val) ? ' hidden' : ''}>${escText(label)}</button>`).join('')}</div>
           <input id="cb-q" type="search" autocomplete="off" aria-label="${m.plain('커뮤니티 게시판/검색 칸 안내')}" placeholder="${m.plain('커뮤니티 게시판/검색 칸 안내')}">
         </div>
         <div class="cb-list">
         ${ytPosts.map(postRow).join('\n        ')}
         </div>
         <p class="bd-empty" id="cb-empty" hidden>${m('커뮤니티 게시판/글이 없을 때')}</p>
+        <div class="btn-row cb-more"><button type="button" class="btn btn-ghost btn-sm" id="cb-more" hidden>${b('버튼/더 보기')}</button></div>
         <nav class="cb-pages" id="cb-pages" aria-label="게시글 쪽 이동" data-prev="${m.plain('커뮤니티 게시판/이전 쪽 버튼')}" data-next="${m.plain('커뮤니티 게시판/다음 쪽 버튼')}" hidden></nav>
       </div>
     </section>`;
 
-// 찢어진 종이의 파란 선. 같은 모양이 style.css의 --torn-top, --torn-bottom에도 있어 어두운 영역을 그 모양으로 자릅니다.
+// 찢어진 종이의 단색 포인트 선. 같은 모양이 style.css의 --torn-top, --torn-bottom에도 있어 어두운 영역을 그 모양으로 자릅니다.
 const tear = (side, d) => `<div class="tear tear-${side}" aria-hidden="true"><svg viewBox="0 0 1440 40" preserveAspectRatio="none"><path d="${d}"/></svg></div>`;
 const tearDown = () => tear('down', 'M1440,18 L1422,22 L1405,16 L1384,26 L1366,20 L1347,29 L1328,19 L1305,27 L1284,22 L1266,31 L1245,18 L1224,25 L1202,20 L1182,30 L1160,17 L1138,26 L1118,21 L1094,32 L1073,19 L1051,27 L1030,18 L1008,28 L985,20 L964,29 L941,17 L920,25 L898,21 L874,31 L852,18 L830,27 L808,20 L785,29 L763,16 L740,26 L718,21 L695,30 L674,19 L650,27 L628,18 L606,29 L583,20 L560,28 L538,17 L515,26 L492,20 L468,31 L446,19 L424,27 L401,18 L378,29 L355,21 L332,28 L310,17 L286,25 L264,20 L240,30 L218,18 L195,27 L173,21 L150,30 L127,19 L104,26 L82,18 L58,28 L35,20 L16,25 L0,19 L0,24 L16,30 L35,25 L58,33 L82,23 L104,31 L127,24 L150,35 L173,26 L195,32 L218,23 L240,35 L264,25 L286,30 L310,22 L332,33 L355,26 L378,34 L401,23 L424,32 L446,24 L468,36 L492,25 L515,31 L538,22 L560,33 L583,25 L606,34 L628,23 L650,32 L674,24 L695,35 L718,26 L740,31 L763,21 L785,34 L808,25 L830,32 L852,23 L874,36 L898,26 L920,30 L941,22 L964,34 L985,25 L1008,33 L1030,23 L1051,32 L1073,24 L1094,37 L1118,26 L1138,31 L1160,22 L1182,35 L1202,25 L1224,30 L1245,23 L1266,36 L1284,27 L1305,32 L1328,24 L1347,34 L1366,25 L1384,31 L1405,21 L1422,27 L1440,23 Z');
 const tearUp = () => tear('up', 'M1440,21 L1420,16 L1398,24 L1375,14 L1352,22 L1330,12 L1306,21 L1284,15 L1260,23 L1238,11 L1215,20 L1192,15 L1168,24 L1145,13 L1122,22 L1098,14 L1075,23 L1052,12 L1028,21 L1005,15 L982,24 L958,13 L935,22 L912,14 L888,23 L865,11 L842,20 L818,15 L795,24 L772,13 L748,22 L725,14 L702,23 L678,12 L655,21 L632,15 L608,24 L585,13 L562,22 L538,14 L515,23 L492,11 L468,20 L445,15 L422,24 L398,13 L375,22 L352,14 L328,23 L305,12 L282,21 L258,15 L235,24 L212,13 L188,22 L165,14 L142,23 L118,12 L95,21 L72,15 L48,24 L24,14 L0,21 L0,17 L24,10 L48,20 L72,11 L95,17 L118,8 L142,19 L165,10 L188,18 L212,9 L235,20 L258,11 L282,17 L305,8 L328,19 L352,10 L375,18 L398,9 L422,20 L445,11 L468,16 L492,7 L515,19 L538,10 L562,18 L585,9 L608,20 L632,11 L655,17 L678,8 L702,19 L725,10 L748,18 L772,9 L795,20 L818,11 L842,16 L865,7 L888,19 L912,10 L935,18 L958,9 L982,20 L1005,11 L1028,17 L1052,8 L1075,19 L1098,10 L1122,18 L1145,9 L1168,20 L1192,11 L1215,16 L1238,7 L1260,19 L1284,11 L1306,17 L1330,8 L1352,18 L1375,10 L1398,20 L1420,12 L1440,17 Z');
@@ -153,9 +194,12 @@ const reportTexts = {
   copied: c.text('제보 양식/복사한 뒤 안내'),
 };
 
-const themeInit = `<script>(function(){try{var t=localStorage.getItem('yeeul-theme');if(t==='dark'||t==='light'){document.documentElement.dataset.theme=t;}else{document.documentElement.dataset.theme='light';}}catch(e){document.documentElement.dataset.theme='light';}if(window.self!==window.top){document.documentElement.classList.add('in-mobile-frame');}})();</script>`;
+const themeInit = `<script>(function(){var d=document.documentElement;try{var s=window.name==='design-preview'?{}:JSON.parse(localStorage.getItem('yeeul-design')||'{}');['accent','size','back','texture'].forEach(function(k){if(/^[a-z]+$/.test(s[k]||''))d.dataset[k]=s[k];});var t=localStorage.getItem('yeeul-theme');if(t!=='dark'&&t!=='light')t=s.theme||'${theme.theme}';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.dataset.theme=t==='dark'?'dark':'light';}catch(e){d.dataset.theme='light';}if(window.self!==window.top){d.classList.add('in-mobile-frame');}})();</script>`;
 
-const uiScript = `<script>(function(){var b=document.getElementById('theme-toggle');var meta=document.querySelector('meta[name="theme-color"]');function sync(){var dark=document.documentElement.dataset.theme==='dark';if(b){b.setAttribute('aria-checked',String(dark));b.setAttribute('aria-label',dark?'라이트 모드로 전환':'다크 모드로 전환');}if(meta)meta.content=dark?'#12141b':'#f6f5f1';}sync();if(b){b.addEventListener('click',function(){var next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;try{localStorage.setItem('yeeul-theme',next);}catch(e){}sync();});}
+// 관리자 페이지에서 바꾼 디자인을 불러옵니다.
+const designHead = fbConfig ? `\n<script type="module" src="assets/design-load.js" id="design-load" data-config="${escText(JSON.stringify(fbConfig))}"></script>` : '';
+
+const uiScript = `<script>(function(){var b=document.getElementById('theme-toggle');var meta=document.querySelector('meta[name="theme-color"]');function sync(){var dark=document.documentElement.dataset.theme==='dark';if(b){b.setAttribute('aria-checked',String(dark));b.setAttribute('aria-label',dark?'라이트 모드로 전환':'다크 모드로 전환');}if(meta)meta.content=dark?'#12141b':'#f6f5f1';}sync();document.addEventListener('yeeul-theme',sync);if(b){b.addEventListener('click',function(){var next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;try{localStorage.setItem('yeeul-theme',next);}catch(e){}sync();});}
 var topBtn=document.getElementById('scroll-top');if(topBtn){var onScroll=function(){topBtn.classList.toggle('show',window.scrollY>360);};window.addEventListener('scroll',onScroll,{passive:true});onScroll();topBtn.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});});}
 var bar=document.querySelector('.topbar');if(bar){var lastY=window.scrollY;window.addEventListener('scroll',function(){var y=Math.max(0,Math.min(window.scrollY,document.documentElement.scrollHeight-window.innerHeight));if(y<=80){bar.classList.remove('is-away');lastY=y;return;}if(Math.abs(y-lastY)<8)return;bar.classList.toggle('is-away',y>lastY);lastY=y;},{passive:true});}
 var mb=document.getElementById('mobile-preview-btn');if(!mb||window.self!==window.top)return;
@@ -218,7 +262,7 @@ const page = ({ file, tab, title, desc, body, texts, script = '', head = '' }) =
   const data = texts ? `<script type="application/json" id="page-text">${JSON.stringify(texts).replace(/</g, '\\u003c')}</script>\n` : '';
 
   pages.push([file, `<!doctype html>
-<html lang="ko" data-theme="light">
+<html lang="ko" data-theme="light" data-accent="${theme.accent}" data-size="${theme.size}" data-back="${theme.back}" data-texture="${theme.texture}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -236,9 +280,9 @@ const page = ({ file, tab, title, desc, body, texts, script = '', head = '' }) =
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+JP:wght@700;900&family=Noto+Sans+KR:wght@400;600;700;900&display=swap">
 ${themeInit}
-<link rel="stylesheet" href="assets/style.css">${head}
+<link rel="stylesheet" href="assets/style.css">${head}${designHead}
 </head>
-<body>
+<body data-tab="${tab}">
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 <header class="topbar">
   <div class="wrap topbar-inner">
@@ -379,7 +423,7 @@ ${tearUp()}
   <div class="dlg-body">
     <span class="dlg-kicker" id="dkicker"></span>
     <h3 id="dtitle"></h3>
-    <p class="dlg-meta" id="dmeta"></p>
+    <div class="dlg-info"><p class="dlg-meta" id="dmeta"></p><a class="dlg-write" id="dwrite" href="community.html">${v('영상 창/글쓰기 버튼')}</a></div>
     <div class="dlg-actions">
       <button class="nav-btn" id="dprev" type="button">◀ 이전</button>
       <button class="nav-btn" id="dnext" type="button">다음 ▶</button>
@@ -416,55 +460,16 @@ page({
   </div>
 </section>
 ${tearDown()}
-${postsStageHtml}
+${noticeHtml}
 ${tearUp()}
 <section class="paper-bg tab-body">
   <div class="wrap">
     ${postsHtml}
-${boardOn ? `
-    ${boardHtml}
-` : ''}
-    <div class="hub-block">
-      <div class="hub-head">
-        <h2>${m('빠른 제보/제목')}</h2>
-        <p>${m('빠른 제보/설명')}</p>
-      </div>
-      <div class="quick-grid">
-        <button class="quick-card" type="button" data-pick="${REPORT_TOPICS[0]}">
-          <span class="qc-ico" aria-hidden="true">🎵</span>
-          <strong>${m('빠른 제보/카드 1 제목')}</strong>
-          <small>${m('빠른 제보/카드 1 설명')}</small>
-        </button>
-        <button class="quick-card" type="button" data-pick="${REPORT_TOPICS[1]}">
-          <span class="qc-ico" aria-hidden="true">🎤</span>
-          <strong>${m('빠른 제보/카드 2 제목')}</strong>
-          <small>${m('빠른 제보/카드 2 설명')}</small>
-        </button>
-        <button class="quick-card" type="button" data-pick="${REPORT_TOPICS[2]}">
-          <span class="qc-ico" aria-hidden="true">✏️</span>
-          <strong>${m('빠른 제보/카드 3 제목')}</strong>
-          <small>${m('빠른 제보/카드 3 설명')}</small>
-        </button>
-        <button class="quick-card" type="button" data-pick="${REPORT_TOPICS[3]}">
-          <span class="qc-ico" aria-hidden="true">🚨</span>
-          <strong>${m('빠른 제보/카드 4 제목')}</strong>
-          <small>${m('빠른 제보/카드 4 설명')}</small>
-        </button>
-      </div>
-    </div>
-
-    <section class="hub-block" id="report">
-      <div class="hub-head">
-        <h2>${m('제보하기/제목')}</h2>
-        <p>${m('제보하기/설명')}</p>
-      </div>
-      ${reportFormHtml}
-    </section>
   </div>
 </section>`,
-  texts: { ...reportTexts, community: { copied: m.text('글쓰기/복사한 뒤'), copyFailed: m.text('글쓰기/복사하지 못했을 때') }, ...(boardOn && { board: boardTexts }) },
+  texts: { community: { copied: m.text('글쓰기/복사한 뒤'), blocked: m.text('글쓰기/YouTube가 열리지 않았을 때'), copyFailed: m.text('글쓰기/복사하지 못했을 때'), go: m.text('커뮤니티 게시판/바로가기 버튼'), source: m.text('커뮤니티 게시판/출처 표시'), photo: PHOTO }, ...(boardOn && { board: boardTexts }) },
   head: '\n<link rel="stylesheet" href="assets/board.css">',
-  script: '<script type="module" src="assets/copyright.js"></script>\n<script type="module" src="assets/community.js"></script>' + (boardOn ? '\n<script type="module" src="assets/board.js"></script>' : ''),
+  script: '<script type="module" src="assets/community.js"></script>' + (boardOn ? '\n<script type="module" src="assets/board.js"></script>' : ''),
 });
 
 /* 3. 내한 공연 */
@@ -528,7 +533,7 @@ ${tearUp()}
           <p class="cal-empty-title" id="cal-empty-title">${k('일정이 없을 때/등록된 공연이 하나도 없을 때 제목')}</p>
           <p class="cal-empty-desc" id="cal-empty-desc">${k('일정이 없을 때/등록된 공연이 하나도 없을 때 설명')}</p>
           <div class="btn-row" style="justify-content:center">
-            <a class="btn btn-accent btn-sm" href="community.html?topic=2#report">${k('달력/제보 버튼')}</a>
+            <a class="btn btn-accent btn-sm" href="about.html?topic=2#report">${k('달력/제보 버튼')}</a>
           </div>
         </div>
         <div class="cal-tbd" id="cal-tbd" hidden>
@@ -557,7 +562,7 @@ ${tearUp()}
   script: '<script type="module" src="assets/concerts.js"></script>',
 });
 
-/* 4. 채널 소개 (프로필 + 공식 계정 + 협찬 문의 + 저작권·법적 고지·개인정보 허브) */
+/* 4. 채널 소개 (프로필 + 공식 계정 + 저작권·법적 고지·개인정보 허브 + 제보하기) */
 page({
   file: 'about.html',
   tab: 'about',
@@ -584,7 +589,7 @@ ${tearDown()}
         <div class="btn-row">
           ${ext(YT, a('채널 소개 카드/YouTube 버튼'), 'btn btn-accent')}
           <a class="btn btn-stage-ghost" href="mailto:${MAIL}">${a('채널 소개 카드/이메일 버튼')}</a>
-          <a class="btn btn-stage-ghost" href="mailto:${MAIL}?subject=${encodeURIComponent('[협찬 문의] ')}">${a('채널 소개 카드/협찬 버튼')}</a>
+          <a class="btn btn-stage-ghost" href="contact.html">${a('채널 소개 카드/협업 버튼')}</a>
           ${bellButton('btn btn-stage-ghost')}
         </div>
       </div>
@@ -594,17 +599,10 @@ ${tearDown()}
 ${tearUp()}
 <section class="paper-bg tab-body">
   <div class="wrap">
-    <div class="hub-two">
-      <div class="hub-card">
-        <h3>${a('공식 계정/제목')}</h3>
-        ${a.block('공식 계정/목록')}
-        <p class="hub-note">${a('공식 계정/안내')}</p>
-      </div>
-      <div class="hub-card">
-        <h3>${a('협찬 문의/제목')}</h3>
-        <p>${a('협찬 문의/설명')}</p>
-        <p class="hub-note">${a('협찬 문의/안내')}</p>
-      </div>
+    <div class="hub-card">
+      <h3>${a('공식 계정/제목')}</h3>
+      ${a.block('공식 계정/목록')}
+      <p class="hub-note">${a('공식 계정/안내')}</p>
     </div>
 
     <div class="hub-block">
@@ -639,8 +637,47 @@ ${tearUp()}
         </li>
       </ul>
     </div>
+
+    <div class="hub-block">
+      <div class="hub-head">
+        <h2>${a('빠른 제보/제목')}</h2>
+        <p>${a('빠른 제보/설명')}</p>
+      </div>
+      <div class="quick-grid">
+        <button class="quick-card" type="button" data-pick="${REPORT_TOPICS[0]}">
+          <span class="qc-ico" aria-hidden="true">🎵</span>
+          <strong>${a('빠른 제보/카드 1 제목')}</strong>
+          <small>${a('빠른 제보/카드 1 설명')}</small>
+        </button>
+        <button class="quick-card" type="button" data-pick="${REPORT_TOPICS[1]}">
+          <span class="qc-ico" aria-hidden="true">🎤</span>
+          <strong>${a('빠른 제보/카드 2 제목')}</strong>
+          <small>${a('빠른 제보/카드 2 설명')}</small>
+        </button>
+        <button class="quick-card" type="button" data-pick="${REPORT_TOPICS[2]}">
+          <span class="qc-ico" aria-hidden="true">✏️</span>
+          <strong>${a('빠른 제보/카드 3 제목')}</strong>
+          <small>${a('빠른 제보/카드 3 설명')}</small>
+        </button>
+        <button class="quick-card" type="button" data-pick="${REPORT_TOPICS[3]}">
+          <span class="qc-ico" aria-hidden="true">🚨</span>
+          <strong>${a('빠른 제보/카드 4 제목')}</strong>
+          <small>${a('빠른 제보/카드 4 설명')}</small>
+        </button>
+      </div>
+    </div>
+
+    <section class="hub-block" id="report">
+      <div class="hub-head">
+        <h2>${a('제보하기/제목')}</h2>
+        <p>${a('제보하기/설명')}</p>
+      </div>
+      ${reportFormHtml}
+    </section>
   </div>
 </section>`,
+  texts: reportTexts,
+  script: '<script type="module" src="assets/copyright.js"></script>',
 });
 
 /* 정책 서브페이지들 (모두 '채널 소개' 탭 하위) */
@@ -713,9 +750,47 @@ page({
 ${tearUp()}
 <div class="paper-bg prose">
 <div class="wrap doc-inner">
-${l.body({ '협찬 문의': 'sponsor' })}
+${l.body({ '협업 문의': 'sponsor' })}
 <p class="eff">시행일: ${l('시행일/시행일')}</p>
 </div></div>`,
+});
+
+const must = `<em class="must">${co('양식/필수 표시')}</em>`;
+const contactOn = !!(contactUrl || fbConfig);
+const agreeHtml = `<div class="cagree"><p>${co('양식/동의 안내')}</p><label><input type="checkbox" id="cagree" required><span>${co('양식/동의')} ${must}</span></label></div>`;
+page({
+  file: 'contact.html',
+  tab: 'about',
+  title: co.plain('검색 정보/브라우저 탭 제목'),
+  desc: co.plain('검색 정보/검색 결과 설명'),
+  body: `<section class="dochead">
+  <div class="wrap doc-inner">
+    ${backToAbout}
+    <span class="kicker">${co('화면 위쪽/작은 영문 제목')}</span>
+    <h1>${co('화면 위쪽/큰 제목')}</h1>
+    <p>${co('화면 위쪽/소개 글')}</p>
+  </div>
+</section>
+${tearUp()}
+<div class="paper-bg prose">
+<div class="wrap doc-inner">
+<div class="tool"><form id="cform">
+<label><span>${co('양식/이름')} ${must}</span><input name="name" autocomplete="name" maxlength="50" required></label>
+<label><span>${co('양식/회사')} <small>${co('양식/회사 안내')}</small></span><input name="company" autocomplete="organization" maxlength="80"></label>
+<label><span>${co('양식/이메일')} ${must}</span><input name="email" type="email" autocomplete="email" maxlength="120" required placeholder="name@example.com"></label>
+<label><span>${co('양식/전화번호')}</span><input name="tel" type="tel" autocomplete="tel" maxlength="30"></label>
+<label><span>${co('양식/문의 종류')}</span><select name="type"><option value="">${co.plain('양식/종류 고르기 안내')}</option>${co.plain('양식/종류 목록').split(',').map((x) => x.trim()).filter(Boolean).map((x) => `<option>${x}</option>`).join('')}</select></label>
+<label><span>${co('양식/내용')} ${must}</span><textarea name="message" rows="8" maxlength="3000" required placeholder="${co.plain('양식/내용 예시')}"></textarea></label>
+<label class="skip" aria-hidden="true">website<input name="website" tabindex="-1" autocomplete="off"></label>
+${contactOn ? agreeHtml : ''}
+<div class="btn-row"><button class="btn btn-accent" id="csend">${co('양식/보내기 버튼')}</button><button class="btn btn-ghost" type="button" id="ccopy" hidden>${co('양식/복사 버튼')}</button></div>
+</form><div class="out" id="cout" role="status" tabindex="-1"></div></div>
+</div></div>`,
+  texts: {
+    mail: MAIL, url: contactUrl, db: fbConfig, mailButton: co.text('양식/메일 앱 버튼'),
+    sending: co.text('알림/보내는 중'), sent: co.text('알림/보낸 뒤'), failed: co.text('알림/보내지 못했을 때'), opened: co.text('알림/메일 앱을 연 뒤'), copied: co.text('알림/복사한 뒤'),
+  },
+  script: '<script type="module" src="assets/contact.js"></script>',
 });
 
 // 게시판을 열면 "회원가입과 댓글이 없다"는 소개 글이 사실과 달라지므로 바꿉니다.
@@ -738,10 +813,44 @@ page({
 ${tearUp()}
 <div class="paper-bg prose">
 <div class="wrap doc-inner">
-${boardConfig ? `${b.body()}\n\n` : ''}${r.body()}
+${contactOn ? `${co.body()}\n\n` : ''}${fbConfig ? `${ad.body()}\n\n` : ''}${boardConfig ? `${b.body()}\n\n` : ''}${r.body()}
 <p class="eff">시행일: ${r('시행일/시행일')}</p>
 </div></div>`,
 });
+
+/* 관리자 페이지. 메뉴에 넣지 않고 검색에도 나오지 않게 합니다. 협업 문의는 로그인한 관리자에게만 Firebase가 보내 줍니다. */
+const adTexts = { config: fbConfig, theme, tags: TAGS, t: Object.fromEntries(['화면 위쪽/로그인 안내', '화면 위쪽/켜지 않았을 때', '화면 위쪽/견본 안내', ...['버튼', '상태', '협업 문의', '유튜브 글', '디자인', '칸 이름', '고르기', '알림'].flatMap((x) => ad.keys(x))].map((x) => [x, ad.text(x)])) };
+pages.push(['admin.html', `<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>${ad.plain('검색 정보/브라우저 탭 제목')}</title>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&display=swap">
+<link rel="stylesheet" href="assets/admin.css">
+</head>
+<body>
+<aside class="side">
+  <div>
+    <div class="head"><h1>${ad('화면 위쪽/큰 제목')}</h1><span class="badge">${ad('화면 위쪽/작은 영문 제목')}</span></div>
+    <p class="desc">${ad('화면 위쪽/소개 글')}</p>
+  </div>
+  <div id="ad-nav"></div>
+  <div id="ad-side"></div>
+  <p class="status" id="ad-out" role="status"></p>
+  <div class="btn-row"><a class="btn btn-ghost" href="./">${ad('화면 위쪽/돌아가기')}</a></div>
+</aside>
+<main class="main" id="ad-main"></main>
+<script type="application/json" id="page-text">${JSON.stringify(adTexts).replace(/</g, '\\u003c')}</script>
+<script type="module" src="assets/admin.js"></script>
+</body>
+</html>
+`]);
 
 await Promise.all(pages.map(([file, html]) => writeFile(new URL(`../site/${file}`, import.meta.url), html)));
 console.log(`화면 ${pages.length}개를 만들었습니다.`);

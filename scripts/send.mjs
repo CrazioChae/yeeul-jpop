@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 
 export const BRANCH = 'update';
 const REBUILT = '화면 다시 만들기';
-const LEGAL = /^문구\/(6-저작권|7-법적고지|8-개인정보)\.md$/;
+const LEGAL = /^문구\/(6-저작권|7-법적고지|8-개인정보|10-게시판|12-협업문의|13-관리자)\.md$/;
 
 export const run = (cmd, args, { ok = false, show = false } = {}) => {
   const r = spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 1e8, stdio: show ? 'inherit' : 'pipe' });

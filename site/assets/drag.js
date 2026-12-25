@@ -1,10 +1,12 @@
 // 마우스로 끌면 휴대폰에서 손가락으로 미는 것처럼 화면이 움직입니다. 터치와 휠은 원래대로 둡니다.
-// 글자를 고르려면 두 번 누른 뒤 끕니다. 입력칸 안에서는 끌어도 화면이 움직이지 않습니다.
+// 글자 위에서 끌면 화면 대신 글자가 선택되어 복사할 수 있습니다. 링크와 단추, 옆으로 미는 줄에서는 화면이 움직입니다.
+// 입력칸 안에서는 끌어도 화면이 움직이지 않습니다.
 const root = document.documentElement;
 const START = 6; // 이만큼(px) 움직여야 끌기로 봅니다. 그보다 작으면 누르기입니다.
 const GLIDE = 325; // 손을 뗀 뒤 미끄러지는 정도(ms)
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-let drag, glide = 0, block = false;
+const NEAR = 6; // 글자에서 이만큼(px) 벗어난 곳까지는 글자로 봅니다.
+let drag, pick, glide = 0, block = false;
 
 function scroller(from, axis) {
   const [over, full, seen] = axis === 'x' ? ['overflowX', 'scrollWidth', 'clientWidth'] : ['overflowY', 'scrollHeight', 'clientHeight'];
@@ -13,6 +15,16 @@ function scroller(from, axis) {
     if (n.matches('dialog')) return null; // 열린 창 뒤의 화면은 움직이지 않습니다.
   }
   return axis === 'y' ? root : null;
+}
+
+function onText(el, x, y) {
+  if (el.closest('a, button') || scroller(el, 'x')) return false;
+  const range = document.createRange();
+  return [...el.childNodes].some((n) => {
+    if (n.nodeType !== Node.TEXT_NODE || !n.data.trim()) return false;
+    range.selectNodeContents(n);
+    return [...range.getClientRects()].some((b) => x > b.left - NEAR && x < b.right + NEAR && y > b.top - NEAR && y < b.bottom + NEAR);
+  });
 }
 
 const stop = () => { cancelAnimationFrame(glide); glide = 0; };
@@ -59,10 +71,11 @@ function end() {
 addEventListener('mousedown', (e) => {
   const gliding = glide !== 0;
   stop();
-  drag = null;
+  drag = pick = null;
   block = false;
   if (e.button !== 0 || e.detail > 1 || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.clientX >= root.clientWidth || !(e.target instanceof Element) || e.target.closest('input, textarea, select, option, iframe, [contenteditable]')) return;
+  if (!gliding && onText(e.target, e.clientX, e.clientY)) { pick = { x: e.clientX, y: e.clientY }; return; }
   drag = { x: e.clientX, y: e.clientY, from: e.target, gliding, trail: [] };
 }, true);
 
@@ -86,7 +99,10 @@ addEventListener('mousemove', (e) => {
   if (drag.trail.length > 30) drag.trail.shift();
 });
 
-addEventListener('mouseup', () => {
+addEventListener('mouseup', (e) => {
+  // 게시글 제목처럼 누르면 펼쳐지는 글자는, 글자를 고른 것만으로 펼쳐지지 않게 합니다.
+  if (pick && Math.hypot(e.clientX - pick.x, e.clientY - pick.y) >= START && !getSelection().isCollapsed) { block = true; setTimeout(() => { block = false; }); }
+  pick = null;
   if (drag && !drag.axis && drag.gliding) { block = true; setTimeout(() => { block = false; }); } // 미끄러지는 화면을 눌러 멈춘 경우
   end();
   drag = null;

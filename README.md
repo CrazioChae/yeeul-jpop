@@ -64,14 +64,20 @@ $env:YOUTUBE_API_KEY = Read-Host "API 키"; npm run update; Remove-Item Env:YOUT
 
 - 주제·아티스트 분류: [scripts/classify.mjs](scripts/classify.mjs)
 - **홈페이지의 글: [문구](문구/) 폴더의 문서.** 저장하면 홈페이지에 반영됩니다.
+- 커뮤니티의 공지사항: [문구/11-공지사항.md](문구/11-공지사항.md)
 - 커뮤니티의 YouTube 게시물: [문구/9-유튜브게시물.md](문구/9-유튜브게시물.md)
 - 화면 구조: [scripts/pages.mjs](scripts/pages.mjs)를 고친 뒤 `npm run pages`
-- 색과 모양: [site/assets/style.css](site/assets/style.css)
+- 대표 색, 글자 크기, 배경: `admin.html`에서 고릅니다. 기본값은 [channel.config.json](channel.config.json)의 `theme`입니다.
+- 그 밖의 색과 모양: [site/assets/style.css](site/assets/style.css)
 - 분류에 쓰는 재생목록: [channel.config.json](channel.config.json)
+
+## 관리자 페이지
+
+`홈페이지주소/admin.html`에서 협업 문의를 보고, 유튜브 글을 커뮤니티에 올리고, 디자인을 바꿉니다. 켜는 방법은 [firebase/README.md](firebase/README.md)에 있습니다.
 
 ## 구글 로그인 게시판
 
-Firebase 프로젝트를 만들고 [channel.config.json](channel.config.json)의 `board`에 값 4개를 넣으면 열립니다. 비어 있으면 화면에 나오지 않습니다. 모양만 보려면 `preview`를 `true`로 바꾸고 `npm run pages`를 실행합니다. 이 값은 홈페이지에 공개되는 값이라 저장소에 넣어도 됩니다. 글을 읽고 쓰는 권한은 [firebase/firestore.rules](firebase/firestore.rules)가 막습니다.
+[관리자 페이지](firebase/README.md)를 켠 뒤 [channel.config.json](channel.config.json)에서 `board`의 `open`을 `true`로 바꾸면 열립니다. 열기 전에는 글을 복사해 유튜브에 붙여 넣는 글쓰기가 나옵니다. 지금은 `preview`가 `true`라서 내 컴퓨터에서만 견본 게시판이 보입니다. 이 값은 홈페이지에 공개되는 값이라 저장소에 넣어도 됩니다. 글을 읽고 쓰는 권한은 [firebase/firestore.rules](firebase/firestore.rules)가 막습니다.
 
 ### 게시판 권한 시험하기
 

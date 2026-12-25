@@ -4,8 +4,8 @@ export async function connect(_, onUser) {
   let n = 0;
   const make = (x) => ({ id: String(++n), col: x.parent ? 'comments' : 'posts', staff: false, hidden: false, reports: 0, at: new Date(Date.now() - (9 - n) * 36e5), ...x });
   let all = [
-    make({ uid: 'a', name: '견본 이용자 1', title: '견본 글입니다', body: '게시판이 어떻게 보이는지 확인하는 글입니다.\n줄을 바꿔도 그대로 나옵니다.' }),
-    make({ uid: 'b', name: '견본 이용자 2', title: '댓글이 있는 견본 글', body: '댓글 단추를 눌러 보세요.' }),
+    make({ uid: 'a', name: '견본 이용자 1', title: '견본 글입니다', tag: '일상', body: '게시판이 어떻게 보이는지 확인하는 글입니다.\n줄을 바꿔도 그대로 나옵니다.' }),
+    make({ uid: 'b', name: '견본 이용자 2', title: '댓글이 있는 견본 글', tag: '곡 추천', body: '아래에 견본 댓글이 있습니다.' }),
     make({ uid: 'a', name: '견본 이용자 1', parent: '2', body: '견본 댓글입니다.' }),
     make({ uid: 'c', name: '견본 이용자 3', title: '신고로 숨긴 견본 글', body: '운영자에게만 보입니다.', hidden: true, reports: 3 }),
   ];

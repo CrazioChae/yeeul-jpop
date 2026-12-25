@@ -23,11 +23,24 @@
     "PLWF6SGjv2EJsRZAE8aLOeRIvN5RGIMFWg",
     "PLWF6SGjv2EJsm5_Q67Jxwb7xkiKJ3-VjM"
   ],
-  "board": {
+  "contact": {
+    "url": ""
+  },
+  "theme": {
+    "accent": "cobalt",
+    "size": "normal",
+    "back": "paper",
+    "texture": "normal",
+    "theme": "light"
+  },
+  "firebase": {
     "apiKey": "",
     "authDomain": "",
     "projectId": "",
-    "appId": "",
-    "preview": false
+    "appId": ""
+  },
+  "board": {
+    "open": false,
+    "preview": true
   }
 }

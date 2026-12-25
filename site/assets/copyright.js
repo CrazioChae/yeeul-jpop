@@ -66,7 +66,7 @@ if (rform) {
     };
   }
 
-  // community.html?topic=2#report로 들어오면 두 번째 주제를 미리 고릅니다. 게시판이 접힌 뒤 양식 위치로 다시 맞춥니다.
+  // about.html?topic=2#report로 들어오면 두 번째 주제를 미리 고르고 양식으로 갑니다.
   const topicNo = Number(new URLSearchParams(location.search).get('topic'));
   if (topicNo >= 1 && $('#rtopic')?.options[topicNo]) {
     $('#rtopic').selectedIndex = topicNo;
