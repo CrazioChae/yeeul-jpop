@@ -718,6 +718,10 @@ ${l.body({ '협찬 문의': 'sponsor' })}
 </div></div>`,
 });
 
+// 게시판을 열면 "회원가입과 댓글이 없다"는 소개 글이 사실과 달라지므로 바꿉니다.
+const privacyIntros = [r('화면 위쪽/소개 글'), b('안내/처리방침 소개 글')];
+const privacyIntro = privacyIntros[boardConfig ? 1 : 0];
+
 page({
   file: 'privacy.html',
   tab: 'about',
@@ -728,7 +732,7 @@ page({
     ${backToAbout}
     <span class="kicker">${r('화면 위쪽/작은 영문 제목')}</span>
     <h1>${r('화면 위쪽/큰 제목')}</h1>
-    <p>${r('화면 위쪽/소개 글')}</p>
+    <p>${privacyIntro}</p>
   </div>
 </section>
 ${tearUp()}
