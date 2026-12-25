@@ -27,7 +27,9 @@ await raw(async (db) => {
 const write = (uid, x = {}, { id, stamp = true, provider } = {}) => {
   const db = as(uid, provider), b = F.writeBatch(db), col = x.parent ? 'comments' : 'posts';
   id ??= x.parent ? cid() : pid();
-  b.set(F.doc(db, col, id), { uid, name: uid, staff: uid === 'boss', ...(x.parent ? {} : { title: '제목', tag: '일상' }), body: '글', createdAt: now(), hidden: false, reports: 0, ...x });
+  const doc = { uid, name: uid, staff: uid === 'boss', ...(x.parent ? {} : { board: 'user', title: '제목', tag: '일상' }), body: '글', createdAt: now(), hidden: false, reports: 0, ...x };
+  if (doc.board === undefined) delete doc.board;
+  b.set(F.doc(db, col, id), doc);
   if (stamp) b.update(F.doc(db, 'users', uid), { lastAt: now() });
   return b.commit();
 };
@@ -37,15 +39,45 @@ const report = (uid, col, id, reports, hidden, doc = true) => {
   b.update(F.doc(db, col, id), { reports, hidden });
   return b.commit();
 };
-const join_ = (uid, name) => F.setDoc(F.doc(as(uid), 'users', uid), { name, joinedAt: now(), lastAt: now() });
+const keyOf = (name) => name.replace(/[ _/]/g, '').toLowerCase();
+const join_ = (uid, name, { user = uid, provider, key = keyOf(name), owner = uid } = {}) => {
+  const db = as(uid, provider), b = F.writeBatch(db);
+  b.set(F.doc(db, 'users', user), { name, joinedAt: now(), lastAt: now() });
+  if (key) b.set(F.doc(db, 'names', key), { uid: owner });
+  return b.commit();
+};
+const leave = (uid, name, { user = true, key = true } = {}) => {
+  const db = as(uid), b = F.writeBatch(db);
+  if (user) b.delete(F.doc(db, 'users', uid));
+  if (key) b.delete(F.doc(db, 'names', keyOf(name)));
+  return b.commit();
+};
 
 // 가입
 await yes('가입', join_('eve', '이브 1'));
 for (const name of ['운영자', '예 을 이', 'YeEul', '관_리자', 'a', '열두자를넘는아주아주긴별명', '<b>x</b>', ' 앞칸']) await no(`별명 ${name}`, join_('new', name));
-await no('남의 이름으로 가입', F.setDoc(F.doc(as('new'), 'users', 'zed'), { name: '제드', joinedAt: now(), lastAt: now() }));
+await no('남의 이름으로 가입', join_('new', '제드', { user: 'zed' }));
 await no('제한된 사람 재가입', (async () => { await raw((db) => F.deleteDoc(F.doc(db, 'users', 'ban'))); await join_('ban', '다시'); })());
-await no('이메일 가입자', F.setDoc(F.doc(as('pw', 'password'), 'users', 'pw'), { name: '비번', joinedAt: now(), lastAt: now() }));
+await no('이메일 가입자', join_('pw', '비번', { provider: 'password' }));
 await no('별명 바꾸기', F.updateDoc(F.doc(as('ann'), 'users', 'ann'), { name: '운영자' }));
+// 별명은 한 사람만
+await yes('영문 별명', join_('fay', 'Fay_Song'));
+for (const name of ['이브 1', '이브1', '이_브1', 'fay song', 'FAYSONG']) await no(`겹치는 별명 ${name}`, join_('gus', name));
+await no('별명을 맡지 않고 가입', join_('gus', '거스', { key: null }));
+await no('다른 별명을 맡고 가입', join_('gus', '거스', { key: '구스' }));
+await no('별명을 남의 것으로 맡기', join_('gus', '거스', { owner: 'eve' }));
+await no('가입하지 않고 별명만 맡기', F.setDoc(F.doc(as('gus'), 'names', '거스'), { uid: 'gus' }));
+await no('별명을 하나 더 맡기', F.setDoc(F.doc(as('eve'), 'names', '거스'), { uid: 'eve' }));
+await no('남의 별명 빼앗기', F.setDoc(F.doc(as('gus'), 'names', '이브1'), { uid: 'gus' }));
+await yes('전에 가입한 사람이 자기 별명 맡기', F.setDoc(F.doc(as('cat'), 'names', 'cat'), { uid: 'cat' }));
+await yes('별명을 쓰고 있는지 보기', F.getDoc(F.doc(as('gus'), 'names', '이브1')));
+await no('별명 전체 목록', F.getDocs(F.query(F.collection(as('gus'), 'names'), F.limit(10))));
+await no('로그인 없이 별명 보기', F.getDoc(F.doc(env.unauthenticatedContext().firestore(), 'names', '이브1')));
+await no('남의 별명 풀기', F.deleteDoc(F.doc(as('gus'), 'names', '이브1')));
+await no('가입한 채로 별명 풀기', leave('eve', '이브 1', { user: false }));
+await no('별명을 두고 탈퇴', leave('eve', '이브 1', { key: false }));
+await yes('탈퇴', leave('eve', '이브 1'));
+await yes('탈퇴한 사람의 별명 쓰기', join_('gus', '이브1'));
 await no('남의 회원 정보 보기', F.getDoc(F.doc(as('ann'), 'users', 'bob')));
 
 // 글쓰기
@@ -70,7 +102,12 @@ await no('글 번호로 맨 위 차지', write('ann', {}, { id: `0000000000000${
 await no('제한된 사람', write('ban'));
 await no('가입하지 않은 사람', write('ghost'));
 await no('로그인 안 함', F.setDoc(F.doc(env.unauthenticatedContext().firestore(), 'posts', pid()), { body: 'x' }));
-await yes('운영자 글', write('boss'));
+await no('이용자가 채널주 게시판에 쓰기', write('ann', { board: 'channel' }));
+await no('모르는 게시판', write('ann', { board: 'etc' }));
+await no('게시판 없이 쓰기', write('ann', { board: undefined }));
+await yes('운영자 글', write('boss', { board: 'channel' }));
+await rest('boss');
+await yes('운영자가 이용자 게시판에 쓰기', write('boss'));
 await no('남의 글 고치기', F.updateDoc(F.doc(as('bob'), 'posts', p1), { body: 'x' }));
 await no('내 글 고치기', F.updateDoc(F.doc(as('ann'), 'posts', p1), { body: 'x' }));
 
@@ -85,6 +122,7 @@ await no('긴 댓글', write('bob', { parent: p1, body: 'a'.repeat(301) }));
 const Q = (db, col, ...w) => F.getDocs(F.query(F.collection(db, col), ...w));
 const open = F.where('hidden', '==', false);
 await yes('목록', Q(as('bob'), 'posts', open, F.orderBy(F.documentId()), F.limit(20)));
+await yes('이용자 게시판 목록', Q(as('bob'), 'posts', F.where('board', '==', 'user'), open, F.orderBy(F.documentId()), F.limit(20)));
 await yes('댓글 목록', Q(as('ann'), 'comments', F.where('parent', '==', p1), open, F.limit(100)));
 await no('조건 없는 목록', Q(as('bob'), 'posts', F.limit(20)));
 await yes('로그인 없이 목록', Q(env.unauthenticatedContext().firestore(), 'posts', open, F.limit(20)));

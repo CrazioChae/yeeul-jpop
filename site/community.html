@@ -103,12 +103,14 @@
   <div class="wrap">
     <section id="posts" aria-label="커뮤니티">
       <div class="tool cb">
+        <div class="cb-tabs" id="cb-tabs" role="group" aria-label="게시판 고르기" data-board hidden><button type="button" data-tab="channel" aria-pressed="true">채널주 게시판</button><button type="button" data-tab="user" aria-pressed="false">사용자 게시판</button></div>
         <div class="cb-head">
           <p data-noboard>YouTube 커뮤니티의 글을 모아 봅니다. 글, 투표, 댓글은 YouTube에 올라갑니다.</p>
-          <p data-board hidden>Google로 로그인하면 글과 댓글을 쓸 수 있습니다. 유튜브 글의 댓글은 &quot;게시글 바로가기&quot;를 눌러 유튜브에서 남겨 주세요.</p>
+          <p data-for="channel" hidden>제이팝듣는예을이가 쓴 글과 유튜브 커뮤니티의 글입니다. 유튜브 글의 댓글은 &quot;게시글 바로가기&quot;를 눌러 유튜브에서 남겨 주세요.</p>
+          <p data-for="user" hidden>Google로 로그인하면 누구나 글과 댓글을 쓸 수 있습니다.</p>
           <div class="btn-row">
             <button class="btn btn-accent btn-sm" type="button" id="cb-write" aria-expanded="false" aria-controls="cb-form">글쓰기</button>
-            <a class="btn btn-ghost btn-sm" href="https://www.youtube.com/@YeEul_JPOP/community" target="_blank" rel="noopener">YouTube에서 모든 글 보기 ↗</a>
+            <a data-for="channel" class="btn btn-ghost btn-sm" href="https://www.youtube.com/@YeEul_JPOP/community" target="_blank" rel="noopener">YouTube에서 모든 글 보기 ↗</a>
           </div>
         </div>
         <form id="cb-form" hidden>
@@ -129,7 +131,7 @@
         <div class="bd-bar" id="board-bar" hidden></div>
         <ul class="bd-list" id="board-hidden" hidden></ul>
         <div class="out" id="board-out" role="status"></div>
-        <p class="bd-empty" id="board-fail" hidden>회원이 쓴 글을 불러오지 못했습니다. 잠시 뒤 새로 고침해 주세요.</p>
+        <p class="bd-empty" id="board-fail" hidden>게시판 글을 불러오지 못했습니다. 잠시 뒤 새로 고침해 주세요.</p>
         <div class="cb-bar">
           <div class="cb-tags" id="cb-tags" role="group" aria-label="말머리"><button type="button" data-tag="" aria-pressed="true">전체</button><button type="button" data-tag="일상" aria-pressed="false">일상</button><button type="button" data-tag="곡 추천" aria-pressed="false">곡 추천</button><button type="button" data-tag="공연" aria-pressed="false">공연</button><button type="button" data-tag="질문" aria-pressed="false">질문</button><button type="button" data-tag="이벤트" aria-pressed="false">이벤트</button><button type="button" data-tag="기타" aria-pressed="false">기타</button></div>
           <input id="cb-q" type="search" autocomplete="off" aria-label="글 검색" placeholder="글 검색">
@@ -2271,7 +2273,7 @@ mb.addEventListener('click',function(){
 });})();</script>
 <script type="module" src="assets/drag.js"></script>
 <script type="module" src="assets/live.js"></script>
-<script type="application/json" id="page-text">{"community":{"copied":"글을 복사했습니다. 열린 YouTube 화면에 붙여 넣고 게시해 주세요.","blocked":"글을 복사했습니다. \"YouTube 다시 열기\"를 누른 뒤 붙여 넣고 게시해 주세요.","copyFailed":"자동으로 복사하지 못했습니다. 위에 선택된 글을 직접 복사한 뒤 \"YouTube 다시 열기\"를 눌러 주세요.","go":"게시글 바로가기 ↗","source":"유튜브","photo":"사진"},"board":{"config":{"apiKey":"AIzaSyCKgPSlOAsyo_CjGFv877uP4DoAXtiCGwo","authDomain":"yeeul-home.firebaseapp.com","projectId":"yeeul-home","appId":"1:681066172590:web:fd328df016854686a59d3f"},"tags":["일상","곡 추천","공연","질문","이벤트","기타"],"words":["시발","씨발","병신","개새끼","지랄","좆같","느금마","니애미","엿먹어"],"t":{"안내/동의":"만 14세 이상이며, 운영 규칙과 개인정보 수집·이용에 동의합니다.","버튼/로그인":"Google로 로그인","버튼/로그아웃":"로그아웃","버튼/탈퇴":"탈퇴","버튼/시작":"게시판 시작하기","버튼/글 올리기":"글 올리기","버튼/댓글 보기":"댓글","버튼/댓글 로그인":"로그인하고 댓글 쓰기","버튼/댓글 올리기":"댓글 올리기","버튼/더 보기":"글 더 보기","버튼/신고":"신고","버튼/삭제":"삭제","버튼/숨긴 글 보기":"숨긴 글 확인","버튼/다시 보이기":"다시 보이기","버튼/이용 제한":"이용 제한","칸 이름/말머리":"말머리","칸 이름/별명":"별명","칸 이름/별명 설명":"2~12자. 모든 이용자에게 보입니다. 실명은 쓰지 마세요.","칸 이름/제목":"제목","칸 이름/내용":"내용","칸 이름/댓글":"댓글","알림/운영자 표시":"운영자","알림/불러오는 중":"불러오는 중입니다.","알림/글이 없을 때":"아직 글이 없습니다. 첫 글을 남겨 주세요.","알림/댓글이 없을 때":"아직 댓글이 없습니다.","알림/숨긴 글이 없을 때":"숨긴 글이 없습니다.","알림/올린 뒤":"올렸습니다.","알림/막을 단어가 있을 때":"쓸 수 없는 단어가 있습니다. 고쳐서 다시 올려 주세요.","알림/연락처가 있을 때":"전화번호나 주민등록번호로 보이는 숫자가 있습니다. 개인정보를 지우고 다시 올려 주세요.","알림/별명을 쓸 수 없을 때":"쓸 수 없는 별명입니다. 운영자로 보이는 이름은 쓸 수 없습니다.","알림/신고 확인":"이 글을 신고할까요? 운영자가 확인합니다.","알림/신고한 뒤":"신고했습니다.","알림/이미 신고했을 때":"이미 신고한 글입니다.","알림/삭제 확인":"이 글을 지울까요? 되돌릴 수 없습니다.","알림/이용 제한 확인":"이 이용자가 더는 게시판을 쓰지 못하게 할까요?","알림/탈퇴 확인":"내가 쓴 글과 댓글, 로그인 정보를 모두 지울까요? 되돌릴 수 없습니다.","알림/탈퇴한 뒤":"탈퇴했습니다. 글과 댓글을 모두 지웠습니다.","알림/이용이 제한됐을 때":"이용이 제한된 계정입니다. 문의는 jpopyeeul@gmail.com로 보내 주세요.","알림/로그인하지 못했을 때":"로그인하지 못했습니다. 팝업 차단을 풀고 다시 시도해 주세요. 카카오톡 같은 앱 안에서는 로그인할 수 없으니 Chrome이나 Safari로 열어 주세요.","알림/저장하지 못했을 때":"저장하지 못했습니다. 글은 20초에 하나씩 올릴 수 있습니다. 잠시 뒤 다시 시도해 주세요.","알림/불러오지 못했을 때":"게시판을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.","알림/회원 글을 불러오지 못했을 때":"회원이 쓴 글을 불러오지 못했습니다. 잠시 뒤 새로 고침해 주세요.","알림/미리보기 안내":"미리보기입니다. 실제 로그인이 아니며, 새로 고치면 쓴 글이 사라집니다. 이 안내는 내 컴퓨터에서만 보입니다."}}}</script>
+<script type="application/json" id="page-text">{"community":{"none":"조건에 맞는 글이 없습니다.","copied":"글을 복사했습니다. 열린 YouTube 화면에 붙여 넣고 게시해 주세요.","blocked":"글을 복사했습니다. \"YouTube 다시 열기\"를 누른 뒤 붙여 넣고 게시해 주세요.","copyFailed":"자동으로 복사하지 못했습니다. 위에 선택된 글을 직접 복사한 뒤 \"YouTube 다시 열기\"를 눌러 주세요.","go":"게시글 바로가기 ↗","source":"유튜브","photo":"사진"},"board":{"config":{"apiKey":"AIzaSyCKgPSlOAsyo_CjGFv877uP4DoAXtiCGwo","authDomain":"yeeul-home.firebaseapp.com","projectId":"yeeul-home","appId":"1:681066172590:web:fd328df016854686a59d3f"},"tags":["일상","곡 추천","공연","질문","이벤트","기타"],"words":["시발","씨발","병신","개새끼","지랄","좆같","느금마","니애미","엿먹어"],"t":{"안내/동의":"만 14세 이상이며, 운영 규칙과 개인정보 수집·이용에 동의합니다.","버튼/로그인":"Google로 로그인","버튼/로그아웃":"로그아웃","버튼/탈퇴":"탈퇴","버튼/시작":"게시판 시작하기","버튼/글 올리기":"글 올리기","버튼/댓글 보기":"댓글","버튼/댓글 로그인":"로그인하고 댓글 쓰기","버튼/댓글 올리기":"댓글 올리기","버튼/더 보기":"글 더 보기","버튼/신고":"신고","버튼/삭제":"삭제","버튼/숨긴 글 보기":"숨긴 글 확인","버튼/다시 보이기":"다시 보이기","버튼/이용 제한":"이용 제한","칸 이름/말머리":"말머리","칸 이름/별명":"별명","칸 이름/별명 설명":"2~12자. 모든 이용자에게 보입니다. 다른 사람이 쓰는 별명은 쓸 수 없습니다. 실명은 쓰지 마세요.","칸 이름/제목":"제목","칸 이름/내용":"내용","칸 이름/댓글":"댓글","알림/운영자 표시":"운영자","알림/불러오는 중":"불러오는 중입니다.","알림/글이 없을 때":"아직 글이 없습니다. 첫 글을 남겨 주세요.","알림/댓글이 없을 때":"아직 댓글이 없습니다.","알림/숨긴 글이 없을 때":"숨긴 글이 없습니다.","알림/올린 뒤":"올렸습니다.","알림/막을 단어가 있을 때":"쓸 수 없는 단어가 있습니다. 고쳐서 다시 올려 주세요.","알림/연락처가 있을 때":"전화번호나 주민등록번호로 보이는 숫자가 있습니다. 개인정보를 지우고 다시 올려 주세요.","알림/별명을 쓸 수 없을 때":"쓸 수 없는 별명입니다. 운영자로 보이는 이름은 쓸 수 없습니다.","알림/별명이 겹칠 때":"다른 사람이 쓰고 있는 별명입니다. 다른 별명을 정해 주세요.","알림/신고 확인":"이 글을 신고할까요? 운영자가 확인합니다.","알림/신고한 뒤":"신고했습니다.","알림/이미 신고했을 때":"이미 신고한 글입니다.","알림/삭제 확인":"이 글을 지울까요? 되돌릴 수 없습니다.","알림/이용 제한 확인":"이 이용자가 더는 게시판을 쓰지 못하게 할까요?","알림/탈퇴 확인":"내가 쓴 글과 댓글, 로그인 정보를 모두 지울까요? 되돌릴 수 없습니다.","알림/탈퇴한 뒤":"탈퇴했습니다. 글과 댓글을 모두 지웠습니다.","알림/이용이 제한됐을 때":"이용이 제한된 계정입니다. 문의는 jpopyeeul@gmail.com로 보내 주세요.","알림/로그인하지 못했을 때":"로그인하지 못했습니다. 팝업 차단을 풀고 다시 시도해 주세요. 카카오톡 같은 앱 안에서는 로그인할 수 없으니 Chrome이나 Safari로 열어 주세요.","알림/저장하지 못했을 때":"저장하지 못했습니다. 글은 20초에 하나씩 올릴 수 있습니다. 잠시 뒤 다시 시도해 주세요.","알림/불러오지 못했을 때":"게시판을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.","알림/회원 글을 불러오지 못했을 때":"게시판 글을 불러오지 못했습니다. 잠시 뒤 새로 고침해 주세요.","알림/미리보기 안내":"미리보기입니다. 실제 로그인이 아니며, 새로 고치면 쓴 글이 사라집니다. 이 안내는 내 컴퓨터에서만 보입니다."}}}</script>
 <script type="module" src="assets/community.js"></script>
 <script type="module" src="assets/board.js"></script>
 </body>

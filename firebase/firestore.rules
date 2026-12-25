@@ -12,6 +12,8 @@ service cloud.firestore {
     }
     // 문서 번호 앞 13자리는 시각입니다. 날짜를 속여 맨 위에 올리지 못하게 1시간 안쪽만 받습니다.
     function near(ms) { return ms > request.time.toMillis() - 3600000 && ms < request.time.toMillis() + 3600000; }
+    // 띄어쓰기, 밑줄, 대소문자만 다른 별명은 같은 별명으로 봅니다. board-firebase.js의 nameRef와 같아야 합니다.
+    function nameKey(name) { return name.replace('[ _]', '').lower(); }
     function len(s, max) { return s is string && s.size() <= max && s.trim().size() > 0; }
 
     // 글과 댓글에 공통: 본인 별명, 처음에는 신고 0건, 20초에 하나
@@ -39,7 +41,9 @@ service cloud.firestore {
       allow get: if canRead();
       allow list: if canList();
       allow create: if member() && id.matches('^[0-9]{13}[A-Za-z0-9]{8}$') && near(9999999999999 - int(id[0:13]))
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'staff', 'title', 'tag', 'video', 'body', 'createdAt', 'hidden', 'reports'])
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'staff', 'board', 'title', 'tag', 'video', 'body', 'createdAt', 'hidden', 'reports'])
+        // 채널주 게시판(channel)에는 관리자만 씁니다.
+        && (request.resource.data.board == 'user' || (request.resource.data.board == 'channel' && admin()))
         && len(request.resource.data.tag, 10) && (!('video' in request.resource.data) || (request.resource.data.video is string && request.resource.data.video.matches('^[A-Za-z0-9_-]{11}$')))
         && len(request.resource.data.title, 60) && len(request.resource.data.body, 1000) && validNew(request.resource.data);
       allow update: if isModeration() || isReport('posts', id);
@@ -64,12 +68,21 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['name', 'joinedAt', 'lastAt'])
         && request.resource.data.name is string && request.resource.data.name.matches('^[가-힣A-Za-z0-9ぁ-んァ-ヶ一-龥_ ]{2,12}$')
         && request.resource.data.name.trim() == request.resource.data.name
-        && (admin() || !request.resource.data.name.replace('[ _]', '').lower().matches('.*(운영|관리자|예을|yeeul|admin).*'))
+        && (admin() || !nameKey(request.resource.data.name).matches('.*(운영|관리자|예을|yeeul|admin).*'))
+        && getAfter(/databases/$(db)/documents/names/$(nameKey(request.resource.data.name))).data.uid == me()
         && request.resource.data.joinedAt == request.time && request.resource.data.lastAt == request.time;
       allow update: if google() && uid == me()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastAt'])
         && request.resource.data.lastAt == request.time && resource.data.lastAt < request.time - duration.value(20, 's');
-      allow delete: if google() && uid == me();
+      allow delete: if google() && uid == me() && !existsAfter(/databases/$(db)/documents/names/$(nameKey(resource.data.name)));
+    }
+
+    // 쓰고 있는 별명. 문서가 이미 있으면 만들 수 없어 같은 별명을 두 사람이 쓰지 못합니다. 탈퇴할 때만 지웁니다.
+    match /names/{key} {
+      allow get: if google();
+      allow create: if google() && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == me()
+        && nameKey(getAfter(/databases/$(db)/documents/users/$(me())).data.name) == key;
+      allow delete: if google() && resource.data.uid == me() && !existsAfter(/databases/$(db)/documents/users/$(me()));
     }
 
     match /reports/{id} {

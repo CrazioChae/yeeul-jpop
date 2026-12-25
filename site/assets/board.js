@@ -1,6 +1,6 @@
-// 구글 로그인 게시판. 글은 누구나 보고, 로그인한 사람이 글과 댓글을 씁니다. 목록은 community.js가 유튜브 글과 섞어 보여 줍니다.
+// 구글 로그인 게시판. 글은 누구나 보고, 로그인한 사람이 글과 댓글을 씁니다. 채널주 게시판에는 운영자만 글을 씁니다. 목록은 community.js가 그립니다.
 // 저장은 board-firebase.js, 읽기는 board-read.js, 권한은 firebase/firestore.rules가 맡습니다.
-import { boardOn, el, feed, findVideo, focusIn, makeRow, openPanel, put, topic, youtubeRow } from './community.js';
+import { board, boardOn, el, feeds, findVideo, focusIn, makeRow, openPanel, put, topic, youtubeRow } from './community.js';
 const $ = (s) => document.querySelector(s);
 const { config, words = [], tags = [], t: TXT = {} } = JSON.parse($('#page-text')?.textContent ?? '{}').board ?? {};
 const t = (key) => TXT[key] ?? key;
@@ -11,7 +11,8 @@ const fmt = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'l
 
 const dayKey = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'medium' });
 
-let store, read, opening, me = null, posts = [];
+const posts = { channel: [], user: [] };
+let store, read, opening, me = null;
 
 const button = (text, onclick, cls = 'btn btn-ghost btn-sm') => el('button', { type: 'button', className: cls, textContent: text, onclick });
 const say = (key) => { out.textContent = key ? t(key) : ''; };
@@ -21,7 +22,7 @@ async function run(btn, fn, fail = '알림/저장하지 못했을 때') {
   if (btn.disabled) return;
   btn.disabled = true;
   say('');
-  try { await fn(); } catch (e) { console.warn(e.code ?? e.message); say(e.message === 'already' ? '알림/이미 신고했을 때' : fail); } finally { btn.disabled = false; }
+  try { await fn(); } catch (e) { console.warn(e.code ?? e.message); say({ already: '알림/이미 신고했을 때', taken: '알림/별명이 겹칠 때' }[e.message] ?? fail); } finally { btn.disabled = false; }
 }
 
 function open() {
@@ -82,7 +83,7 @@ function composer({ parent, done }) {
   const form = el('form', { className: 'bd-form' }, tag && field(t('칸 이름/말머리'), tag), title && field(t('칸 이름/제목'), title), field(t(parent ? '칸 이름/댓글' : '칸 이름/내용'), body), el('div', { className: 'btn-row' }, ok));
   form.onsubmit = (e) => {
     e.preventDefault();
-    const x = { body: body.value.trim(), ...(parent ? { parent } : { title: title.value.trim(), tag: tag.value, ...(topic.video && { video: topic.video.id }) }) };
+    const x = { body: body.value.trim(), ...(parent ? { parent } : { board: board.now, title: title.value.trim(), tag: tag.value, ...(topic.video && { video: topic.video.id }) }) };
     if (!x.body || (!parent && !x.title)) return;
     const bad = problem(`${x.title ?? ''} ${x.body}`);
     if (bad) return say(bad);
@@ -111,7 +112,7 @@ function card(x, refresh) {
     el('p', { className: 'bd-body', textContent: x.body }), el('div', { className: 'bd-act' }, ...actions(x, refresh)));
 }
 
-// 회원 글 한 줄. 영상과 댓글은 글을 펼칠 때 불러옵니다.
+// 글 한 줄. 영상과 댓글은 글을 펼칠 때 불러옵니다.
 function postRow(x) {
   const video = el('div', { className: 'bd-video' }), comments = el('ul', { className: 'bd-list' });
   const load = async () => {
@@ -121,7 +122,7 @@ function postRow(x) {
   const reply = me ? composer({ parent: x.id, done: load }) : button(t('버튼/댓글 로그인'), () => openPanel());
   const node = makeRow({
     key: dayKey.format(x.at), id: x.id, tag: x.tag ?? '', title: x.title, who: who(x), date: dayKey.format(x.at).slice(0, 10),
-    body: [el('p', { textContent: x.body }), video, el('div', { className: 'bd-act' }, el('time', { className: 'bd-meta', dateTime: x.at.toISOString(), textContent: fmt.format(x.at) }), ...actions(x, async () => { posts = posts.filter((y) => y.id !== x.id); show(); })),
+    body: [el('p', { textContent: x.body }), video, el('div', { className: 'bd-act' }, el('time', { className: 'bd-meta', dateTime: x.at.toISOString(), textContent: fmt.format(x.at) }), ...actions(x, async () => { for (const k in posts) posts[k] = posts[k].filter((y) => y.id !== x.id); show(board.now); })),
       el('div', { className: 'bd-replies' }, el('h3', { textContent: t('버튼/댓글 보기') }), comments, reply)],
   });
   const box = node.firstElementChild;
@@ -136,34 +137,43 @@ function postRow(x) {
   return node;
 }
 
-const show = (first = false) => put('member', posts.map(postRow), { first });
-let loading = false;
-async function load(append = false, first = false) {
-  if (loading) return;
-  loading = true;
+const show = (name, first = false) => put(name, posts[name].map(postRow), { first });
+async function load(name = board.now, { append = false, first = false } = {}) {
+  const feed = feeds[name];
+  if (feed.loading) return;
+  feed.loading = true;
   try {
-    const got = await read.list(append ? posts.at(-1)?.id : null);
-    posts = append ? [...posts, ...got.items] : got.items;
-    feed.oldest = posts.length ? dayKey.format(posts.at(-1).at) : '';
-    feed.next = got.more ? () => load(true) : null;
+    const got = await read.list(name, append ? feed.last : null);
+    posts[name] = append ? [...posts[name], ...got.items] : got.items;
+    feed.last = got.last;
+    feed.oldest = got.oldest ? dayKey.format(got.oldest) : '';
+    feed.next = got.more ? () => load(name, { append: true }) : null;
+    feed.failed = false;
   } catch (e) {
-    // 회원 글을 못 불러와도 유튜브 글은 그대로 볼 수 있습니다.
+    // 게시판 글을 못 불러와도 유튜브 글은 그대로 볼 수 있습니다.
     console.warn(e.message);
     feed.next = null;
-    $('#board-fail').hidden = false;
+    feed.failed = true;
   }
-  loading = false;
-  show(first);
+  feed.loading = false;
+  feed.ready = true;
+  show(name, first);
 }
+// 읽는 양을 아끼려고 한 번도 보지 않은 게시판은 불러오지 않습니다.
+const reload = () => Promise.all(Object.keys(feeds).filter((k) => feeds[k].ready).map((k) => load(k)));
+// 채널주 게시판의 글쓰기 단추는 운영자에게만 보입니다.
+const canWrite = () => board.now === 'user' || !!me?.admin;
+const showWrite = () => { $('#cb-write').hidden = !canWrite(); };
+board.onchange = () => { say(''); showWrite(); if (!feeds[board.now].ready) load(); };
 
 async function showHidden() {
   const xs = await store.hidden();
-  hiddenBox.replaceChildren(...(xs.length ? xs.map((x) => card(x, async () => { await showHidden(); await load(); })) : [el('li', { className: 'bd-empty', textContent: t('알림/숨긴 글이 없을 때') })]));
+  hiddenBox.replaceChildren(...(xs.length ? xs.map((x) => card(x, async () => { await showHidden(); await reload(); })) : [el('li', { className: 'bd-empty', textContent: t('알림/숨긴 글이 없을 때') })]));
   hiddenBox.hidden = false;
 }
 
 function showMember() {
-  const leave = button(t('버튼/탈퇴'), () => confirm(t('알림/탈퇴 확인')) && run(leave, async () => { await store.leave(); flag(false); await load(); say('알림/탈퇴한 뒤'); openPanel(); }), 'bd-link');
+  const leave = button(t('버튼/탈퇴'), () => confirm(t('알림/탈퇴 확인')) && run(leave, async () => { await store.leave(); flag(false); await reload(); say('알림/탈퇴한 뒤'); }), 'bd-link');
   bar.replaceChildren(el('strong', { textContent: me.name }));
   if (me.admin) {
     const h = button(t('버튼/숨긴 글 보기'), () => run(h, async () => { if (hiddenBox.hidden) await showHidden(); else hiddenBox.hidden = true; h.setAttribute('aria-expanded', String(!hiddenBox.hidden)); }, '알림/불러오지 못했을 때'), 'bd-link');
@@ -173,15 +183,17 @@ function showMember() {
   bar.append(button(t('버튼/로그아웃'), signOut, 'bd-link'), leave);
   bar.hidden = false;
   // 새 글이 맨 위에 보이도록 첫 쪽으로 돌아갑니다.
-  view.replaceChildren(composer({ done: async () => { await load(false, true); openPanel(false); } }));
-  if (!$('#board').hidden) focusIn();
+  view.replaceChildren(composer({ done: async () => { await load(board.now, { first: true }); openPanel(false); } }));
+  // 댓글을 쓰려고 로그인했으면 글쓰기 칸을 닫습니다.
+  if (!canWrite()) openPanel(false); else if (!$('#board').hidden) focusIn();
 }
 
 function onUser(u) {
   const was = me;
   me = u.state === 'in' ? u.me : null;
   if (!me) { bar.hidden = hiddenBox.hidden = true; bar.replaceChildren(); }
-  if (!!was !== !!me && posts.length) show(); // 단추가 달라지므로 다시 그립니다.
+  showWrite();
+  if (!!was !== !!me && posts[board.now].length) show(board.now); // 단추가 달라지므로 다시 그립니다.
   if (config && (u.state === 'in' || u.state === 'new')) flag(true);
   if (u.state === 'in') return showMember();
   if (u.state === 'new') { showJoin(); return focusIn(); }
@@ -195,6 +207,7 @@ if (boardOn) {
   document.querySelectorAll('[data-board]').forEach((x) => { x.hidden = false; });
   document.querySelectorAll('[data-noboard]').forEach((x) => { x.hidden = true; });
   if (!config) $('#board-demo').hidden = false;
+  showWrite();
   showOut();
   if (config) {
     read = (await import('./board-read.js')).reader(config);

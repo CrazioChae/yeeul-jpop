@@ -2,7 +2,7 @@
 export async function connect(_, onUser) {
   const me = { uid: 'me', name: '', admin: true };
   let n = 0;
-  const make = (x) => ({ id: String(++n), col: x.parent ? 'comments' : 'posts', staff: false, hidden: false, reports: 0, at: new Date(Date.now() - (9 - n) * 36e5), ...x });
+  const make = (x) => ({ id: String(++n), col: x.parent ? 'comments' : 'posts', board: 'user', staff: false, hidden: false, reports: 0, at: new Date(Date.now() - (9 - n) * 36e5), ...x });
   let all = [
     make({ uid: 'a', name: '견본 이용자 1', title: '견본 글입니다', tag: '일상', body: '게시판이 어떻게 보이는지 확인하는 글입니다.\n줄을 바꿔도 그대로 나옵니다.' }),
     make({ uid: 'b', name: '견본 이용자 2', title: '댓글이 있는 견본 글', tag: '곡 추천', body: '아래에 견본 댓글이 있습니다.' }),
@@ -15,8 +15,8 @@ export async function connect(_, onUser) {
   return {
     login: async () => onUser(me.name ? { state: 'in', me } : { state: 'new' }),
     logout: async () => onUser({ state: 'out' }),
-    join: async (name) => { me.name = name; onUser({ state: 'in', me }); },
-    list: async () => ({ items: show((x) => !x.parent && !x.hidden).reverse(), more: false }),
+    join: async (name) => { if (all.some((x) => x.name.replace(/[ _]/g, '') === name.replace(/[ _]/g, ''))) throw new Error('taken'); me.name = name; onUser({ state: 'in', me }); },
+    list: async (board) => ({ items: show((x) => !x.parent && !x.hidden && x.board === board).reverse(), more: false }),
     comments: async (parent) => show((x) => x.parent === parent && !x.hidden),
     hidden: async () => show((x) => x.hidden),
     add: async (x) => { all.push(make({ ...x, uid: 'me', name: me.name, staff: true, at: new Date() })); },

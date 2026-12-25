@@ -111,13 +111,15 @@ const noticeHtml = `<section class="stage stage-compact" id="notice">
 </dialog>`;
 
 const postsHtml = `<section id="posts" aria-label="${m.plain('화면 위쪽/큰 제목')}">
-      <div class="tool cb">
+      <div class="tool cb">${boardOn ? `
+        <div class="cb-tabs" id="cb-tabs" role="group" aria-label="${b.plain('안내/게시판 고르기')}" data-board hidden>${[['channel', '채널주 게시판 이름'], ['user', '이용자 게시판 이름']].map(([id, k]) => `<button type="button" data-tab="${id}" aria-pressed="${id === 'channel'}">${b(`안내/${k}`)}</button>`).join('')}</div>` : ''}
         <div class="cb-head">
           <p${boardOn ? ' data-noboard' : ''}>${m('커뮤니티 게시판/설명')}</p>${boardOn ? `
-          <p data-board hidden>${b('안내/설명')}</p>` : ''}
+          <p data-for="channel" hidden>${b('안내/채널주 게시판 설명')}</p>
+          <p data-for="user" hidden>${b('안내/이용자 게시판 설명')}</p>` : ''}
           <div class="btn-row">
             <button class="btn btn-accent btn-sm" type="button" id="cb-write" aria-expanded="false" aria-controls="cb-form">${m('커뮤니티 게시판/글쓰기 버튼')}</button>
-            ${ext(YT + '/community', m('커뮤니티 게시판/전체 보기 버튼'), 'btn btn-ghost btn-sm')}
+            ${ext(YT + '/community', m('커뮤니티 게시판/전체 보기 버튼'), 'btn btn-ghost btn-sm').replace('<a ', '<a data-for="channel" ')}
           </div>
         </div>
         <form id="cb-form" hidden>
@@ -468,7 +470,7 @@ ${tearUp()}
     ${postsHtml}
   </div>
 </section>`,
-  texts: { community: { copied: m.text('글쓰기/복사한 뒤'), blocked: m.text('글쓰기/YouTube가 열리지 않았을 때'), copyFailed: m.text('글쓰기/복사하지 못했을 때'), go: m.text('커뮤니티 게시판/바로가기 버튼'), source: m.text('커뮤니티 게시판/출처 표시'), photo: PHOTO }, ...(boardOn && { board: boardTexts }) },
+  texts: { community: { none: m.text('커뮤니티 게시판/글이 없을 때'), copied: m.text('글쓰기/복사한 뒤'), blocked: m.text('글쓰기/YouTube가 열리지 않았을 때'), copyFailed: m.text('글쓰기/복사하지 못했을 때'), go: m.text('커뮤니티 게시판/바로가기 버튼'), source: m.text('커뮤니티 게시판/출처 표시'), photo: PHOTO }, ...(boardOn && { board: boardTexts }) },
   head: '\n<link rel="stylesheet" href="assets/board.css">',
   script: '<script type="module" src="assets/community.js"></script>' + (boardOn ? '\n<script type="module" src="assets/board.js"></script>' : ''),
 });

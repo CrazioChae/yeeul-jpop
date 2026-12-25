@@ -31,7 +31,11 @@ export function reader(config) {
   const shown = { hidden: { booleanValue: false } };
   return {
     // 글 번호가 최신순이라 번호 순서대로 읽으면 새 글부터 나옵니다.
-    async list(after) { const items = await rows('posts', shown, PAGE, after); return { items, more: items.length === PAGE }; },
+    // 게시판을 나누기 전에 운영자가 쓴 글에는 board가 없어, 채널주 게시판은 운영자 글에서 이용자 게시판 글을 뺍니다.
+    async list(board, after) {
+      const got = await rows('posts', { ...(board === 'user' ? { board: { stringValue: 'user' } } : { staff: { booleanValue: true } }), ...shown }, PAGE, after);
+      return { items: got.filter((x) => board === 'user' || x.board !== 'user'), last: got.at(-1)?.id, oldest: got.at(-1)?.at, more: got.length === PAGE };
+    },
     comments: (parent) => rows('comments', { parent: { stringValue: parent }, ...shown }, 100),
     async youtube() { const d = await call('/settings/youtube'); return d ? sanitizePosts(JSON.parse(d.fields.json.stringValue)) : []; },
   };
