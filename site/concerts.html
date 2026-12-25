@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+JP:wght@700;900&family=Noto+Sans+KR:wght@400;600;700;900&display=swap">
 <script>(function(){var d=document.documentElement;try{var s=window.name==='design-preview'?{}:JSON.parse(localStorage.getItem('yeeul-design')||'{}');['accent','size','back','texture'].forEach(function(k){if(/^[a-z]+$/.test(s[k]||''))d.dataset[k]=s[k];});var t=localStorage.getItem('yeeul-theme');if(t!=='dark'&&t!=='light')t=s.theme||'light';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.dataset.theme=t==='dark'?'dark':'light';}catch(e){d.dataset.theme='light';}if(window.self!==window.top){d.classList.add('in-mobile-frame');}})();</script>
 <link rel="stylesheet" href="assets/style.css">
+<script type="module" src="assets/design-load.js" id="design-load" data-config="{&quot;apiKey&quot;:&quot;AIzaSyCKgPSlOAsyo_CjGFv877uP4DoAXtiCGwo&quot;,&quot;authDomain&quot;:&quot;yeeul-home.firebaseapp.com&quot;,&quot;projectId&quot;:&quot;yeeul-home&quot;,&quot;appId&quot;:&quot;1:681066172590:web:fd328df016854686a59d3f&quot;}"></script>
 </head>
 <body data-tab="concerts">
 <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -186,7 +187,7 @@ mb.addEventListener('click',function(){
 });})();</script>
 <script type="module" src="assets/drag.js"></script>
 <script type="module" src="assets/live.js"></script>
-<script type="application/json" id="page-text">{"failed":["일정을 불러오지 못했습니다","잠시 뒤 페이지를 새로 고쳐 다시 시도해 주세요."],"note":"예매 전 공식 공지를 꼭 확인해 주세요.","done":"마감","doneLink":"공연 정보 ↗","noJump":"등록된 일정이 없습니다","none":["내한 공연 일정을 준비 중입니다","곧 J-POP 아티스트의 내한 공연과 예매 일정이 업데이트됩니다. 놓친 공연 소식이 있다면 제보해 주세요."],"noneOnDay":["선택한 날짜에 등록된 공연이 없습니다","날짜를 다시 누르면 이번 달 전체 일정으로 돌아갑니다."],"noneInList":["조건에 맞는 공연 일정이 없습니다","다른 달로 이동하거나 검색어를 지워 확인해 보세요."]}</script>
+<script type="application/json" id="page-text">{"failed":["일정을 불러오지 못했습니다","잠시 뒤 페이지를 새로 고쳐 다시 시도해 주세요."],"note":"예매 전 공식 공지를 꼭 확인해 주세요.","done":"마감","doneLink":"공연 정보 ↗","noJump":"등록된 일정이 없습니다","cal":{"add":"내 캘린더에 등록","google":"Google 캘린더 ↗","file":"iPhone·다른 캘린더","timed":"끝나는 시각은 확인되지 않아 시작부터 2시간으로 넣었습니다.","changed":"일정이 바뀌어도 내 캘린더에는 반영되지 않으니 공식 공지를 확인해 주세요."},"none":["내한 공연 일정을 준비 중입니다","곧 J-POP 아티스트의 내한 공연과 예매 일정이 업데이트됩니다. 놓친 공연 소식이 있다면 제보해 주세요."],"noneOnDay":["선택한 날짜에 등록된 공연이 없습니다","날짜를 다시 누르면 이번 달 전체 일정으로 돌아갑니다."],"noneInList":["조건에 맞는 공연 일정이 없습니다","다른 달로 이동하거나 검색어를 지워 확인해 보세요."]}</script>
 <script type="module" src="assets/concerts.js"></script>
 </body>
 </html>

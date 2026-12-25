@@ -1,3 +1,5 @@
+import { googleUrl } from './cal-event.js';
+
 const $ = (s) => document.querySelector(s);
 
 // 화면에 나오는 글은 문구/*.md에서 옵니다. 여기 적힌 글은 못 읽었을 때만 씁니다.
@@ -120,6 +122,16 @@ function renderCard(c) {
       rel: 'noopener',
       textContent: done ? TXT.doneLink ?? '공연 정보 ↗' : '예매·공지 링크 ↗',
     }));
+  }
+  // 등록 창과 일정 파일을 여는 것뿐이라 로그인이나 캘린더 권한이 필요 없습니다.
+  if (start && !done && TXT.cal) {
+    li.append(el('details', { className: 'cal-add' },
+      el('summary', { textContent: TXT.cal.add }),
+      el('div', { className: 'cal-add-way' },
+        el('a', { href: googleUrl(c, TXT.cal), target: '_blank', rel: 'noopener', textContent: TXT.cal.google }),
+        el('a', { href: `cal/${c.id}.ics`, textContent: TXT.cal.file }),
+      ),
+    ));
   }
   return li;
 }

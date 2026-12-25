@@ -1,0 +1,15 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//YeEul JPOP//KO
+BEGIN:VEVENT
+UID:indigo-la-end-20270213@yeeul-jpop
+DTSTAMP:20261225T000000Z
+DTSTART;VALUE=DATE:20270213
+DTEND;VALUE=DATE:20270215
+SUMMARY:indigo la End ONEMAN LIVE in KOREA 「Blue Laundry」
+LOCATION:YES24 원더로크홀\, 서울
+DESCRIPTION:indigo la End\n오후 6시 시작\nhttps://ticket.yes24.com/Pe
+ rf/60869\n일정이 바뀌어도 내 캘린더에는 반영되지 않으
+ 니 공식 공지를 확인해 주세요.
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,17 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//YeEul JPOP//KO
+BEGIN:VEVENT
+UID:kurayamisaka-20270109@yeeul-jpop
+DTSTAMP:20261225T000000Z
+DTSTART:20270109T093000Z
+DTEND:20270109T113000Z
+SUMMARY:Aosaka: kurayamisaka & parannoul
+LOCATION:KT&G 상상마당 홍대 라이브홀\, 서울
+DESCRIPTION:kurayamisaka\n오후 6시 30분 시작 · 파란노을 합동 
+ 공연. 아티스트 공식 사이트에 매진으로 표시됨\nhttps://
+ ticket.yes24.com/Perf/60147\n끝나는 시각은 확인되지 않아 시
+ 작부터 2시간으로 넣었습니다. 일정이 바뀌어도 내 캘
+ 린더에는 반영되지 않으니 공식 공지를 확인해 주세요.
+END:VEVENT
+END:VCALENDAR

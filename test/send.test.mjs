@@ -90,5 +90,8 @@ test('개인 이메일과 키, 전달용 문서는 보내지 않습니다', (t) 
   assert.throws(() => sync(sh), /noreply/);
   assert.equal(leaks([{ path: '_AGENT/README.md' }, { path: 'site/x.js', text: 'AIza' + 'x'.repeat(35) }]).length, 2);
   assert.deepEqual(leaks([{ path: 'channel.config.json', text: 'AIza' + 'x'.repeat(35) }, { path: 'README.md', text: 'jpopyeeul@gmail.com' }]), []);
+  const key = { path: 'channel.config.json', text: 'AIza' + 'x'.repeat(35) };
+  assert.deepEqual(leaks([key, { path: 'site/admin.html', text: key.text }]), []);
+  assert.equal(leaks([key, { path: 'site/admin.html', text: 'AIza' + 'y'.repeat(35) }, { path: 'site/x.js', text: key.text }]).length, 2);
   assert.equal(slugOf('https://github.com/a/a.github.io.git'), 'a/a.github.io');
 });

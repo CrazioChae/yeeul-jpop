@@ -34,13 +34,13 @@
     "theme": "light"
   },
   "firebase": {
-    "apiKey": "",
-    "authDomain": "",
-    "projectId": "",
-    "appId": ""
+    "apiKey": "AIzaSyCKgPSlOAsyo_CjGFv877uP4DoAXtiCGwo",
+    "authDomain": "yeeul-home.firebaseapp.com",
+    "projectId": "yeeul-home",
+    "appId": "1:681066172590:web:fd328df016854686a59d3f"
   },
   "board": {
-    "open": false,
+    "open": true,
     "preview": true
   }
 }

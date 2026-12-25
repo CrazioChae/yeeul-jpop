@@ -1,9 +1,10 @@
 // site/*.html 생성기. 화면 구조만 여기에 있고, 글은 모두 문구/*.md에 있습니다.
 // 글을 고치려면 문구/*.md를, 구조를 고치려면 이 파일을 고친 뒤: npm run pages
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { loadNotices, loadPosts } from './posts.mjs';
 import { inline, open, unused } from './text.mjs';
 import { readDesign, sanitize } from '../site/assets/design.js';
+import { ics } from '../site/assets/cal-event.js';
 import { photo as ytPhoto } from '../site/assets/yt-post.js';
 
 // 문서를 잘못 고쳤을 때 어디가 문제인지만 알려 줍니다.
@@ -473,6 +474,8 @@ ${tearUp()}
 });
 
 /* 3. 내한 공연 */
+const calTexts = { add: k.text('달력/내 캘린더 버튼'), google: k.text('달력/구글 캘린더 버튼'), file: k.text('달력/다른 캘린더 버튼'), timed: k.text('달력/캘린더에 적는 끝나는 시각 안내'), changed: k.text('달력/캘린더에 적는 변경 안내') };
+
 page({
   file: 'concerts.html',
   tab: 'concerts',
@@ -555,6 +558,7 @@ ${tearUp()}
     done: k.text('달력/마감 표시'),
     doneLink: k.text('달력/마감한 공연 링크'),
     noJump: k.text('달력/이전·다음 일정이 없을 때'),
+    cal: calTexts,
     none: [k.text('일정이 없을 때/등록된 공연이 하나도 없을 때 제목'), k.text('일정이 없을 때/등록된 공연이 하나도 없을 때 설명')],
     noneOnDay: [k.text('일정이 없을 때/고른 날짜에 공연이 없을 때 제목'), k.text('일정이 없을 때/고른 날짜에 공연이 없을 때 설명')],
     noneInList: [k.text('일정이 없을 때/그 달이나 검색 결과에 공연이 없을 때 제목'), k.text('일정이 없을 때/그 달이나 검색 결과에 공연이 없을 때 설명')],
@@ -851,6 +855,14 @@ pages.push(['admin.html', `<!doctype html>
 </body>
 </html>
 `]);
+
+// 끝나지 않은 공연의 일정 파일. iPhone은 이 파일을 열면 바로 캘린더에 넣는 화면이 나옵니다.
+const calDir = new URL('../site/cal/', import.meta.url);
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+const { concerts } = JSON.parse(await readFile(new URL('../site/data/concerts.json', import.meta.url), 'utf8'));
+await rm(calDir, { recursive: true, force: true });
+await mkdir(calDir, { recursive: true });
+await Promise.all(concerts.filter((x) => x.startDate && (x.endDate || x.startDate) >= today).map((x) => writeFile(new URL(`${x.id}.ics`, calDir), ics(x, calTexts))));
 
 await Promise.all(pages.map(([file, html]) => writeFile(new URL(`../site/${file}`, import.meta.url), html)));
 console.log(`화면 ${pages.length}개를 만들었습니다.`);

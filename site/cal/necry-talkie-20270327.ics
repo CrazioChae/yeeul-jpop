@@ -1,0 +1,17 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//YeEul JPOP//KO
+BEGIN:VEVENT
+UID:necry-talkie-20270327@yeeul-jpop
+DTSTAMP:20261225T000000Z
+DTSTART:20270327T080000Z
+DTEND:20270327T100000Z
+SUMMARY:Necry Talkie 1st Live in Korea
+LOCATION:홍대 롤링홀\, 서울
+DESCRIPTION:네크라이토키 (Necry Talkie)\n오후 5시 시작\nhttps:/
+ /nol.yanolja.com/ticket/products/26015072\n끝나는 시각은 확인되
+ 지 않아 시작부터 2시간으로 넣었습니다. 일정이 바뀌
+ 어도 내 캘린더에는 반영되지 않으니 공식 공지를 확인
+ 해 주세요.
+END:VEVENT
+END:VCALENDAR

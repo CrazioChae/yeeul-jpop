@@ -1,0 +1,17 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//YeEul JPOP//KO
+BEGIN:VEVENT
+UID:cho-q-may-20270123@yeeul-jpop
+DTSTAMP:20261225T000000Z
+DTSTART:20270123T100000Z
+DTEND:20270123T120000Z
+SUMMARY:Cho Q May 「Starlight Map Tour」
+LOCATION:YES24 원더로크홀\, 서울
+DESCRIPTION:Cho Q May\n오후 7시 시작\nhttps://ticket.melon.com/perfor
+ mance/index.htm?prodId=214199\n끝나는 시각은 확인되지 않아 
+ 시작부터 2시간으로 넣었습니다. 일정이 바뀌어도 내 
+ 캘린더에는 반영되지 않으니 공식 공지를 확인해 주세
+ 요.
+END:VEVENT
+END:VCALENDAR

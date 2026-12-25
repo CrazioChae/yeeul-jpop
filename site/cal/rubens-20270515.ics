@@ -1,0 +1,16 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//YeEul JPOP//KO
+BEGIN:VEVENT
+UID:rubens-20270515@yeeul-jpop
+DTSTAMP:20261225T000000Z
+DTSTART;VALUE=DATE:20270515
+DTEND;VALUE=DATE:20270516
+SUMMARY:rubens Live Tour 2027 "osmo"
+LOCATION:vel.R\, 서울
+DESCRIPTION:rubens\n시작 시간과 예매 일정은 아직 발표되지 
+ 않음\nhttps://rubens.jp/news/rubens.jp-news-livetour-osmo\n일정이 
+ 바뀌어도 내 캘린더에는 반영되지 않으니 공식 공지를 
+ 확인해 주세요.
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,15 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//YeEul JPOP//KO
+BEGIN:VEVENT
+UID:oyamada-sohei-20270110@yeeul-jpop
+DTSTAMP:20261225T000000Z
+DTSTART;VALUE=DATE:20270110
+DTEND;VALUE=DATE:20270111
+SUMMARY:Oyamada Sohei Acoustic Live in Seoul
+LOCATION:KT&G 상상마당 홍대 라이브홀\, 서울
+DESCRIPTION:오야마다 소헤이 (Oyamada Sohei)\nhttps://www.ticketlink
+ .co.kr/product/67336\n일정이 바뀌어도 내 캘린더에는 반영
+ 되지 않으니 공식 공지를 확인해 주세요.
+END:VEVENT
+END:VCALENDAR

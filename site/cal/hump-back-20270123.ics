@@ -1,0 +1,16 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//YeEul JPOP//KO
+BEGIN:VEVENT
+UID:hump-back-20270123@yeeul-jpop
+DTSTAMP:20261225T000000Z
+DTSTART:20270123T090000Z
+DTEND:20270123T110000Z
+SUMMARY:Hump Back "HELLO ANEW TOUR SEOUL 2027"
+LOCATION:YES24 라이브홀\, 서울
+DESCRIPTION:험프백 (Hump Back)\n오후 6시 시작\nhttps://ticket.yes2
+ 4.com/Perf/60207\n끝나는 시각은 확인되지 않아 시작부터 2
+ 시간으로 넣었습니다. 일정이 바뀌어도 내 캘린더에는 
+ 반영되지 않으니 공식 공지를 확인해 주세요.
+END:VEVENT
+END:VCALENDAR

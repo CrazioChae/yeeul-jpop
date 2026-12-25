@@ -17,9 +17,11 @@ export const run = (cmd, args, { ok = false, show = false } = {}) => {
 // 공개하면 안 되는 것이 섞였는지 봅니다. files: [{ path, text }]
 export function leaks(files) {
   const found = [];
+  // Firebase 웹 설정의 키는 브라우저에 공개되는 값입니다. channel.config.json에 적힌 그 키만 화면 파일에 있어도 됩니다.
+  const web = files.find((f) => f.path === 'channel.config.json')?.text?.match(/AIza[\w-]{30,}/g) ?? [];
   for (const { path, text = '' } of files) {
     if (/^(_AGENT|전달용|\.claude|미리보기)\/|(^|\/)\.env|\.zip$|^AGENTS\.md$/.test(path)) found.push(`${path}: 공개하면 안 되는 파일`);
-    if (/AIza[\w-]{30,}/.test(text) && path !== 'channel.config.json') found.push(`${path}: Google API 키`);
+    if ((text.match(/AIza[\w-]{30,}/g) ?? []).some((k) => !(web.includes(k) && /^(channel\.config\.json|site\/[^/]+\.html)$/.test(path)))) found.push(`${path}: Google API 키`);
     if (/\b(gh[pousr]_\w{30,}|github_pat_\w{30,})|BEGIN [A-Z ]*PRIVATE KEY/.test(text)) found.push(`${path}: 비밀 키`);
     for (const [mail] of text.matchAll(/[\w.+-]+@(gmail|naver|daum|hanmail|kakao|outlook|hotmail|icloud)\.(com|net)\b/gi))
       if (mail.toLowerCase() !== 'jpopyeeul@gmail.com') found.push(`${path}: 개인 이메일로 보이는 주소`);

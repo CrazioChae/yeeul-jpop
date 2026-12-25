@@ -1,0 +1,16 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//YeEul JPOP//KO
+BEGIN:VEVENT
+UID:idolish7-20270213@yeeul-jpop
+DTSTAMP:20261225T000000Z
+DTSTART;VALUE=DATE:20270213
+DTEND;VALUE=DATE:20270214
+SUMMARY:IDOLiSH7 VISIBLIVE TOUR "4WARD JOURNEY" in SEOUL
+LOCATION:고려대학교 화정체육관\, 서울
+DESCRIPTION:IDOLiSH7\n오후 2시\, 오후 7시 시작\nhttps://ticket.mel
+ on.com/performance/index.htm?prodId=214447\n일정이 바뀌어도 내 
+ 캘린더에는 반영되지 않으니 공식 공지를 확인해 주세
+ 요.
+END:VEVENT
+END:VCALENDAR
