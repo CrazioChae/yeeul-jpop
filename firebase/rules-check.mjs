@@ -417,6 +417,82 @@ await yes('관리자가 글과 사진 지우기', clear('boss', g1));
 const many = Array.from({ length: 10 }, () => pid());
 for (const id of many) await withPics([10, 10, 10], { id });
 await yes('탈퇴할 때 글 10개와 사진 30장 한꺼번에 지우기', clear('pic', ...many));
+
+// 출석과 등급
+{
+  await raw(async (db) => { for (const u of ['day', 'dey']) await F.setDoc(F.doc(db, 'users', u), { name: u, key: leftId(u), joinedAt: old(), lastAt: old() }); });
+  const today = Math.floor((Date.now() + 324e5) / 864e5), go = (x, uid = 'day', who = uid) => F.updateDoc(F.doc(as(uid), 'users', who), x);
+  await no('출석을 한꺼번에 여러 날', go({ days: 5, day: today }));
+  await no('내일 날짜로 출석', go({ days: 1, day: today + 1 }));
+  await no('어제 날짜로 출석', go({ days: 1, day: today - 1 }));
+  await no('날짜 없이 출석', go({ days: 1 }));
+  await no('남의 출석', go({ days: 1, day: today }, 'dey', 'day'));
+  await yes('첫 출석', go({ days: 1, day: today }));
+  await no('같은 날 두 번 출석', go({ days: 2, day: today }));
+  await raw((db) => F.updateDoc(F.doc(db, 'users', 'day'), { day: today - 1 }));
+  await no('출석 일수 그대로', go({ days: 1, day: today }));
+  await yes('다음 날 출석', go({ days: 2, day: today }));
+  await yes('등급을 붙인 글', write('day', { lv: 2 }));
+  for (const lv of [0, 10, '2', 2.5]) { await rest('day'); await no(`이상한 등급 ${lv}`, write('day', { lv })); }
+}
+
+// 별명 바꾸기
+{
+  await raw(async (db) => { for (const [u, name] of [['nam', '나나'], ['nem', '네네'], ['nom', 'no m']]) { await F.setDoc(F.doc(db, 'users', u), { name, key: leftId(u), joinedAt: old(), lastAt: old() }); await F.setDoc(F.doc(db, 'names', keyOf(name)), { uid: u }); } });
+  const rename = (uid, was, name, { drop = true, take = true, x = {} } = {}) => { const db = as(uid), b = F.writeBatch(db); b.update(F.doc(db, 'users', uid), { name, nameAt: now(), ...x }); if (take) b.set(F.doc(db, 'names', keyOf(name)), { uid }); if (drop) b.delete(F.doc(db, 'names', keyOf(was))); return b.commit(); };
+  await no('다른 사람이 쓰는 별명으로', rename('nam', '나나', '네네'));
+  await no('전 별명을 내놓지 않고', rename('nam', '나나', '나비', { drop: false }));
+  await no('새 별명을 맡지 않고', rename('nam', '나나', '나비', { take: false }));
+  await no('운영자로 보이는 별명으로', rename('nam', '나나', '운영자님'));
+  await no('쓸 수 없는 글자로', rename('nam', '나나', '나!비'));
+  await no('다른 칸도 함께', rename('nam', '나나', '나비', { x: { days: 100 } }));
+  await no('회원 정보 없이 별명만 풀기', F.deleteDoc(F.doc(as('nam'), 'names', '나나')));
+  const post = pid(), said = cid(), theirs = pid(), seed = (col, id, uid) => raw((db) => F.setDoc(F.doc(db, col, id), { uid, name: '나나', staff: false, title: '글', tag: '자유', board: 'user', parent: post, body: '글', createdAt: old(), hidden: false, reports: 0 }));
+  await seed('posts', post, 'nam'); await seed('comments', said, 'nam'); await seed('posts', theirs, 'nem');
+  const fix = (col, id, x) => F.updateDoc(F.doc(as('nam'), col, id), x);
+  await yes('별명 바꾸기', rename('nam', '나나', '나비'));
+  await no('30일 안에 다시 바꾸기', rename('nam', '나비', '나방'));
+  await yes('내 예전 글의 별명 고치기', fix('posts', post, { name: '나비' }));
+  await yes('내 예전 댓글의 별명 고치기', fix('comments', said, { name: '나비' }));
+  await no('글에 다른 별명 적기', fix('posts', post, { name: '네네' }));
+  await no('남의 글의 별명 고치기', fix('posts', theirs, { name: '나비' }));
+  await no('별명과 함께 운영자 표시', fix('posts', post, { name: '나비', staff: true }));
+  await raw((db) => F.updateDoc(F.doc(db, 'users', 'nam'), { nameAt: F.Timestamp.fromMillis(Date.now() - 31 * 864e5) }));
+  await yes('30일 뒤 다시 바꾸기', rename('nam', '나비', '나나'));
+  await yes('띄어쓰기만 바꾸기', rename('nom', 'no m', 'NoM', { drop: false, take: false }));
+  await ban('boss', 'nem');
+  await no('이용이 제한된 사람이 바꾸기', rename('nem', '네네', '노노'));
+}
+
+// 아티스트 소식
+{
+  const link = 'https://example.com/a', news = (x = {}) => ({ board: 'news', sources: [link], ai: true, ...x });
+  await raw((db) => F.setDoc(F.doc(db, 'users', 'nws'), { name: 'nws', key: leftId('nws'), joinedAt: old(), lastAt: old() }));
+  await rest('boss'); await yes('관리자가 소식 올리기', write('boss', news()));
+  await yes('관리자는 20초를 기다리지 않음', write('boss', news({ sources: [link, link, link] })));
+  await rest('nws'); await no('회원이 소식 올리기', write('nws', news()));
+  await rest('nws'); await no('회원 글에 출처', write('nws', { sources: [link] }));
+  await rest('nws'); await no('회원 글에 AI 표시', write('nws', { ai: true }));
+  for (const sources of [[], [link, link, link, link], ['javascript:alert(1)'], [5], link, [`https://${'a'.repeat(500)}`]]) await no(`이상한 출처 ${JSON.stringify(sources).slice(0, 30)}`, write('boss', news({ sources })));
+  await yes('방문자가 소식 목록 보기', Q(guest(), 'posts', F.where('hidden', '==', false), F.where('board', '==', 'news'), F.limit(20)));
+
+  const key = 'a'.repeat(64), sha = (t) => createHash('sha256').update(t).digest('hex'), id = () => sha(rand() + rand()).slice(0, 32);
+  const setKey = (uid, x = {}) => F.setDoc(F.doc(as(uid), 'settings', 'news'), { key, at: now(), ...x });
+  const draft = (x = {}, { at = id(), by = key, sig, db = guest() } = {}) => { const d = { title: '초안', body: '내용', tag: '정보', sources: [link], state: 'new', createdAt: now(), ...x }; return F.setDoc(F.doc(db, 'drafts', at), { ...d, sig: sig ?? sha(`${by}|${at}|${d.title}|${d.body}`) }); };
+  await no('열쇠를 만들기 전의 초안', draft());
+  await no('회원이 열쇠 만들기', setKey('nws')); await no('짧은 열쇠', setKey('boss', { key: 'abc' })); await yes('관리자가 열쇠 만들기', setKey('boss'));
+  await no('방문자가 열쇠 보기', F.getDoc(F.doc(guest(), 'settings', 'news'))); await no('회원이 열쇠 보기', F.getDoc(F.doc(as('nws'), 'settings', 'news'))); await yes('관리자가 열쇠 보기', F.getDoc(F.doc(as('boss'), 'settings', 'news')));
+  const at = id();
+  await yes('서명이 맞는 초안', draft({}, { at }));
+  await no('같은 기사의 초안을 다시', draft({}, { at }));
+  await no('다른 열쇠로 서명', draft({}, { by: 'b'.repeat(64) })); await no('서명 없이', draft({}, { sig: '' })); await no('다른 초안의 서명', draft({}, { sig: sha(`${key}|${at}|초안|내용`) }));
+  await no('바로 올린 것으로 표시한 초안', draft({ state: 'posted' })); await no('긴 초안', draft({ body: '가'.repeat(1001) })); await no('출처 없는 초안', draft({ sources: [] })); await no('다른 칸이 있는 초안', draft({ board: 'news' }));
+  const list = (db) => Q(db, 'drafts', F.where('state', '==', 'new'), F.limit(100));
+  await no('방문자가 초안 보기', list(guest())); await no('회원이 초안 보기', list(as('nws'))); await yes('관리자가 초안 보기', list(as('boss')));
+  const mark = (uid, x) => F.updateDoc(F.doc(as(uid), 'drafts', at), x);
+  await no('회원이 초안 버리기', mark('nws', { state: 'dropped', doneAt: now() })); await no('초안의 서명 바꾸기', mark('boss', { sig: 'x' }));
+  await yes('관리자가 초안 버리기', mark('boss', { state: 'dropped', doneAt: now() })); await no('버린 기사의 초안을 다시', draft({}, { at }));
+}
 console.log(`${n}개 가운데 ${n - bad}개 통과`);
 await env.cleanup();
 process.exit(bad ? 1 : 0);

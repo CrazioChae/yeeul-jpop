@@ -24,9 +24,25 @@ service cloud.firestore {
     function nameKey(name) { return name.replace('[ _]', '').lower(); }
     function len(s, max) { return s is string && s.size() <= max && s.trim().size() > 0; }
 
+    function okName(name) {
+      return name is string && name.matches('^[가-힣A-Za-z0-9ぁ-んァ-ヶ一-龥_ ]{2,12}$') && name.trim() == name
+        && (admin() || !nameKey(name).matches('.*(운영|관리자|예을|yeeul|admin).*'))
+        && getAfter(/databases/$(db)/documents/names/$(nameKey(name))).data.uid == me();
+    }
+    // 한국 날짜(1970년부터 센 날)로 오늘인지
+    function isToday(day) { return day is int && day * 86400000 <= request.time.toMillis() + 32400000 && (day + 1) * 86400000 > request.time.toMillis() + 32400000; }
+    // 소식의 출처 주소: 세 개까지
+    function okLink(x) { return x is string && x.size() <= 500 && x.matches('^https?://.+'); }
+    function okSources(d) {
+      return !('sources' in d) || (d.sources is list && d.sources.size() >= 1 && d.sources.size() <= 3
+        && okLink(d.sources[0]) && (d.sources.size() < 2 || okLink(d.sources[1])) && (d.sources.size() < 3 || okLink(d.sources[2])));
+    }
+    // 재미로 보는 등급 표시. 권한과는 관계가 없습니다.
+    function okLevel(d) { return !('lv' in d) || (d.lv is int && d.lv >= 1 && d.lv <= 9); }
+
     // 글과 댓글에 공통: 본인 별명, 처음에는 신고 0건, 20초에 하나
     function validNew(d) {
-      return d.uid == me() && d.name == user().name && user().key == myKey() && d.staff == admin()
+      return d.uid == me() && d.name == user().name && user().key == myKey() && d.staff == admin() && okLevel(d)
         && d.createdAt == request.time && d.hidden == false && d.reports == 0
         && getAfter(/databases/$(db)/documents/users/$(me())).data.lastAt == request.time;
     }
@@ -61,6 +77,8 @@ service cloud.firestore {
         && request.resource.data.editedAt == request.time
         && getAfter(/databases/$(db)/documents/users/$(me())).data.lastAt == request.time;
     }
+    // 별명을 바꾼 뒤 예전 글과 댓글의 별명을 지금 별명으로 고칩니다.
+    function isRename() { return google() && resource.data.uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']) && request.resource.data.name == user().name; }
     // 말머리 바로잡기: 관리자만
     function isRetag() { return admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tag']) && len(request.resource.data.tag, 10); }
     function isModeration() { return admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reports', 'hidden']); }
@@ -69,15 +87,17 @@ service cloud.firestore {
       allow get: if canRead();
       allow list: if canList();
       allow create: if member() && id.matches('^[0-9]{13}[A-Za-z0-9]{8}$') && near(9999999999999 - int(id[0:13]))
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'staff', 'board', 'title', 'tag', 'video', 'photos', 'thumb', 'body', 'createdAt', 'hidden', 'reports'])
-        // 유튜브 커뮤니티(channel)에는 관리자만 씁니다.
-        && (request.resource.data.board == 'user' || (request.resource.data.board == 'channel' && admin()))
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'staff', 'board', 'title', 'tag', 'video', 'photos', 'thumb', 'body', 'createdAt', 'hidden', 'reports', 'lv', 'sources', 'ai'])
+        // 유튜브 커뮤니티(channel)와 아티스트 소식(news)에는 관리자만 씁니다. 출처와 AI 표시는 소식에만 붙입니다.
+        && (request.resource.data.board == 'user' || (request.resource.data.board in ['channel', 'news'] && admin()))
+        && (request.resource.data.board == 'news' || !request.resource.data.keys().hasAny(['sources', 'ai']))
+        && okSources(request.resource.data) && (!('ai' in request.resource.data) || request.resource.data.ai is bool)
         && len(request.resource.data.tag, 10) && (!('video' in request.resource.data) || (request.resource.data.video is string && request.resource.data.video.matches('^[A-Za-z0-9_-]{11}$')))
         && (!('photos' in request.resource.data) || (request.resource.data.photos is int && request.resource.data.photos >= 1 && request.resource.data.photos <= 3))
         // 목록에 보이는 작은 사진
         && (!('thumb' in request.resource.data) || ('photos' in request.resource.data && request.resource.data.thumb is bytes && request.resource.data.thumb.size() > 0 && request.resource.data.thumb.size() <= 8000))
         && len(request.resource.data.title, 60) && len(request.resource.data.body, 1000) && validNew(request.resource.data);
-      allow update: if isModeration() || isReport('posts', id) || isPin() || isLike(id) || isEdit() || isRetag();
+      allow update: if isModeration() || isReport('posts', id) || isPin() || isLike(id) || isEdit() || isRetag() || isRename();
       // 사진이 남지 않게 글과 함께 지워야 합니다.
       allow delete: if google() && (resource.data.uid == me() || admin())
         && (!('photos' in resource.data) || !existsAfter(/databases/$(db)/documents/photos/$(id + '_0')));
@@ -110,7 +130,7 @@ service cloud.firestore {
       allow get: if canRead();
       allow list: if canList();
       allow create: if member() && id.matches('^[0-9]{13}[A-Za-z0-9]{8}$') && near(int(id[0:13]))
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'staff', 'parent', 'replyTo', 'to', 'body', 'createdAt', 'hidden', 'reports'])
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'staff', 'parent', 'replyTo', 'to', 'body', 'createdAt', 'hidden', 'reports', 'lv'])
         && (!('replyTo' in request.resource.data) || (request.resource.data.replyTo is string && request.resource.data.replyTo.matches('^[0-9]{13}[A-Za-z0-9]{8}$')
           && get(/databases/$(db)/documents/comments/$(request.resource.data.replyTo)).data.parent == request.resource.data.parent
           && get(/databases/$(db)/documents/comments/$(request.resource.data.replyTo)).data.hidden == false))
@@ -120,7 +140,7 @@ service cloud.firestore {
             'replyTo' in request.resource.data ? get(/databases/$(db)/documents/comments/$(request.resource.data.replyTo)).data.uid : me()])))
         && len(request.resource.data.body, 300) && validNew(request.resource.data)
         && get(/databases/$(db)/documents/posts/$(request.resource.data.parent)).data.hidden == false;
-      allow update: if isModeration() || isReport('comments', id);
+      allow update: if isModeration() || isReport('comments', id) || isRename();
       // 탈퇴할 때 남의 댓글에 남은 내 번호를 지웁니다.
       allow update: if google() && resource.data.hidden == false && me() in resource.data.to && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['to'])
         && request.resource.data.to == resource.data.to.removeAll([me()]);
@@ -132,14 +152,20 @@ service cloud.firestore {
       allow read: if google() && (uid == me() || admin());
       allow create: if google() && uid == me() && !banned() && (!exists(leftPath()) || waited(get(leftPath()).data))
         && request.resource.data.keys().hasOnly(['name', 'key', 'joinedAt', 'lastAt']) && request.resource.data.key == myKey()
-        && request.resource.data.name is string && request.resource.data.name.matches('^[가-힣A-Za-z0-9ぁ-んァ-ヶ一-龥_ ]{2,12}$')
-        && request.resource.data.name.trim() == request.resource.data.name
-        && (admin() || !nameKey(request.resource.data.name).matches('.*(운영|관리자|예을|yeeul|admin).*'))
-        && getAfter(/databases/$(db)/documents/names/$(nameKey(request.resource.data.name))).data.uid == me()
+        && okName(request.resource.data.name)
         && request.resource.data.joinedAt == request.time && request.resource.data.lastAt == request.time;
       allow update: if google() && uid == me()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastAt'])
-        && request.resource.data.lastAt == request.time && resource.data.lastAt < request.time - duration.value(20, 's');
+        && request.resource.data.lastAt == request.time && (resource.data.lastAt < request.time - duration.value(20, 's') || admin());
+      // 출석: 하루에 한 번 1씩만 올립니다.
+      allow update: if google() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['days', 'day'])
+        && isToday(request.resource.data.day) && resource.data.get('day', 0) < request.resource.data.day && request.resource.data.days == resource.data.get('days', 0) + 1;
+      // 별명 바꾸기: 30일에 한 번. 전에 쓰던 별명은 함께 내놓아야 합니다.
+      allow update: if member() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'nameAt'])
+        && request.resource.data.nameAt == request.time && (!('nameAt' in resource.data) || resource.data.nameAt < request.time - duration.value(30, 'd'))
+        && okName(request.resource.data.name)
+        && (nameKey(request.resource.data.name) == nameKey(resource.data.name) || !existsAfter(/databases/$(db)/documents/names/$(nameKey(resource.data.name)))
+          || getAfter(/databases/$(db)/documents/names/$(nameKey(resource.data.name))).data.uid != me());
       // 새 댓글 알림을 확인한 때
       allow update: if google() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seenAt']) && request.resource.data.seenAt == request.time;
       // 이 값을 두기 전에 가입한 사람은 다음에 로그인할 때 채웁니다.
@@ -149,12 +175,13 @@ service cloud.firestore {
         && getAfter(leftPath()).data.at == request.time;
     }
 
-    // 쓰고 있는 별명. 문서가 이미 있으면 만들 수 없어 같은 별명을 두 사람이 쓰지 못합니다. 탈퇴할 때만 지웁니다.
+    // 쓰고 있는 별명. 문서가 이미 있으면 만들 수 없어 같은 별명을 두 사람이 쓰지 못합니다. 탈퇴하거나 별명을 바꿀 때만 지웁니다.
     match /names/{key} {
       allow get: if google();
       allow create: if google() && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == me()
         && nameKey(getAfter(/databases/$(db)/documents/users/$(me())).data.name) == key;
-      allow delete: if google() && resource.data.uid == me() && !existsAfter(/databases/$(db)/documents/users/$(me()));
+      allow delete: if google() && resource.data.uid == me()
+        && (!existsAfter(/databases/$(db)/documents/users/$(me())) || nameKey(getAfter(/databases/$(db)/documents/users/$(me())).data.name) != key);
     }
 
     // 탈퇴한 기록: 7일 동안 다시 가입하지 못하게 합니다. 관리자가 그동안 블랙으로 등록할 수 있게 별명도 둡니다. 지난 기록은 본인이나 관리자가 다시 들어올 때 지웁니다.
@@ -213,6 +240,25 @@ service cloud.firestore {
       allow get: if true;
       allow create, update: if admin() && request.resource.data.keys().hasOnly(['json', 'prev', 'at']) && request.resource.data.at == request.time
         && len(request.resource.data.json, 1000) && len(request.resource.data.prev, 1000);
+    }
+
+    // 아티스트 소식 초안을 받을 때 쓰는 열쇠. 관리자 페이지에서 만들고 GitHub의 NEWS_KEY에 넣습니다.
+    match /settings/news {
+      allow get: if admin();
+      allow create, update: if admin() && request.resource.data.keys().hasOnly(['key', 'at']) && request.resource.data.at == request.time && request.resource.data.key.matches('^[0-9a-f]{64}$');
+    }
+
+    // 아티스트 소식 초안(scripts/news.mjs). 관리자만 보고, 검수해서 소식으로 올립니다. 문서 번호는 출처 주소로 만들어 같은 기사는 한 번만 받습니다.
+    // 자동화는 로그인하지 않으므로, 열쇠로 만든 서명(sig)이 맞을 때만 받습니다. 열쇠 자체는 보내지 않습니다.
+    match /drafts/{id} {
+      allow read: if admin() && (request.query.limit == null || request.query.limit <= 100);
+      allow create: if id.matches('^[0-9a-f]{32}$') && request.resource.data.keys().hasOnly(['title', 'body', 'tag', 'sources', 'state', 'sig', 'createdAt'])
+        && len(request.resource.data.title, 60) && len(request.resource.data.body, 1000) && len(request.resource.data.tag, 10) && 'sources' in request.resource.data && okSources(request.resource.data)
+        && request.resource.data.state == 'new' && request.resource.data.createdAt == request.time
+        && exists(/databases/$(db)/documents/settings/news)
+        && request.resource.data.sig == hashing.sha256(get(/databases/$(db)/documents/settings/news).data.key + '|' + id + '|' + request.resource.data.title + '|' + request.resource.data.body).toHexString().lower();
+      allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'doneAt']) && request.resource.data.state in ['posted', 'dropped'] && request.resource.data.doneAt == request.time;
+      allow delete: if admin();
     }
 
     // 하루 방문자 수: 문서 번호는 1970년부터 센 한국 날짜입니다. 누구나 오늘 숫자를 1씩만 올리고 관리자만 봅니다.

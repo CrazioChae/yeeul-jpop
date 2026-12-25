@@ -52,6 +52,23 @@ export async function connect(config, onUser) {
     lefts: async () => (await F.getDocs(F.query(F.collection(db, 'left'), F.where('at', '>', F.Timestamp.fromMillis(Date.now() - 7 * 864e5)), F.orderBy('at', 'desc'), F.limit(100)))).docs.map((d) => ({ key: d.id, name: d.data().name ?? '', at: d.data().at.toDate() })),
     black: (x) => F.setDoc(F.doc(db, 'bans', x.key), { at: F.serverTimestamp(), name: x.name }),
     unban: (key) => F.deleteDoc(F.doc(db, 'bans', key)),
+    // 아티스트 소식 초안. 새것부터 보입니다.
+    drafts: async () => (await F.getDocs(F.query(F.collection(db, 'drafts'), F.where('state', '==', 'new'), F.limit(100)))).docs.map((d) => ({ id: d.id, ...d.data(), at: d.data().createdAt.toDate() })).sort((a, b) => b.at - a.at),
+    // 소식을 게시판에 올립니다. draft가 없으면 직접 쓴 소식입니다. 글의 모양은 board-firebase.js의 add와 같아야 합니다.
+    async publish({ title, body, tag, sources }, draft) {
+      const uid = auth.currentUser.uid, user = await F.getDoc(F.doc(db, 'users', uid)), now = F.serverTimestamp();
+      if (!user.exists()) throw new Error('noName');
+      const id = `${String(9999999999999 - Date.now()).padStart(13, '0')}${[...crypto.getRandomValues(new Uint8Array(8))].map((n) => 'abcdefghijkmnpqrstuvwxyz23456789'[n % 32]).join('')}`;
+      const batch = F.writeBatch(db);
+      batch.set(F.doc(db, 'posts', id), { uid, name: user.data().name, staff: true, board: 'news', title, tag, body, sources, ai: !!draft, createdAt: now, hidden: false, reports: 0 });
+      batch.update(user.ref, { lastAt: now });
+      if (draft) batch.update(F.doc(db, 'drafts', draft.id), { state: 'posted', doneAt: now });
+      await batch.commit();
+    },
+    dropDraft: (x) => F.updateDoc(F.doc(db, 'drafts', x.id), { state: 'dropped', doneAt: F.serverTimestamp() }),
+    // 초안 자동화 열쇠
+    async newsKey() { const d = (await F.getDocFromServer(F.doc(db, 'settings', 'news'))).data(); return d ? { key: d.key, at: d.at.toDate() } : null; },
+    async makeNewsKey() { const key = [...crypto.getRandomValues(new Uint8Array(32))].map((n) => n.toString(16).padStart(2, '0')).join(''); await F.setDoc(F.doc(db, 'settings', 'news'), { key, at: F.serverTimestamp() }); },
     mark: (id, state) => F.updateDoc(ref(id), { state, doneAt: state === 'done' ? F.serverTimestamp() : F.deleteField() }),
     remove: (id) => F.deleteDoc(ref(id)),
     old: async () => (await F.getDocs(old())).size,

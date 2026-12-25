@@ -148,3 +148,10 @@ iframe { width: 100%; height: 100%; border: 0; background: #f6f5f1; }
 /* 이용 제한 */
 .ad-ban > strong { display: block; padding: 15px 0 10px; overflow-wrap: anywhere; }
 .ad-contacts > .ad-left { margin-top: 34px; }
+
+/* 아티스트 소식 검수 */
+.ad-draft { display: grid; gap: 12px; padding: 16px; }
+.ad-field { display: grid; gap: 5px; font-size: 13px; font-weight: 700; }
+.ad-field :is(input, textarea, select) { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #3a4157; border-radius: 8px; background: #10131b; color: #ffffff; font: 400 15px/1.6 inherit; font-family: inherit; }
+.ad-links { display: grid; gap: 4px; margin: 0; }
+.ad-links a { color: #9db4ff; font-size: 13px; overflow-wrap: anywhere; }

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ko" data-theme="light" data-accent="cobalt" data-size="normal" data-back="paper" data-texture="normal">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>내 정보 | 제이팝듣는예을이</title>
+<meta name="description" content="제이팝듣는예을이 홈페이지의 회원 정보 화면입니다.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#f6f5f1">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="제이팝듣는예을이">
+<meta property="og:title" content="내 정보 | 제이팝듣는예을이">
+<meta property="og:description" content="제이팝듣는예을이 홈페이지의 회원 정보 화면입니다.">
+<meta property="og:image" content="https://yt3.googleusercontent.com/oKDgw5XksEi5yCONNI82DJJCHRZqFTps6FdJHWFSkItruhHkECJ-wocBwqp6_2s_LdZxzDCg=s900-c-k-c0x00ffffff-no-rj">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+JP:wght@700;900&family=Noto+Sans+KR:wght@400;600;700;900&display=swap">
+<script>(function(){var d=document.documentElement;try{var s=window.name==='design-preview'?{}:JSON.parse(localStorage.getItem('yeeul-design')||'{}');['accent','size','back','texture'].forEach(function(k){if(/^[a-z]+$/.test(s[k]||''))d.dataset[k]=s[k];});var t=localStorage.getItem('yeeul-theme');if(t!=='dark'&&t!=='light')t=s.theme||'light';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.dataset.theme=t==='dark'?'dark':'light';}catch(e){d.dataset.theme='light';}if(window.self!==window.top){d.classList.add('in-mobile-frame');}})();</script>
+<link rel="stylesheet" href="assets/style.css">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/board.css">
+<script type="module" src="assets/design-load.js" id="design-load" data-config="{&quot;apiKey&quot;:&quot;AIzaSyCKgPSlOAsyo_CjGFv877uP4DoAXtiCGwo&quot;,&quot;authDomain&quot;:&quot;yeeul-home.firebaseapp.com&quot;,&quot;projectId&quot;:&quot;yeeul-home&quot;,&quot;appId&quot;:&quot;1:681066172590:web:fd328df016854686a59d3f&quot;}"></script>
+</head>
+<body data-tab="">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<a class="admin-go" id="admin-go" href="admin.html" hidden>관리자 페이지 →</a>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <button class="side-open" id="side-open" type="button" aria-label="메뉴 열기" aria-haspopup="dialog" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
+    <a class="brand" href="./">
+      <img class="brand-mark" src="https://yt3.googleusercontent.com/oKDgw5XksEi5yCONNI82DJJCHRZqFTps6FdJHWFSkItruhHkECJ-wocBwqp6_2s_LdZxzDCg=s900-c-k-c0x00ffffff-no-rj" alt="" width="34" height="34">
+      <span class="brand-text">
+        <strong>제이팝듣는예을이</strong>
+        <small>YEEUL J-POP</small>
+      </span>
+    </a>
+    <nav class="topnav" aria-label="주 메뉴"><a href="community.html">커뮤니티</a><a href="./">영상</a><a href="concerts.html">내한 공연</a><a href="about.html">채널 소개</a></nav>
+    <div class="top-actions">
+      <button class="mobile-btn" id="mobile-preview-btn" type="button" aria-label="모바일 화면으로 보기" title="모바일 화면(390px)으로 보기">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+        <span>모바일</span>
+      </button>
+      <button class="theme-switch" id="theme-toggle" type="button" role="switch" aria-checked="false" aria-label="다크 모드로 전환">
+        <span class="sw-track" aria-hidden="true">
+          <span class="sw-icon sw-sun"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg></span>
+          <span class="sw-icon sw-moon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span>
+          <span class="sw-thumb"></span>
+        </span>
+        <span class="sw-label"><span class="lbl-light">라이트</span><span class="lbl-dark">다크</span></span>
+      </button>
+      <a class="btn btn-accent btn-sub" href="https://www.youtube.com/@YeEul_JPOP?sub_confirmation=1" target="_blank" rel="noopener">▶ 구독하기</a>
+    </div>
+  </div>
+</header>
+<main id="main">
+<section class="paper-bg hero hero-tab">
+  <div class="wrap">
+    <div class="kicker">MY PAGE</div>
+    <h1 class="hero-title hero-sub"><span class="line-accent">내 정보</span></h1>
+    <p class="hero-lead">가입일과 출석 일수, 내가 쓴 글과 댓글을 확인하고 별명을 바꿀 수 있습니다.</p>
+  </div>
+</section>
+<section class="paper-bg tab-body">
+  <div class="wrap">
+    <div class="tool me" id="me-view"></div>
+    <template id="board-privacy">로그인하면 Google 계정의 이름, 이메일 주소, 프로필 사진과 식별 번호가 게시판을 운영하는 Firebase에 저장됩니다. 좋아요를 누른 글과 새 댓글 알림을 확인한 시각, 출석 일수와 마지막으로 출석한 날도 저장됩니다. 본인 확인과 게시판 운영, 회원 등급 표시에만 씁니다. <strong>별명과 등급, 쓴 글, 사진, 댓글은 로그인하지 않은 사람을 포함해 누구나 볼 수 있습니다.</strong> 신고된 글은 채널 운영자와 홈페이지 관리자가 함께 확인합니다. 탈퇴하면 삭제하며, 7일 동안 다시 가입할 수 없습니다. 이용이 제한된 사람은 탈퇴해도 제한이 끝날 때까지 다시 가입할 수 없고, 그 기록이 남습니다. 동의하지 않아도 게시판을 뺀 모든 화면을 볼 수 있습니다. <a href="privacy.html">자세히 보기</a></template>
+    <div class="bd-toast" id="board-out" role="status" aria-live="polite" hidden></div>
+  </div>
+</section>
+</main>
+<footer class="paper-bg paper-footer">
+  <div class="wrap">
+    <div class="embossed-brand" aria-hidden="true">제이팝듣는예을이</div>
+    <nav class="footer-nav" aria-label="하단 바로가기">
+      <a href="community.html">커뮤니티</a>
+      <a href="./">영상</a>
+      <a href="concerts.html">내한 공연</a>
+      <a href="about.html">채널 소개 · 정책 안내</a>
+    </nav>
+    <p class="footer-copy">© 2023–2026 제이팝듣는예을이.</p>
+    <p class="footer-copy">원곡, 가사, 뮤직비디오, 공연·방송 영상의 권리는 각 권리자에게 있습니다.</p>
+  </div>
+</footer>
+<button class="scroll-top" id="scroll-top" type="button" aria-label="맨 위로 이동">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
+</button>
+<nav class="bottom-nav" aria-label="하단 탭 메뉴"><a href="community.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span>커뮤니티</span></a><a href="./"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><polygon points="10 9 16 12 10 15 10 9" fill="currentColor" stroke="none"/></svg><span>영상</span></a><a href="concerts.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2.5"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><circle cx="12" cy="15.5" r="1.5" fill="currentColor" stroke="none"/></svg><span>내한 공연</span></a><a href="about.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg><span>채널 소개</span></a></nav>
+<section class="live" id="live" aria-label="LIVE" hidden>
+  <div class="live-in">
+    <div class="live-bar">
+      <button type="button" class="live-title" id="live-title"><span class="live-mark">LIVE</span><span id="live-name"></span></button>
+      <button type="button" class="nav-btn" id="live-close">닫기</button>
+    </div>
+    <div class="live-frame" id="live-frame"></div>
+    <div class="live-bar live-more">
+      <button type="button" class="nav-btn" id="live-size">크게 보기</button>
+      <a id="live-youtube" href="https://www.youtube.com/@YeEul_JPOP/live" target="_blank" rel="noopener">YouTube에서 보기 ↗</a>
+    </div>
+  </div>
+</section>
+<dialog class="live-dlg" id="live-dlg" aria-labelledby="live-dlg-title">
+  <div class="dlg-body">
+    <h2 id="live-dlg-title">영상 알림 받기</h2>
+    <section><h3>YouTube 알림 (추천)</h3><p>홈페이지를 닫아 두어도 새 영상과 라이브 알림이 휴대폰과 PC로 옵니다. 채널을 구독하고 종 모양을 눌러 &quot;전체&quot;를 고르세요.</p><a class="btn btn-accent" href="https://www.youtube.com/@YeEul_JPOP?sub_confirmation=1" target="_blank" rel="noopener">YouTube에서 구독하기 ↗</a></section>
+    <section id="live-web-part"><h3>이 브라우저 알림</h3><p>홈페이지를 탭에 열어 둔 동안 새 영상과 라이브 시작을 알려 드립니다. 영상이 올라오고 1시간 넘게 지나서 올 수도 있습니다.</p><button type="button" class="btn btn-stage-ghost" id="live-web">브라우저 알림 켜기</button><p id="live-out" role="status"></p></section>
+    <div class="dlg-actions"><button type="button" class="nav-btn" id="live-dlg-close">닫기</button></div>
+  </div>
+</dialog>
+<script type="application/json" id="live-text">{"large":"크게 보기","small":"작게 보기","youtube":"YouTube에서 보기 ↗","now":"🔴 지금 라이브 중","bell":"🔔 영상 알림 받기","on":"🔔 영상 알림 켜짐","start":"제이팝듣는예을이 라이브 시작","video":"제이팝듣는예을이 새 영상","webOn":"브라우저 알림 켜기","webOff":"브라우저 알림 끄기","onDone":"켰습니다. 홈페이지 탭을 닫지 마세요.","offDone":"껐습니다.","blocked":"브라우저에서 알림이 막혀 있습니다. 주소창 왼쪽의 사이트 설정에서 알림을 허용해 주세요.","icon":"https://yt3.googleusercontent.com/oKDgw5XksEi5yCONNI82DJJCHRZqFTps6FdJHWFSkItruhHkECJ-wocBwqp6_2s_LdZxzDCg=s900-c-k-c0x00ffffff-no-rj"}</script>
+<dialog class="side" id="side" aria-label="회원">
+  <div class="side-in">
+    <div class="side-head"><h2>회원</h2><button type="button" class="side-x" id="side-close" aria-label="닫기">✕</button></div>
+    <div class="side-me" id="side-me"></div>
+    <nav class="side-nav" aria-label="커뮤니티"><h3>커뮤니티</h3><a class="side-link" href="community.html#talk">듣는이들의 방</a><a class="side-link" href="community.html#youtube">유튜브 커뮤니티</a><a class="side-link" href="community.html#news">아티스트 소식</a></nav>
+  </div>
+</dialog>
+<script type="application/json" id="member-text">{"config":{"apiKey":"AIzaSyCKgPSlOAsyo_CjGFv877uP4DoAXtiCGwo","authDomain":"yeeul-home.firebaseapp.com","projectId":"yeeul-home","appId":"1:681066172590:web:fd328df016854686a59d3f"},"grades":[{"name":"첫 소절","days":0,"posts":0},{"name":"후렴","days":3,"posts":1},{"name":"떼창","days":10,"posts":5},{"name":"앙코르","days":30,"posts":15},{"name":"헤드라이너","days":100,"posts":50}],"t":{"메뉴/메뉴 열기":"메뉴 열기","메뉴/메뉴 닫기":"닫기","메뉴/회원 제목":"회원","메뉴/로그인하지 않았을 때":"로그인하면 글과 댓글을 쓰고 출석 등급을 올릴 수 있습니다.","메뉴/로그인":"로그인하러 가기","메뉴/불러오는 중":"불러오는 중입니다.","메뉴/불러오지 못했을 때":"회원 정보를 불러오지 못했습니다.","메뉴/내 정보":"내 정보","메뉴/받은 댓글":"내 글의 댓글","메뉴/로그아웃":"로그아웃","메뉴/관리 제목":"관리","메뉴/관리자 페이지":"관리자 페이지","메뉴/소식 검수":"소식 검수","메뉴/숨긴 글 확인":"숨긴 글 확인","메뉴/이용 제한 목록":"이용 제한 목록","메뉴/둘러보기 제목":"커뮤니티","회원/가입일":"가입일","회원/출석 일수":"출석 일수","회원/쓴 글":"쓴 글","회원/등급 안내 제목":"등급 안내","회원/등급 안내":"출석 일수와 쓴 글 수를 모두 채우면 등급이 올라갑니다. 로그인한 채로 홈페이지를 열면 하루에 한 번 출석으로 셉니다(한국 시간 기준). 재미로 보는 표시이며 등급에 따라 권한이 달라지지 않습니다.","회원/다음 등급까지":"다음 등급까지","회원/가장 높은 등급일 때":"가장 높은 등급입니다.","회원/등급이 오른 뒤":"등급이 올랐습니다. 축하합니다!","회원/내가 쓴 글":"내가 쓴 글","회원/내가 쓴 댓글":"내가 쓴 댓글","회원/받은 댓글":"받은 댓글","회원/쓴 글이 없을 때":"아직 쓴 글이 없습니다.","회원/쓴 댓글이 없을 때":"아직 쓴 댓글이 없습니다.","회원/지워진 글":"지워졌거나 볼 수 없는 글","회원/더 보기":"더 보기","회원/별명 바꾸기":"별명 바꾸기","회원/별명 바꾸기 안내":"별명은 30일에 한 번 바꿀 수 있습니다. 이미 쓴 글과 댓글의 별명도 함께 바뀝니다.","회원/별명을 바꿀 수 있는 때":"다음에 별명을 바꿀 수 있는 때","회원/별명 저장":"별명 저장","회원/별명을 바꾼 뒤":"별명을 바꿨습니다.","회원/별명을 바꾸지 못했을 때":"별명을 바꾸지 못했습니다. 별명은 30일에 한 번 바꿀 수 있습니다. 잠시 뒤 다시 시도해 주세요.","회원/예전 글의 별명을 다 바꾸지 못했을 때":"별명은 바뀌었지만 예전 글 일부에 아직 전 별명이 남아 있습니다. \"별명 저장\"을 한 번 더 눌러 주세요.","회원/계정 관리":"계정 관리"}}</script>
+<script type="module" src="assets/side.js"></script>
+<script>(function(){var ag=document.getElementById('admin-go');if(ag)try{ag.hidden=!localStorage.getItem('yeeul-admin');}catch(e){}var b=document.getElementById('theme-toggle');var meta=document.querySelector('meta[name="theme-color"]');function sync(){var dark=document.documentElement.dataset.theme==='dark';if(b){b.setAttribute('aria-checked',String(dark));b.setAttribute('aria-label',dark?'라이트 모드로 전환':'다크 모드로 전환');}if(meta)meta.content=dark?'#12141b':'#f6f5f1';}sync();document.addEventListener('yeeul-theme',sync);if(b){b.addEventListener('click',function(){var next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;try{localStorage.setItem('yeeul-theme',next);}catch(e){}sync();});}
+var topBtn=document.getElementById('scroll-top');if(topBtn){var onScroll=function(){topBtn.classList.toggle('show',window.scrollY>360);};window.addEventListener('scroll',onScroll,{passive:true});onScroll();topBtn.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});});}
+var bar=document.querySelector('.topbar');if(bar){var lastY=window.scrollY;window.addEventListener('scroll',function(){var y=Math.max(0,Math.min(window.scrollY,document.documentElement.scrollHeight-window.innerHeight));if(y<=80){bar.classList.remove('is-away');lastY=y;return;}if(Math.abs(y-lastY)<8)return;bar.classList.toggle('is-away',y>lastY);lastY=y;},{passive:true});}
+var mb=document.getElementById('mobile-preview-btn');if(!mb||window.self!==window.top)return;
+mb.addEventListener('click',function(){
+  if(document.getElementById('mframe-overlay'))return;
+  var ov=document.createElement('dialog');ov.id='mframe-overlay';ov.className='mframe-overlay';ov.setAttribute('aria-label','모바일 화면 미리보기');
+  ov.innerHTML='<div class="mframe-bar"><div class="mframe-title"><span>📱 모바일 화면 미리보기</span><div class="mframe-sizes" role="group" aria-label="화면 너비"><button type="button" data-w="360" aria-pressed="false">360</button><button type="button" data-w="390" aria-pressed="true">390</button><button type="button" data-w="430" aria-pressed="false">430</button></div></div><button type="button" class="btn btn-accent btn-sm" id="mframe-close">PC 화면으로 돌아가기 ✕</button></div><div class="mframe-stage"><div class="mframe-phone" id="mframe-phone"><iframe id="mframe-iframe" title="모바일 화면 미리보기"></iframe></div></div>';
+  document.body.appendChild(ov);
+  var prevOverflow=document.body.style.overflow;document.body.style.overflow='hidden';
+  var ifr=ov.querySelector('#mframe-iframe');var phone=ov.querySelector('#mframe-phone');
+  ifr.src=location.href;
+  ov.showModal();ov.querySelector('#mframe-close').focus();
+  ifr.addEventListener('load',function(){try{ifr.contentWindow.addEventListener('keydown',function(e){if(e.key==='Escape'&&!ifr.contentDocument.querySelector('dialog[open]'))ov.close();});}catch(e){}});
+  ov.querySelectorAll('.mframe-sizes button').forEach(function(sb){sb.addEventListener('click',function(){ov.querySelectorAll('.mframe-sizes button').forEach(function(x){x.setAttribute('aria-pressed','false');});sb.setAttribute('aria-pressed','true');phone.style.width=sb.dataset.w+'px';});});
+  ov.addEventListener('close',function(){
+    var dest='';try{var at=ifr.contentWindow.location;if(at.origin===location.origin&&at.href!==location.href)dest=at.href;}catch(e){}
+    try{var t=localStorage.getItem('yeeul-theme');if(t==='dark'||t==='light'){document.documentElement.dataset.theme=t;sync();}}catch(e){}
+    document.body.style.overflow=prevOverflow;ov.remove();mb.focus();
+    if(dest)location.href=dest;
+  });
+  ov.querySelector('#mframe-close').addEventListener('click',function(){ov.close();});
+});})();</script>
+<script type="module" src="assets/drag.js"></script>
+<script type="module" src="assets/live.js"></script>
+<script type="application/json" id="page-text">{"board":{"words":["시발","씨발","병신","개새끼","지랄","좆같","느금마","니애미","엿먹어"],"t":{"안내/동의":"만 14세 이상이며, 운영 규칙과 개인정보 수집·이용에 동의합니다.","버튼/로그인":"Google로 로그인","버튼/로그아웃":"로그아웃","버튼/탈퇴":"탈퇴","버튼/시작":"게시판 시작하기","버튼/글 올리기":"글 올리기","버튼/댓글 보기":"댓글","버튼/댓글 로그인":"로그인하고 댓글 쓰기","버튼/댓글 올리기":"댓글 올리기","버튼/답글":"답글","버튼/답글 올리기":"답글 올리기","버튼/답글 더보기":"개 더보기","버튼/답글 접기":"답글 접기","버튼/취소":"취소","버튼/고치기":"수정","버튼/고친 글 저장":"저장","버튼/말머리 바꾸기":"말머리 바꾸기","버튼/바꾸기":"바꾸기","버튼/GIF 보기":"GIF 보기","버튼/알림 닫기":"알림 닫기","버튼/좋아요":"좋아요","버튼/공유":"공유","버튼/전체 글 보기":"전체 글 보기","버튼/새 댓글":"새 댓글","버튼/내 글의 댓글":"내 글의 댓글","버튼/고정하기":"맨 위에 고정","버튼/고정 풀기":"고정 풀기","버튼/이전 사진":"이전 사진","버튼/다음 사진":"다음 사진","버튼/사진 닫기":"사진 닫기","버튼/더 보기":"글 더 보기","버튼/신고":"신고","버튼/삭제":"삭제","버튼/사진 빼기":"빼기","버튼/소식 쓰기":"소식 검수하고 쓰기","버튼/숨긴 글 보기":"숨긴 글 확인","버튼/다시 보이기":"다시 보이기","버튼/이용 제한":"이용 제한","버튼/제한하기":"제한하기","버튼/제보 보내기":"제보 보내기","칸 이름/말머리":"말머리","칸 이름/출처":"출처","칸 이름/영상 말머리":"곡·영상","칸 이름/별명":"별명","칸 이름/별명 설명":"2~12자. 모든 이용자에게 보입니다. 다른 사람이 쓰는 별명은 쓸 수 없습니다. 실명은 쓰지 마세요.","칸 이름/제목":"제목","칸 이름/내용":"내용","칸 이름/사진":"사진 (3장까지)","칸 이름/GIF":"GIF","칸 이름/사진 이름":"사진","칸 이름/댓글":"댓글","칸 이름/답글":"답글을 입력해 주세요","칸 이름/제한 기간":"제한 기간","칸 이름/다시 가입할 수 있는 때":"다시 가입할 수 있는 때","칸 이름/제보":"운영자에게 제보","칸 이름/제한 끝":"제한이 끝나는 때","칸 이름/영구 제한":"영구 제한","알림/운영자 표시":"운영자","알림/고친 표시":"수정됨","알림/고친 뒤":"글을 수정했습니다.","알림/고치지 못했을 때":"수정하지 못했습니다. 글을 쓰거나 수정한 뒤 20초가 지나야 합니다. 잠시 뒤에 다시 저장해 주세요.","알림/사진은 고칠 수 없을 때":"사진은 바꿀 수 없습니다. 사진을 바꾸려면 글을 지우고 다시 올려 주세요.","알림/말머리 추천 안내":"말머리는 쓰는 내용에 맞춰 자동으로 골라 드립니다. 직접 골라도 됩니다.","알림/말머리를 추천한 뒤":"내용을 보고 말머리를 골랐습니다. 다르면 바꿔 주세요.","알림/말머리를 고르지 않았을 때":"말머리를 하나 골라 주세요.","알림/말머리를 바꾼 뒤":"말머리를 바꿨습니다.","알림/고정 표시":"고정","알림/새 댓글 표시":"새 댓글","알림/온 댓글이 없을 때":"아직 내 글이나 댓글에 달린 댓글이 없습니다.","알림/글을 볼 수 없을 때":"지워졌거나 볼 수 없는 글입니다.","알림/주소를 복사한 뒤":"글 주소를 복사했습니다. 보낼 곳에 붙여 넣어 주세요.","알림/주소를 복사하지 못했을 때":"아래 주소를 복사해 주세요.","알림/내 글에는 좋아요를 누를 수 없을 때":"내 글에는 누를 수 없습니다.","알림/고정한 뒤":"글을 맨 위에 고정했습니다.","알림/고정을 푼 뒤":"고정을 풀었습니다.","알림/고정한 글이 너무 많을 때":"글은 3개까지 고정할 수 있습니다. 다른 글의 고정을 먼저 풀어 주세요.","알림/불러오는 중":"불러오는 중입니다.","알림/글이 없을 때":"아직 글이 없습니다. 첫 글을 남겨 주세요.","알림/소식이 없을 때":"아직 올라온 소식이 없습니다.","알림/AI가 쓴 소식 표시":"AI가 찾아 쓴 초안을 채널 운영자가 확인하고 올린 글입니다.","알림/댓글이 없을 때":"아직 댓글이 없습니다.","알림/숨긴 글이 없을 때":"숨긴 글이 없습니다.","알림/올린 뒤":"올렸습니다.","알림/사진 안내":"복사한 사진은 제목이나 내용 칸에서 붙여 넣어도 됩니다(PC는 Ctrl+V). 20MB보다 작은 사진을 고르면 250KB 이하로 자동으로 줄여서 올립니다. 찍은 위치 정보는 지워지고, 움직이는 사진은 멈춘 사진이 됩니다.","알림/사진을 줄이는 중":"사진을 줄이고 있습니다.","알림/사진이 너무 많을 때":"사진은 글 하나에 3장까지 넣을 수 있습니다.","알림/사진이 너무 클 때":"20MB보다 큰 사진은 넣을 수 없습니다.","알림/사진을 열 수 없을 때":"열 수 없는 사진입니다. JPG나 PNG 사진을 골라 주세요.","알림/사진을 불러오지 못했을 때":"사진을 불러오지 못했습니다.","알림/막을 단어가 있을 때":"쓸 수 없는 단어가 있습니다. 고쳐서 다시 올려 주세요.","알림/연락처가 있을 때":"전화번호나 주민등록번호로 보이는 숫자가 있습니다. 개인정보를 지우고 다시 올려 주세요.","알림/별명을 쓸 수 없을 때":"쓸 수 없는 별명입니다. 운영자로 보이는 이름은 쓸 수 없습니다.","알림/별명이 겹칠 때":"다른 사람이 쓰고 있는 별명입니다. 다른 별명을 정해 주세요.","알림/신고 확인":"이 글을 신고할까요? 운영자가 확인합니다.","알림/신고한 뒤":"신고했습니다.","알림/이미 신고했을 때":"이미 신고한 글입니다.","알림/삭제 확인":"이 글을 지울까요? 되돌릴 수 없습니다.","알림/이용 제한 확인":"이 이용자가 고른 기간 동안 글과 댓글을 쓰지 못하게 할까요?","알림/아직 제한할 수 없을 때":"예전에 가입한 뒤 다시 로그인하지 않은 사람이라 아직 제한할 수 없습니다. 글은 지울 수 있습니다.","알림/이용을 제한한 뒤":"이용을 제한했습니다.","알림/제보 안내":"이용 제한에 대해 알릴 내용을 한 번 보낼 수 있습니다. 운영자만 봅니다. 연락처 같은 개인정보는 적지 마세요.","알림/제보 확인":"이 내용으로 보낼까요? 한 번만 보낼 수 있고, 보낸 뒤에는 고칠 수 없습니다.","알림/제보를 보낸 뒤":"제보를 보냈습니다. 운영자가 확인합니다.","알림/제보를 보내지 못했을 때":"제보를 보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.","알림/탈퇴 확인":"내가 쓴 글과 사진, 댓글, 로그인 정보를 모두 지울까요? 되돌릴 수 없고, 7일 동안 다시 가입할 수 없습니다.","알림/탈퇴한 뒤":"탈퇴했습니다. 글과 사진, 댓글을 모두 지웠습니다. 7일 뒤부터 다시 가입할 수 있습니다.","알림/다시 가입할 수 없을 때":"탈퇴한 뒤 7일이 지나지 않아 다시 가입할 수 없습니다.","알림/이용이 제한됐을 때":"이용이 제한된 계정입니다. 문의는 jpopyeeul@gmail.com로 보내 주세요.","알림/로그인하지 못했을 때":"로그인하지 못했습니다. 팝업 차단을 풀고 다시 시도해 주세요. 카카오톡 같은 앱 안에서는 로그인할 수 없으니 Chrome이나 Safari로 열어 주세요.","알림/저장하지 못했을 때":"저장하지 못했습니다. 글은 20초에 하나씩 올릴 수 있습니다. 잠시 뒤 다시 시도해 주세요.","알림/불러오지 못했을 때":"게시판을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.","알림/회원 글을 불러오지 못했을 때":"게시판 글을 불러오지 못했습니다. 잠시 뒤 새로 고침해 주세요.","알림/미리보기 안내":"미리보기입니다. 실제 로그인이 아니며, 새로 고치면 쓴 글이 사라집니다. 이 안내는 내 컴퓨터에서만 보입니다."}}}</script>
+<script type="module" src="assets/me.js"></script>
+</body>
+</html>

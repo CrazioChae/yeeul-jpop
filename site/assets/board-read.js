@@ -2,7 +2,7 @@
 // 볼 수 있는 글은 firebase/firestore.rules가 정합니다(숨긴 글은 오지 않습니다).
 import { firestore } from './design.js';
 const PAGE = 20;
-const value = (v) => ('integerValue' in v ? Number(v.integerValue) : 'timestampValue' in v ? new Date(v.timestampValue) : v.stringValue ?? v.booleanValue ?? v.bytesValue ?? null);
+const value = (v) => ('integerValue' in v ? Number(v.integerValue) : 'timestampValue' in v ? new Date(v.timestampValue) : 'arrayValue' in v ? (v.arrayValue.values ?? []).map(value) : v.stringValue ?? v.booleanValue ?? v.bytesValue ?? null);
 
 export function reader(config) {
   const base = firestore(config);
@@ -24,16 +24,16 @@ export function reader(config) {
     } });
     return got.flatMap(({ document: d }) => (d ? [item(col, d)] : []));
   };
-  const shown = { hidden: { booleanValue: false } };
+  const shown = { hidden: { booleanValue: false } }, of = (board) => ({ ...shown, board: { stringValue: board } });
   return {
     // 글 번호가 최신순이라 번호 순서대로 읽으면 새 글부터 나옵니다.
-    async list(after) {
-      const got = await rows('posts', shown, PAGE, after);
+    async list(after, board) {
+      const got = await rows('posts', of(board), PAGE, after);
       return { items: got, last: got.at(-1)?.id, oldest: got.at(-1)?.at, more: got.length === PAGE };
     },
-    pins: () => rows('posts', { ...shown, pin: { booleanValue: true } }, 3),
+    pins: (board) => rows('posts', { ...of(board), pin: { booleanValue: true } }, 3),
     // 좋아요가 많은 글. 새 글부터 20개까지 봅니다.
-    hots: () => rows('posts', { ...shown, hot: { booleanValue: true } }, 20),
+    hots: () => rows('posts', { ...of('user'), hot: { booleanValue: true } }, 20),
     // 주소로 연 글 하나. 지웠거나 숨긴 글이면 null입니다.
     get: async (id) => { try { const d = await call(`/posts/${id}`); return d && item('posts', d); } catch (e) { if (e.message === 'board 403') return null; throw e; } },
     // 보이는 글의 댓글 수만 셉니다. 100개까지 셉니다.

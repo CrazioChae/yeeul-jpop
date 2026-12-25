@@ -1,3 +1,4 @@
+import { dayNo } from './design.js';
 // 게시판 로그인과 저장(Firebase). 읽기는 board-read.js가 합니다. 이용자가 동의 칸을 누르거나 전에 로그인한 적이 있을 때만 불러옵니다.
 const CDN = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
 
@@ -13,7 +14,7 @@ export async function connect(config, onUser) {
 
   const WAIT = 7 * 864e5; // 탈퇴한 뒤 다시 가입할 수 없는 기간. firestore.rules와 같아야 합니다.
   let blocked = false;
-  let me = null; // { uid, name, admin }
+  let me = null; // { uid, name, admin, seen, joined, days, nameAt }
   const ref = (col, id) => F.doc(db, col, id);
   const own = () => auth.currentUser.uid;
   const now = F.serverTimestamp;
@@ -40,6 +41,20 @@ export async function connect(config, onUser) {
     }
   };
 
+  // 출석: 한국 날짜로 하루에 한 번 1을 더합니다. 기기의 날짜가 틀리면 저장소가 거절하고, 다음에 다시 셉니다.
+  const attend = async (uid, x) => {
+    const day = Number(dayNo()), days = x.days ?? 0;
+    if (x.day >= day) return days;
+    try { await F.updateDoc(ref('users', uid), { days: days + 1, day }); return days + 1; } catch (e) { console.warn(e.code); return days; }
+  };
+  const minePosts = () => [F.where('uid', '==', me.uid), F.where('hidden', '==', false)];
+  // 댓글에 그 글의 제목을 붙입니다. 지웠거나 숨긴 글이면 제목이 없습니다.
+  const titled = async (xs) => {
+    const titles = new Map();
+    await Promise.all([...new Set(xs.map((x) => x.parent))].map(async (id) => { const d = await F.getDoc(ref('posts', id)).catch(() => null); if (d?.exists()) titles.set(id, d.data().title); }));
+    return xs.map((x) => ({ ...x, title: titles.get(x.parent) }));
+  };
+
   const toMe = () => [F.where('to', 'array-contains', me.uid), F.where('hidden', '==', false)];
 
   A.onAuthStateChanged(auth, async (u) => {
@@ -48,7 +63,7 @@ export async function connect(config, onUser) {
     try {
       const key = await keyOf(u);
       const [user, ban, admin] = await Promise.all([F.getDoc(ref('users', u.uid)), F.getDoc(ref('bans', key)), F.getDoc(ref('admins', u.uid))]);
-      if (user.exists()) me = { uid: u.uid, name: user.data().name, admin: admin.exists(), seen: (user.data().seenAt ?? user.data().joinedAt)?.toMillis() ?? 0 };
+      if (user.exists()) me = { uid: u.uid, name: user.data().name, admin: admin.exists(), seen: (user.data().seenAt ?? user.data().joinedAt)?.toMillis() ?? 0, joined: user.data().joinedAt.toDate(), nameAt: user.data().nameAt?.toDate() ?? null, days: user.data().days ?? 0 };
       if (me && !user.data().key) await F.updateDoc(user.ref, { key });
       // 별명을 겹치지 않게 하기 전에 가입한 사람은 이때 별명을 맡아 둡니다.
       if (me) F.getDoc(nameRef(me.name)).then((d) => d.exists() || F.setDoc(d.ref, { uid: u.uid })).catch(() => {});
@@ -67,6 +82,7 @@ export async function connect(config, onUser) {
       const stop = ban.exists() && (ban.data().until?.toDate() ?? 'ever');
       const banned = stop === 'ever' || stop > new Date();
       if (stop && !banned) F.deleteDoc(ban.ref).catch(() => {});
+      if (me && !banned) me.days = await attend(u.uid, user.data());
       onUser(banned ? { state: 'banned', until: stop === 'ever' ? null : stop, sent: 'appeal' in ban.data(), joined: user.exists() } : me ? { state: 'in', me } : { state: 'new' });
     } catch { onUser({ state: 'error' }); }
   });
@@ -82,15 +98,15 @@ export async function connect(config, onUser) {
       batch.set(nameRef(name), { uid: own() });
       // 확인하는 사이에 다른 사람이 먼저 쓴 별명이면 저장소가 거절합니다.
       try { await batch.commit(); } catch (e) { throw await used().catch(() => false) ? new Error('taken') : e; }
-      me = { uid: own(), name, admin: (await F.getDoc(ref('admins', own()))).exists(), seen: Date.now() };
+      me = { uid: own(), name, admin: (await F.getDoc(ref('admins', own()))).exists(), seen: Date.now(), joined: new Date(), nameAt: null, days: await attend(own(), {}) };
       onUser({ state: 'in', me });
     },
     hidden: async () => [...await rows('posts', F.where('hidden', '==', true), F.limit(50)), ...await rows('comments', F.where('hidden', '==', true), F.limit(50))],
-    async add({ parent, replyTo, to = [], title, body, tag, video, photos = [], thumb }) {
+    async add({ parent, replyTo, to = [], title, body, tag, video, photos = [], thumb, lv }) {
       const col = parent ? 'comments' : 'posts', t = Date.now();
       const id = `${String(parent ? t : 9999999999999 - t).padStart(13, '0')}${rand()}`;
       const batch = F.writeBatch(db);
-      batch.set(ref(col, id), { uid: me.uid, name: me.name, staff: me.admin, ...(parent ? { parent, ...(replyTo && { replyTo }), ...(to.length && { to }) } : { board: 'user', title, tag, ...(video && { video }), ...(photos.length && { photos: photos.length, ...(thumb && { thumb: F.Bytes.fromUint8Array(thumb) }) }) }), body, createdAt: now(), hidden: false, reports: 0 });
+      batch.set(ref(col, id), { uid: me.uid, name: me.name, staff: me.admin, ...(lv && { lv }), ...(parent ? { parent, ...(replyTo && { replyTo }), ...(to.length && { to }) } : { board: 'user', title, tag, ...(video && { video }), ...(photos.length && { photos: photos.length, ...(thumb && { thumb: F.Bytes.fromUint8Array(thumb) }) }) }), body, createdAt: now(), hidden: false, reports: 0 });
       photos.forEach((x, i) => batch.set(ref('photos', `${id}_${i}`), { uid: me.uid, data: F.Bytes.fromUint8Array(x), createdAt: now() }));
       batch.update(ref('users', me.uid), { lastAt: now() });
       await batch.commit();
@@ -126,13 +142,43 @@ export async function connect(config, onUser) {
     },
     retag: (x, tag) => F.updateDoc(ref('posts', x.id), { tag }),
     pin: (x, on) => F.updateDoc(ref('posts', x.id), { pin: on }),
+    count: async (col) => (await F.getCountFromServer(F.query(F.collection(db, col), ...minePosts(), F.limit(100)))).data().count,
+    // 내가 쓴 글이나 댓글. 새것부터 20개씩 나옵니다. 글 번호는 최신순, 댓글 번호는 시각순입니다.
+    async mine(col, after) {
+      const xs = await rows(col, ...minePosts(), F.orderBy(F.documentId(), col === 'posts' ? 'asc' : 'desc'), ...(after ? [F.startAfter(after)] : []), F.limit(20));
+      return { items: col === 'posts' ? xs : await titled(xs), last: xs.at(-1)?.id, more: xs.length === 20 };
+    },
+    // 별명을 바꾸고, 이미 쓴 글과 댓글의 별명도 바꿉니다. 같은 별명이면 예전 글에 남은 전 별명만 바꿉니다.
+    async rename(name) {
+      if (name !== me.name) {
+        const was = nameRef(me.name), next = nameRef(name), same = was.path === next.path;
+        const used = async () => !same && (await F.getDocFromServer(next)).exists();
+        if (await used()) throw new Error('taken');
+        const old = await F.getDocFromServer(was), batch = F.writeBatch(db);
+        batch.update(ref('users', me.uid), { name, nameAt: now() });
+        if (!same) { batch.set(next, { uid: me.uid }); if (old.data()?.uid === me.uid) batch.delete(was); }
+        try { await batch.commit(); } catch (e) { throw await used().catch(() => false) ? new Error('taken') : e; }
+        Object.assign(me, { name, nameAt: new Date() });
+      }
+      try {
+        for (const col of ['posts', 'comments']) {
+          for (let last; ;) {
+            const { docs } = await F.getDocs(F.query(F.collection(db, col), F.where('uid', '==', me.uid), F.orderBy(F.documentId()), ...(last ? [F.startAfter(last)] : []), F.limit(20)));
+            const left = docs.filter((d) => d.data().name !== name), batch = F.writeBatch(db);
+            left.forEach((d) => batch.update(d.ref, { name }));
+            if (left.length) await batch.commit();
+            if (docs.length < 20) break;
+            last = docs.at(-1);
+          }
+        }
+      } catch (e) { console.warn(e.code ?? e.message); throw new Error('partly'); }
+    },
     // 내 글과 내 댓글에 달린 새 댓글. 댓글 번호가 시각순이라 확인한 때 뒤의 것만 읽습니다. 쓴 사람의 시계가 늦을 수 있어 1시간 앞부터 봅니다.
     news: async () => (await rows('comments', ...toMe(), F.where(F.documentId(), '>', String(me.seen - 36e5).padStart(13, '0')), F.orderBy(F.documentId()), F.limit(50))).filter((x) => x.at > me.seen),
     // 최근에 온 댓글과 그 글의 제목. 지웠거나 숨긴 글은 뺍니다.
     async inbox() {
-      const xs = await rows('comments', ...toMe(), F.orderBy(F.documentId(), 'desc'), F.limit(20)), titles = new Map();
-      await Promise.all([...new Set(xs.map((x) => x.parent))].map(async (id) => { const d = await F.getDoc(ref('posts', id)).catch(() => null); if (d?.exists()) titles.set(id, d.data().title); }));
-      return xs.filter((x) => titles.has(x.parent)).map((x) => ({ ...x, title: titles.get(x.parent), fresh: x.at > me.seen }));
+      const xs = await titled(await rows('comments', ...toMe(), F.orderBy(F.documentId(), 'desc'), F.limit(20)));
+      return xs.filter((x) => x.title).map((x) => ({ ...x, fresh: x.at > me.seen }));
     },
     async seen() { await F.updateDoc(ref('users', me.uid), { seenAt: now() }); me.seen = Date.now(); },
     async report(x) {

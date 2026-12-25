@@ -21,7 +21,7 @@ const MAIL = channel.text('채널 정보/이메일 주소');
 if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(MAIL)) throw new Error(`문구/1-공통.md: 이메일 주소 "${MAIL}"을(를) 확인해 주세요.`);
 
 // c('구역/항목')은 문서의 글을 넣습니다. .plain은 링크 없는 글, .block은 문단과 목록, .body는 "---" 아래 본문 전체입니다.
-const [c, v, m, k, a, p, l, r, b, co, ad] = ['공통', '영상', '커뮤니티', '내한공연', '채널소개', '저작권', '법적고지', '개인정보', '게시판', '협업문의', '관리자'].map((x) => open(x, { name: NAME, mail: MAIL }));
+const [c, v, m, k, a, p, l, r, b, co, ad, h] = ['공통', '영상', '커뮤니티', '내한공연', '채널소개', '저작권', '법적고지', '개인정보', '게시판', '협업문의', '관리자', '회원'].map((x) => open(x, { name: NAME, mail: MAIL }));
 const YT = 'https://www.youtube.com/@YeEul_JPOP';
 const AVATAR = 'https://yt3.googleusercontent.com/oKDgw5XksEi5yCONNI82DJJCHRZqFTps6FdJHWFSkItruhHkECJ-wocBwqp6_2s_LdZxzDCg=s900-c-k-c0x00ffffff-no-rj';
 
@@ -43,13 +43,35 @@ const klipyKey = gif.klipyKey?.trim() ?? '';
 if (!/^[\w-]*$/.test(klipyKey)) throw new Error('channel.config.json: gif의 klipyKey에는 KLIPY에서 만든 값만 넣어 주세요.');
 // 게시판을 열지 않으면 화면에 넣지 않습니다. preview를 true로 바꾸면 내 컴퓨터에서만 모양을 볼 수 있습니다.
 const boardOn = !!boardConfig || board.preview === true;
+const boardTags = m.text('커뮤니티 게시판/말머리').split(',').slice(1).map((x) => x.trim()).filter(Boolean);
+// 없앤 말머리로 쓴 예전 글은 합친 말머리로 보입니다.
+const tagNow = Object.fromEntries(m.text('커뮤니티 게시판/합친 말머리').split(',').map((x) => x.split('=').map((y) => y.trim())).filter(([was, now]) => was && now));
+for (const x of Object.values(tagNow)) if (!boardTags.includes(x)) throw new Error(`문구/3-커뮤니티.md: "합친 말머리"의 "${x}"이(가) "말머리"에 없습니다.`);
 const boardTexts = {
   config: boardConfig,
+  tagNow,
   ...(klipyKey && { klipyKey }),
-  tags: m.text('커뮤니티 게시판/말머리').split(',').slice(1).map((x) => x.trim()).filter(Boolean),
+  tags: boardTags,
+  hints: Object.fromEntries(b.keys('말머리 추천 단어').map((x) => x.split('/').pop()).filter((x) => boardTags.includes(x)).map((x) => [x, b.text(`말머리 추천 단어/${x}`).split(',').map((w) => w.trim()).filter(Boolean)])),
   words: b.text('안내/막을 단어').split(',').map((w) => w.trim()).filter(Boolean),
   t: Object.fromEntries(['안내/동의', ...b.keys('버튼'), ...b.keys('칸 이름'), ...b.keys('알림')].map((x) => [x, b.text(x)])),
 };
+// 회원 등급과 왼쪽 메뉴. 모든 화면에 들어갑니다.
+const grades = [...h.text('등급/단계').matchAll(/([^:,]+?)\s*:\s*출석\s*(\d+)일\s*글\s*(\d+)개/g)].map(([, name, days, posts]) => ({ name: name.trim(), days: Number(days), posts: Number(posts) }));
+if (grades.length !== h.text('등급/단계').split(',').length || grades.length > 9 || grades[0].days || grades[0].posts || grades.some((x, i) => i && (x.days < grades[i - 1].days || x.posts < grades[i - 1].posts || x.posts > 100))) throw new Error('문구/14-회원.md: "단계"는 "등급 이름: 출석 3일 글 1개"처럼 쉼표로 나눠 낮은 등급부터 9개까지 적어 주세요. 첫 등급은 0일 0개이고, 글은 100개까지입니다.');
+const memberTexts = { config: boardConfig, grades, t: Object.fromEntries([...h.keys('메뉴'), ...h.keys('회원')].map((x) => [x, h.text(x)])) };
+const sideButton = boardOn ? `<button class="side-open" id="side-open" type="button" aria-label="${h.plain('메뉴/메뉴 열기')}" aria-haspopup="dialog" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
+    ` : '';
+const sideHtml = boardOn ? `<dialog class="side" id="side" aria-label="${h.plain('메뉴/회원 제목')}">
+  <div class="side-in">
+    <div class="side-head"><h2>${h('메뉴/회원 제목')}</h2><button type="button" class="side-x" id="side-close" aria-label="${h.plain('메뉴/메뉴 닫기')}">✕</button></div>
+    <div class="side-me" id="side-me"></div>
+    <nav class="side-nav" aria-label="${h.plain('메뉴/둘러보기 제목')}"><h3>${h('메뉴/둘러보기 제목')}</h3><a class="side-link" href="community.html#talk">${b('안내/사용자 게시판 이름')}</a><a class="side-link" href="community.html#youtube">${b('안내/유튜브 커뮤니티 이름')}</a><a class="side-link" href="community.html#news">${b('안내/아티스트 소식 이름')}</a></nav>
+  </div>
+</dialog>
+<script type="application/json" id="member-text">${JSON.stringify(memberTexts).replace(/</g, '\\u003c')}</script>
+<script type="module" src="assets/side.js"></script>
+` : '';
 const boardHtml = `<ul class="bd-list bd-hidden-list" id="board-hidden" hidden></ul>
         <ul class="bd-news" id="board-news-list" aria-label="${b.plain('버튼/내 글의 댓글')}" hidden></ul>
         <section id="board" class="bd-panel" aria-label="${b.plain('버튼/글 올리기')}" hidden>
@@ -62,7 +84,7 @@ const boardHtml = `<ul class="bd-list bd-hidden-list" id="board-hidden" hidden><
         <p class="bd-empty" id="board-fail" hidden>${b('알림/회원 글을 불러오지 못했을 때')}</p>`;
 
 const escText = (s) => s.replace(/[&<>"]/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[x]);
-const ytPosts = await loadPosts();
+const ytPosts = (await loadPosts()).map((x) => ({ ...x, tag: tagNow[x.tag] ?? x.tag }));
 const day = (d) => d.replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$1년 $2월 $3일').replace(/^(\d+)-0?(\d+)$/, '$1년 $2월').replace(/^\d+$/, '$&년');
 const [tagAll, ...TAGS] = m.text('커뮤니티 게시판/말머리').split(',').map((x) => x.trim()).filter(Boolean);
 const PHOTO = m.text('커뮤니티 게시판/사진만 있는 글');
@@ -116,16 +138,17 @@ const noticeHtml = `<section class="stage stage-compact" id="notice">
 
 const postsHtml = `<section id="posts" aria-label="${m.plain('화면 위쪽/큰 제목')}">
       <div class="tool cb">${boardOn ? `
-        <div class="cb-tabs" id="cb-tabs" role="group" aria-label="${b.plain('안내/게시판 고르기')}" data-board hidden>${[['user', '사용자 게시판 이름'], ['channel', '유튜브 커뮤니티 이름']].map(([id, k]) => `<button type="button" data-tab="${id}" aria-pressed="${id === 'user'}">${b(`안내/${k}`)}</button>`).join('')}</div>` : ''}
+        <div class="cb-tabs" id="cb-tabs" role="group" aria-label="${b.plain('안내/게시판 고르기')}" data-board hidden>${[['user', '사용자 게시판 이름'], ['channel', '유튜브 커뮤니티 이름'], ['news', '아티스트 소식 이름']].map(([id, k]) => `<button type="button" data-tab="${id}" aria-pressed="${id === 'user'}">${b(`안내/${k}`)}</button>`).join('')}</div>` : ''}
         <div class="cb-head">
           <p${boardOn ? ' data-noboard' : ''}>${m('커뮤니티 게시판/설명')}</p>${boardOn ? `
           <p data-for="channel" data-guide hidden>${b('안내/유튜브 커뮤니티 설명')}</p>
+          <p data-for="news" hidden>${b('안내/아티스트 소식 설명')}</p>
           <p data-for="user" data-guide hidden>${b('안내/사용자 게시판 설명')}</p>` : ''}
           <div class="btn-row">
             <button class="btn btn-accent btn-sm" type="button" id="cb-write" aria-expanded="false" aria-controls="cb-form">${m('커뮤니티 게시판/글쓰기 버튼')}</button>
             ${ext(YT + '/community', m('커뮤니티 게시판/전체 보기 버튼'), 'btn btn-ghost btn-sm').replace('<a ', '<a data-for="channel" ')}${boardOn ? `
             <button class="btn btn-ghost btn-sm bd-news-btn" type="button" id="board-news" aria-expanded="false" aria-controls="board-news-list" hidden></button>
-            <div class="bd-bar" id="board-bar" hidden></div>` : ''}
+            <a class="btn btn-accent btn-sm" id="board-news-go" href="admin.html#news" hidden>${b('버튼/소식 쓰기')}</a>` : ''}
           </div>
         </div>
         <form id="cb-form" hidden>
@@ -232,7 +255,6 @@ mb.addEventListener('click',function(){
     if(dest)location.href=dest;
   });
   ov.querySelector('#mframe-close').addEventListener('click',function(){ov.close();});
-  ov.addEventListener('click',function(e){if(e.target===ov||e.target.classList.contains('mframe-stage'))ov.close();});
 });})();</script>`;
 
 const liveText = Object.fromEntries(Object.entries({
@@ -298,7 +320,7 @@ ${themeInit}
 ${fbConfig ? `<a class="admin-go" id="admin-go" href="admin.html" hidden>${ad('버튼/관리자 페이지로')}</a>
 ` : ''}<header class="topbar">
   <div class="wrap topbar-inner">
-    <a class="brand" href="./">
+    ${sideButton}<a class="brand" href="./">
       <img class="brand-mark" src="${AVATAR}" alt="" width="34" height="34">
       <span class="brand-text">
         <strong>${NAME}</strong>
@@ -344,7 +366,7 @@ ${body}
 </button>
 <nav class="bottom-nav" aria-label="하단 탭 메뉴">${bottomNav}</nav>
 ${liveHtml}
-${uiScript}
+${sideHtml}${uiScript}
 <script type="module" src="assets/drag.js"></script>
 <script type="module" src="assets/live.js"></script>
 ${data}${script}
@@ -484,6 +506,31 @@ ${tearUp()}
   script: '<script type="module" src="assets/community.js"></script>' + (boardOn ? '\n<script type="module" src="assets/board.js"></script>' : ''),
 });
 
+/* 내 정보. 왼쪽 위 메뉴에서 들어갑니다. */
+if (boardOn) page({
+  file: 'me.html',
+  tab: '',
+  title: h.plain('검색 정보/브라우저 탭 제목'),
+  desc: h.plain('검색 정보/검색 결과 설명'),
+  body: `<section class="paper-bg hero hero-tab">
+  <div class="wrap">
+    <div class="kicker">${h('화면 위쪽/작은 영문 제목')}</div>
+    <h1 class="hero-title hero-sub"><span class="line-accent">${h('화면 위쪽/큰 제목')}</span></h1>
+    <p class="hero-lead">${h('화면 위쪽/소개 글')}</p>
+  </div>
+</section>
+<section class="paper-bg tab-body">
+  <div class="wrap">
+    <div class="tool me" id="me-view"></div>
+    <template id="board-privacy">${b('안내/개인정보 안내')}</template>
+    <div class="bd-toast" id="board-out" role="status" aria-live="polite" hidden></div>
+  </div>
+</section>`,
+  texts: { board: { words: boardTexts.words, t: boardTexts.t } },
+  head: '\n<meta name="robots" content="noindex">\n<link rel="stylesheet" href="assets/board.css">',
+  script: '<script type="module" src="assets/me.js"></script>',
+});
+
 /* 3. 내한 공연 */
 const calTexts = { add: k.text('달력/내 캘린더 버튼'), google: k.text('달력/구글 캘린더 버튼'), file: k.text('달력/다른 캘린더 버튼'), timed: k.text('달력/캘린더에 적는 끝나는 시각 안내'), changed: k.text('달력/캘린더에 적는 변경 안내') };
 
@@ -536,13 +583,15 @@ ${tearUp()}
         <div class="cal-days" id="cal-days" role="group" aria-label="월간 내한 공연 달력"></div>
       </div>
 
-      <aside class="cal-side" aria-label="공연 일정 목록">
-        <div class="cal-side-head">
-          <h3 id="cal-list-title" tabindex="-1" aria-live="polite">이달의 내한 공연</h3>
-          <span class="cal-count" id="cal-count">0건</span>
+      <aside class="cal-side" id="cal-side" aria-label="고른 날짜의 공연 정보">
+        <p class="cal-pick" id="cal-pick" role="status">${k('달력/날짜 고르기 안내')}</p>
+        <div id="cal-day" hidden>
+          <div class="cal-side-head">
+            <h3 id="cal-list-title" aria-live="polite"></h3>
+            <span class="cal-count" id="cal-count">0건</span>
+          </div>
+          <ul class="cal-list" id="cal-list"></ul>
         </div>
-        <button class="cal-whole" id="cal-whole" type="button" hidden>${k('달력/한 달 보기 버튼')}</button>
-        <ul class="cal-list" id="cal-list"></ul>
         <div class="cal-empty" id="cal-empty" hidden>
           <p class="cal-empty-title" id="cal-empty-title">${k('일정이 없을 때/등록된 공연이 하나도 없을 때 제목')}</p>
           <p class="cal-empty-desc" id="cal-empty-desc">${k('일정이 없을 때/등록된 공연이 하나도 없을 때 설명')}</p>
@@ -550,13 +599,13 @@ ${tearUp()}
             <a class="btn btn-accent btn-sm" href="about.html?topic=2#report">${k('달력/제보 버튼')}</a>
           </div>
         </div>
-        <div class="cal-tbd" id="cal-tbd" hidden>
-          <div class="cal-tbd-head">
+        <details class="cal-tbd" id="cal-tbd" hidden>
+          <summary class="cal-tbd-head">
             <h4>${k('달력/날짜 미정 묶음 제목')}</h4>
             <span class="cal-count" id="cal-tbd-count">0건</span>
-          </div>
+          </summary>
           <ul class="cal-list" id="cal-tbd-list"></ul>
-        </div>
+        </details>
         <p class="cal-note" id="cal-updated"></p>
         <p class="cal-source" id="cal-source" hidden>${k('달력/지난 공연 자료 안내')}</p>
       </aside>
@@ -567,12 +616,14 @@ ${tearUp()}
     failed: [k.text('일정이 없을 때/일정을 불러오지 못했을 때 제목'), k.text('일정이 없을 때/일정을 불러오지 못했을 때 설명')],
     note: k.text('달력/예매 전 안내'),
     done: k.text('달력/마감 표시'),
+    pick: k.text('달력/날짜 고르기 안내'),
+    found: k.text('달력/검색한 뒤'),
     doneLink: k.text('달력/마감한 공연 링크'),
     noJump: k.text('달력/이전·다음 일정이 없을 때'),
     cal: calTexts,
     none: [k.text('일정이 없을 때/등록된 공연이 하나도 없을 때 제목'), k.text('일정이 없을 때/등록된 공연이 하나도 없을 때 설명')],
     noneOnDay: [k.text('일정이 없을 때/고른 날짜에 공연이 없을 때 제목'), k.text('일정이 없을 때/고른 날짜에 공연이 없을 때 설명')],
-    noneInList: [k.text('일정이 없을 때/그 달이나 검색 결과에 공연이 없을 때 제목'), k.text('일정이 없을 때/그 달이나 검색 결과에 공연이 없을 때 설명')],
+    noneInList: [k.text('일정이 없을 때/검색 결과에 공연이 없을 때 제목'), k.text('일정이 없을 때/검색 결과에 공연이 없을 때 설명')],
   },
   script: '<script type="module" src="assets/concerts.js"></script>',
 });
@@ -834,7 +885,7 @@ ${contactOn ? `${co.body()}\n\n` : ''}${fbConfig ? `${ad.body()}\n\n` : ''}${boa
 });
 
 /* 관리자 페이지. 메뉴에 넣지 않고 검색에도 나오지 않게 합니다. 협업 문의는 로그인한 관리자에게만 Firebase가 보내 줍니다. */
-const adTexts = { config: fbConfig, theme, t: Object.fromEntries(['화면 위쪽/로그인 안내', '화면 위쪽/오늘 방문자', '화면 위쪽/오늘 방문자 설명', '화면 위쪽/이용 제한 안내', '화면 위쪽/켜지 않았을 때', '화면 위쪽/견본 안내', ...['버튼', '상태', '협업 문의', '디자인', '칸 이름', '고르기', '알림'].flatMap((x) => ad.keys(x))].map((x) => [x, ad.text(x)])) };
+const adTexts = { config: fbConfig, theme, tags: boardTags, words: boardTexts.words, t: Object.fromEntries(['화면 위쪽/로그인 안내', '화면 위쪽/오늘 방문자', '화면 위쪽/오늘 방문자 설명', '화면 위쪽/이용 제한 안내', '화면 위쪽/소식 안내', '화면 위쪽/소식 자동화 안내', '화면 위쪽/켜지 않았을 때', '화면 위쪽/견본 안내', ...['버튼', '상태', '협업 문의', '디자인', '칸 이름', '고르기', '알림'].flatMap((x) => ad.keys(x))].map((x) => [x, ad.text(x)])) };
 pages.push(['admin.html', `<!doctype html>
 <html lang="ko" data-theme="dark">
 <head>

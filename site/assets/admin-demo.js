@@ -11,6 +11,7 @@ export async function connect(_, onUser) {
     { key: 'a', name: '견본 이용자 1', at: ago(5), until: ago(-67), appeal: '견본 제보입니다. 다른 사람이 먼저 쓴 글을 확인해 주세요.', appealAt: ago(1) },
     { key: 'b', name: '견본 이용자 2', at: ago(50), until: null, appeal: '' },
   ];
+  let drafts = [{ id: 'n1', title: '견본 아티스트, 내년 봄 새 앨범 발매', body: '견본 소식입니다.\n실제 기사가 아닙니다.', tag: '정보', sources: ['https://example.com/news'], at: ago(3) }], key = null;
   let old = 1;
   setTimeout(() => onUser({ state: 'in', email: '', uid: '' }));
   return {
@@ -18,6 +19,11 @@ export async function connect(_, onUser) {
     mark: async (id, state) => { all.find((x) => x.id === id).state = state; },
     remove: async (id) => { all = all.filter((x) => x.id !== id); if (id === '3') old = 0; },
     old: async () => old,
+    drafts: async () => drafts,
+    publish: async (_x, draft) => { drafts = drafts.filter((x) => x !== draft); },
+    dropDraft: async (draft) => { drafts = drafts.filter((x) => x !== draft); },
+    newsKey: async () => key,
+    makeNewsKey: async () => { key = { key: '0'.repeat(64), at: new Date() }; },
     bans: async () => bans,
     unban: async (key) => { bans = bans.filter((x) => x.key !== key); },
     lefts: async () => [{ key: 'c', name: '견본 탈퇴자', at: ago(20) }],

@@ -1,5 +1,7 @@
 // 커뮤니티: 공지 넘기기, 목록 거르기, 글쓰기.
-// 구글 로그인 게시판을 열면 사용자 게시판(user, 회원 글과 운영자 글)과 유튜브 커뮤니티(channel, 유튜브 글)를 단추로 바꿔 봅니다(board.js). 열기 전에는 유튜브 글만 나오고, 글을 복사해 YouTube에 붙여 넣게 합니다.
+// 구글 로그인 게시판을 열면 사용자 게시판(user, 회원 글과 운영자 글), 유튜브 커뮤니티(channel, 유튜브 글), 아티스트 소식(news)을 단추로 바꿔 봅니다(board.js). 열기 전에는 유튜브 글만 나오고, 글을 복사해 YouTube에 붙여 넣게 합니다.
+import { el } from './ui.js';
+export { el };
 const $ = (s) => document.querySelector(s);
 const { community: TXT = {}, board: BOARD } = JSON.parse($('#page-text')?.textContent ?? '{}');
 export const local = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -7,23 +9,20 @@ export const boardOn = !!BOARD && (!!BOARD.config || local);
 const PAGE = 5;
 const listEl = $('.cb-list'), empty = $('#cb-empty'), moreBtn = $('#cb-more'), pages = $('#cb-pages');
 const chips = [...document.querySelectorAll('#cb-tags button')];
-const tabs = [...document.querySelectorAll('#cb-tabs button')], TUBE = '#youtube';
-const groups = { channel: [...document.querySelectorAll('.cb-row')], user: [] };
+const tabs = [...document.querySelectorAll('#cb-tabs button')], HASH = { user: '', channel: '#youtube', news: '#news' };
+const groups = { channel: [...document.querySelectorAll('.cb-row')], user: [], news: [] };
+const fromHash = () => Object.keys(HASH).find((k) => HASH[k] === location.hash) ?? 'user';
 let rows = groups.channel, tag = '', page = 1;
 const videoNo = new URLSearchParams(location.search).get('video');
 // 글 하나만 여는 주소: community.html?post=글번호
 export const postNo = new URLSearchParams(location.search).get('post')?.match(/^[0-9]{13}[A-Za-z0-9]{8}$/)?.[0] ?? '';
-// 지금 보는 게시판. 사용자 게시판이 먼저이고, 주소 끝이 #youtube이면 유튜브 커뮤니티를 엽니다.
-export const board = { now: boardOn && (videoNo || postNo || location.hash !== TUBE) ? 'user' : 'channel', onchange: null, signed: false };
-// 사용자 게시판에서 아직 불러오지 않은 글. next는 다음 묶음을 불러오는 함수, oldest는 지금까지 불러온 가장 오래된 글의 시각입니다.
+// 지금 보는 게시판. 사용자 게시판이 먼저이고, 주소 끝이 #youtube이면 유튜브 커뮤니티를, #news이면 아티스트 소식을 엽니다.
 // shown은 목록을 그린 뒤 지금 보이는 줄로 부릅니다.
-export const feed = { next: null, oldest: '', shown: null, none: '알림/글이 없을 때' };
+export const board = { now: !boardOn ? 'channel' : videoNo || postNo ? 'user' : fromHash(), onchange: null, shown: null, signed: false };
+// 저장소에서 불러오는 게시판. next는 다음 묶음을 불러오는 함수, oldest는 지금까지 불러온 가장 오래된 글의 시각입니다.
+const makeFeed = (none) => ({ next: null, oldest: '', none, posts: [], pinned: [], hots: [] });
+export const feeds = { user: makeFeed('알림/글이 없을 때'), news: makeFeed('알림/소식이 없을 때') };
 
-export function el(name, props = {}, ...kids) {
-  const n = Object.assign(document.createElement(name), props);
-  n.append(...kids.filter((k) => k != null));
-  return n;
-}
 export const day = (d) => d.replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$1년 $2월 $3일').replace(/^(\d+)-0?(\d+)$/, '$1년 $2월').replace(/^\d+$/, '$&년');
 
 // 게시판 글 한 줄. 유튜브 글의 모양은 scripts/pages.mjs의 postRow가 만들고, 둘은 같은 모양입니다. key는 순서를 정하는 날짜입니다.
@@ -44,7 +43,7 @@ export function makeRow({ key, id, tag: name, title, who, date, body, pics, thum
 }
 
 function draw() {
-  const q = $('#cb-q').value.trim().toLowerCase(), mine = board.now === 'user';
+  const q = $('#cb-q').value.trim().toLowerCase(), feed = feeds[board.now], mine = !!feed;
   const hit = rows.filter((r) => (!tag || r.dataset.tag === tag) && (!q || r.textContent.toLowerCase().includes(q)));
   const last = Math.max(1, Math.ceil(hit.length / PAGE));
   page = Math.min(page, last);
@@ -68,7 +67,7 @@ function draw() {
     if (i + 1 === page) b.setAttribute('aria-current', 'page');
     return b;
   });
-  feed.shown?.(mine ? now : [], mine && page === 1 && !tag && !q);
+  board.shown?.(mine ? now : [], board.now === 'user' && page === 1 && !tag && !q);
   pages.replaceChildren(button(pages.dataset.prev, page - 1, { disabled: page === 1 }), ...nums, button(pages.dataset.next, page + 1, { disabled: page === last }));
 }
 // 쪽을 넘기면 펼친 글을 접고 목록의 첫 글로 갑니다.
@@ -94,9 +93,10 @@ export function reveal(id) {
 const guard = (root) => root.querySelectorAll('img').forEach((i) => { i.onerror = () => i.remove(); if (i.complete && !i.naturalWidth && i.currentSrc) i.remove(); });
 const press = () => chips.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.tag === tag)));
 const reset = () => { page = 1; tag = ''; $('#cb-q').value = ''; press(); };
-// 사용자 게시판의 글을 바꿔 넣고 지금 보는 게시판을 다시 그립니다.
-export function put(nodes, { first = false } = {}) {
-  groups.user = nodes;
+// 게시판의 글을 바꿔 넣고, 지금 보는 게시판이면 다시 그립니다.
+export function put(name, nodes, { first = false } = {}) {
+  groups[name] = nodes;
+  if (board.now !== name) return;
   if (first) reset();
   arrange();
 }
@@ -113,18 +113,20 @@ export const showTabs = () => {
 };
 export function openBoard(name) {
   board.now = name;
-  history.replaceState(null, '', location.pathname + (name === 'user' ? '' : TUBE));
+  history.replaceState(null, '', location.pathname + HASH[name]);
   openPanel(false);
   showTabs();
   reset();
   arrange();
   board.onchange?.();
 }
+// 메뉴에서 같은 화면의 다른 게시판을 눌렀을 때
+addEventListener('hashchange', () => { const name = fromHash(); if (boardOn && !postNo && [...Object.values(HASH), '#talk'].includes(location.hash) && name !== board.now) openBoard(name); });
 tabs.forEach((b) => { b.onclick = () => { if (b.dataset.tab !== board.now) openBoard(b.dataset.tab); }; });
 guard(listEl);
 $('#cb-q').oninput = () => { page = 1; draw(); };
 chips.forEach((b) => { b.onclick = () => { tag = b.dataset.tag; page = 1; press(); draw(); }; });
-moreBtn.onclick = () => feed.next?.();
+moreBtn.onclick = () => feeds[board.now]?.next?.();
 delete listEl.dataset.wait;
 if (boardOn) { showTabs(); arrange(); } else draw();
 
@@ -173,7 +175,7 @@ export const topic = { video: null, clear: null, changed: null };
 let videos;
 export const findVideo = (id) => (videos ??= fetch('data/videos.json', { cache: 'no-cache' }).then((r) => r.json()).then((d) => d.videos)).then((xs) => xs.find((x) => x.id === id) ?? null).catch(() => null);
 const topicBox = $('#cb-topic');
-topic.clear = () => { topic.video = null; topicBox.hidden = true; history.replaceState(null, '', location.pathname + (board.now === 'user' || !boardOn ? '' : TUBE)); topic.changed?.(); };
+topic.clear = () => { topic.video = null; topicBox.hidden = true; history.replaceState(null, '', location.pathname + (boardOn ? HASH[board.now] : '')); topic.changed?.(); };
 if (/^[\w-]{11}$/.test(videoNo ?? '')) {
   const found = await findVideo(videoNo);
   if (found) {

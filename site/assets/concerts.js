@@ -50,6 +50,14 @@ function coversMonth(c, y, m) {
   return Boolean(start && start <= last && end >= first);
 }
 
+// 검색하거나 상태를 골랐을 때 지금 달에 맞는 공연이 없으면, 가장 가까운 앞으로의 공연(없으면 마지막 지난 공연)이 있는 달로 옮깁니다.
+function goToHit() {
+  const hits = filtered().filter((c) => c.startDate);
+  if (!hits.length || hits.some((c) => coversMonth(c, st.year, st.month))) return;
+  const [y, m] = (hits.find((c) => !isDone(c)) ?? hits.at(-1)).startDate.split('-').map(Number);
+  st.year = y; st.month = m - 1;
+}
+
 const now = todaySeoul();
 const st = {
   year: now.y,
@@ -201,6 +209,8 @@ function draw() {
         st.selectedIso = st.selectedIso === iso ? null : iso;
         if (outside) { st.year = cy; st.month = cm; }
         draw();
+        // 휴대폰에서는 공연 정보가 달력 아래에 있어 그쪽으로 내려갑니다.
+        if (st.selectedIso && matchMedia('(max-width: 960px)').matches) $('#cal-side').scrollIntoView({ block: 'start' });
       },
     }, el('span', { className: 'cal-num', textContent: String(cd) }));
     const closed = dayHits.length > 0 && dayHits.every(isDone);
@@ -223,18 +233,21 @@ function draw() {
     daysEl.querySelector(`button[data-iso="${focusedIso}"]`)?.focus();
   }
 
-  // Side list (selected day or current month)
-  const inView = st.selectedIso
-    ? all.filter((c) => coversDate(c, st.selectedIso))
-    : all.filter((c) => coversMonth(c, st.year, st.month));
+  // 고른 날짜의 공연 정보. 날짜를 고르기 전에는 안내만 보입니다.
+  const inView = st.selectedIso ? all.filter((c) => coversDate(c, st.selectedIso)) : [];
   // 아직 볼 수 있는 공연을 먼저, 마감한 공연을 뒤에 둡니다.
   const listHits = [...inView.filter((c) => !isDone(c)), ...inView.filter(isDone)];
   const tbdHits = all.filter((c) => !c.startDate);
 
-  $('#cal-list-title').textContent = st.selectedIso
-    ? `${st.selectedIso} 공연 일정`
-    : `${st.year}년 ${st.month + 1}월 내한 공연`;
-  $('#cal-whole').hidden = !st.selectedIso;
+  const missing = st.loadFailed || !st.concerts.length || (!st.selectedIso && !all.length);
+  $('#cal-day').hidden = !st.selectedIso || missing;
+  if (st.selectedIso) {
+    const [y, m, d] = st.selectedIso.split('-').map(Number);
+    $('#cal-list-title').textContent = `${y}년 ${m}월 ${d}일`;
+  }
+  const picking = st.q.trim() || st.status !== 'all';
+  $('#cal-pick').hidden = !!st.selectedIso || missing;
+  $('#cal-pick').textContent = picking ? `공연 ${all.length}건을 찾았습니다. ${TXT.found ?? ''}` : TXT.pick ?? '';
   $('#cal-count').textContent = `${listHits.length}건`;
   $('#cal-list').replaceChildren(...listHits.map(renderCard));
 
@@ -246,16 +259,16 @@ function draw() {
   }
 
   const empty = $('#cal-empty');
-  empty.hidden = listHits.length > 0;
-  if (listHits.length === 0) {
+  empty.hidden = !missing && (!st.selectedIso || listHits.length > 0);
+  if (!empty.hidden) {
     if (st.loadFailed) {
       showEmpty(TXT.failed ?? ['일정을 불러오지 못했습니다', '잠시 뒤 페이지를 새로 고쳐 다시 시도해 주세요.']);
     } else if (st.concerts.length === 0) {
       showEmpty(TXT.none ?? ['내한 공연 일정을 준비 중입니다', '곧 J-POP 아티스트의 내한 공연과 예매 일정이 업데이트됩니다. 놓친 공연 소식이 있다면 제보해 주세요.']);
     } else if (st.selectedIso) {
-      showEmpty(TXT.noneOnDay ?? ['선택한 날짜에 등록된 공연이 없습니다', '날짜를 다시 누르면 이번 달 전체 일정으로 돌아갑니다.']);
+      showEmpty(TXT.noneOnDay ?? ['선택한 날짜에 등록된 공연이 없습니다', '공연 이름이 적힌 날짜를 눌러 주세요.']);
     } else {
-      showEmpty(TXT.noneInList ?? ['조건에 맞는 공연 일정이 없습니다', '다른 달로 이동하거나 검색어를 지워 확인해 보세요.']);
+      showEmpty(TXT.noneInList ?? ['조건에 맞는 공연 일정이 없습니다', '검색어나 공연 상태를 바꿔 확인해 보세요.']);
     }
   }
 
@@ -287,13 +300,12 @@ for (const way of ['prev', 'next']) {
     draw();
   };
 }
-$('#cal-whole').onclick = () => { st.selectedIso = null; draw(); $('#cal-list-title').focus(); };
 $('#cal-today').onclick = () => {
   st.year = now.y; st.month = now.m; st.selectedIso = null;
   draw();
 };
-$('#cal-q').oninput = (e) => { st.q = e.target.value; draw(); };
-$('#cal-status').onchange = (e) => { st.status = e.target.value; draw(); };
+$('#cal-q').oninput = (e) => { st.q = e.target.value; st.selectedIso = null; goToHit(); draw(); };
+$('#cal-status').onchange = (e) => { st.status = e.target.value; st.selectedIso = null; goToHit(); draw(); };
 
 try {
   const res = await fetch('data/concerts.json', { cache: 'no-cache' });
