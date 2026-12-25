@@ -260,6 +260,7 @@
 .bd-reply.is-sub { padding: 8px 0; }
 .bd-reply.is-sub .bd-c-row { grid-template-columns: 24px minmax(0, 1fr); gap: 8px; }
 .bd-reply-slot { margin: 8px 0 2px 40px; }
+.is-sub > .bd-thread-wrap, .is-sub > .bd-reply-slot { margin-left: 32px; }
 .bd-reply-inline {
   display: grid; gap: 8px; padding: 10px 12px; border-radius: 10px;
   background: var(--paper-elev); border: 1.5px solid var(--paper-line);
@@ -269,7 +270,7 @@
 @media (max-width: 680px) {
   .cb-body { padding: 4px 8px 18px; }
   .bd-replies { padding: 12px; }
-  .bd-thread-wrap, .bd-reply-slot { margin-left: 22px; }
+  .bd-thread-wrap, .bd-reply-slot, .is-sub > .bd-thread-wrap, .is-sub > .bd-reply-slot { margin-left: 14px; }
   .bd-sub-replies { padding-left: 10px; }
 }
 .bd-empty { padding: 12px 0; font-size: var(--t-sm); color: var(--ink-soft); }
@@ -306,6 +307,12 @@
 .vw-next { right: 12px; top: calc(50% - 23px); }
 .vw-x { right: 12px; top: 12px; font-size: 16px; }
 .vw-count { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 5px 12px; border-radius: 999px; background: rgba(20, 23, 34, .74); font-size: var(--t-sm); font-weight: 700; }
+
+/* 댓글의 GIF */
+.bd-gif { margin-top: 8px; display: grid; justify-items: start; gap: 3px; }
+.bd-gif img { display: block; width: auto; height: auto; min-height: 40px; max-width: min(100%, 320px); max-height: 260px; border-radius: 10px; }
+.bd-gif a { font-size: var(--t-xs); color: var(--ink-soft); overflow-wrap: anywhere; }
+.cb-body > .bd-edit { width: 100%; }
 
 /* 하트와 말풍선 */
 .bd-ico { display: inline-block; width: 13px; height: 13px; background: currentColor; flex: none; }

@@ -26,6 +26,9 @@
   "contact": {
     "url": ""
   },
+  "gif": {
+    "klipyKey": ""
+  },
   "theme": {
     "accent": "cobalt",
     "size": "normal",

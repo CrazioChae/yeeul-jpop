@@ -53,6 +53,16 @@ service cloud.firestore {
     }
     // 글 고정: 관리자만
     function isPin() { return admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pin']) && request.resource.data.pin is bool; }
+    // 글 고치기: 쓴 사람이 제목, 내용, 말머리만. 글쓰기처럼 20초에 한 번이고, 숨긴 글은 고칠 수 없습니다.
+    function isEdit() {
+      return member() && resource.data.uid == me() && resource.data.hidden == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'body', 'tag', 'editedAt'])
+        && len(request.resource.data.title, 60) && len(request.resource.data.body, 1000) && len(request.resource.data.tag, 10)
+        && request.resource.data.editedAt == request.time
+        && getAfter(/databases/$(db)/documents/users/$(me())).data.lastAt == request.time;
+    }
+    // 말머리 바로잡기: 관리자만
+    function isRetag() { return admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tag']) && len(request.resource.data.tag, 10); }
     function isModeration() { return admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reports', 'hidden']); }
 
     match /posts/{id} {
@@ -67,7 +77,7 @@ service cloud.firestore {
         // 목록에 보이는 작은 사진
         && (!('thumb' in request.resource.data) || ('photos' in request.resource.data && request.resource.data.thumb is bytes && request.resource.data.thumb.size() > 0 && request.resource.data.thumb.size() <= 8000))
         && len(request.resource.data.title, 60) && len(request.resource.data.body, 1000) && validNew(request.resource.data);
-      allow update: if isModeration() || isReport('posts', id) || isPin() || isLike(id);
+      allow update: if isModeration() || isReport('posts', id) || isPin() || isLike(id) || isEdit() || isRetag();
       // 사진이 남지 않게 글과 함께 지워야 합니다.
       allow delete: if google() && (resource.data.uid == me() || admin())
         && (!('photos' in resource.data) || !existsAfter(/databases/$(db)/documents/photos/$(id + '_0')));

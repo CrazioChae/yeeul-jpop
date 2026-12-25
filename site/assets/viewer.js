@@ -28,7 +28,8 @@ function build(label) {
   };
   box.onpointercancel = () => { from = null; };
   box.onclick = (e) => { if (e.target === box && !moved) box.close(); };
-  box.onkeydown = (e) => { if (e.key === 'ArrowLeft') show(at - 1); if (e.key === 'ArrowRight') show(at + 1); };
+  // 끝 사진에서 누르던 단추가 잠기면 창 밖으로 초점이 나가므로 화면 전체에서 듣습니다.
+  document.addEventListener('keydown', (e) => { if (!box.open) return; if (e.key === 'ArrowLeft') show(at - 1); if (e.key === 'ArrowRight') show(at + 1); });
   document.body.append(box);
 }
 

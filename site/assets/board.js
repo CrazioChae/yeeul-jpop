@@ -3,9 +3,10 @@
 import { board, boardOn, el, feed, findVideo, focusIn, makeRow, openPanel, postNo, put, reveal, showTabs, topic } from './community.js';
 import { markAdmin } from './design.js';
 import { MAX, shrink, tiny } from './photo.js';
+import { klipy, splitGifs } from './gif.js';
 import { openViewer } from './viewer.js';
 const $ = (s) => document.querySelector(s);
-const { config, words = [], tags = [], t: TXT = {} } = JSON.parse($('#page-text')?.textContent ?? '{}').board ?? {};
+const { config, klipyKey = '', words = [], tags = [], t: TXT = {} } = JSON.parse($('#page-text')?.textContent ?? '{}').board ?? {};
 const t = (key) => TXT[key] ?? key;
 const view = $('#board-view'), out = $('#board-out'), bar = $('#board-bar'), hiddenBox = $('#board-hidden');
 const FLAG = 'yeeul-board'; // 전에 로그인한 기기인지. 처음 온 사람에게는 로그인 도구를 불러오지 않습니다.
@@ -163,6 +164,33 @@ function photoPicker(lock) {
   };
 }
 
+// 말머리를 단추로 고릅니다.
+function tagPicker(value) {
+  const group = el('div', { className: 'bd-tag-chips', role: 'group', ariaLabel: t('칸 이름/말머리') });
+  const picker = { group, value, pick(x) { picker.value = x; [...group.children].forEach((b) => b.setAttribute('aria-pressed', String(b.textContent === x))); } };
+  group.append(...tags.map((x) => el('button', { type: 'button', className: 'bd-tag-chip', textContent: x, onclick: () => picker.pick(x) })));
+  picker.pick(value);
+  return picker;
+}
+const titleInput = (value = '') => el('input', { maxLength: 60, required: true, autocomplete: 'off', placeholder: t('칸 이름/제목'), ariaLabel: t('칸 이름/제목'), className: 'bd-title-in', value });
+const bodyInput = (value = '') => el('textarea', { rows: 5, maxLength: 1000, required: true, placeholder: t('칸 이름/내용'), ariaLabel: t('칸 이름/내용'), className: 'bd-body-in', value });
+
+// 내 글 고치기. 제목, 내용, 말머리를 바꿉니다.
+function editForm(x, done, cancel) {
+  const picker = tagPicker(x.tag ?? ''), title = titleInput(x.title), body = bodyInput(x.body);
+  const ok = el('button', { className: 'btn btn-accent btn-sm', textContent: t('버튼/고친 글 저장') });
+  const form = el('form', { className: 'bd-form bd-edit' }, picker.group, title, body, x.photos ? el('p', { className: 'bd-note', textContent: t('알림/사진은 고칠 수 없을 때') }) : null, el('div', { className: 'btn-row' }, button(t('버튼/취소'), cancel), ok));
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const to = { title: title.value.trim(), body: body.value.trim(), tag: picker.value };
+    if (!to.title || !to.body) return;
+    const bad = problem(`${to.title} ${to.body}`);
+    if (bad) return say(bad);
+    run(ok, async () => { await store.edit(x, to); Object.assign(x, to, { editedAt: new Date() }); done(); say('알림/고친 뒤'); }, '알림/고치지 못했을 때');
+  };
+  return form;
+}
+
 function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done }) {
   if (parent) {
     const body = el('textarea', {
@@ -181,7 +209,7 @@ function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done })
       // to: 새 댓글을 알릴 사람. 글쓴이와 답글을 받는 사람입니다.
       const x = { body: body.value.trim(), parent, to: [...new Set([owner, replyUid])].filter((u) => u && u !== me.uid), ...(replyTo && { replyTo }) };
       if (!x.body || (mention && x.body === `@${mention}`)) return;
-      const bad = problem(x.body);
+      const bad = problem(splitGifs(x.body).text);
       if (bad) return say(bad);
       run(ok, async () => { await store.add(x); form.reset(); await done(); say('알림/올린 뒤'); });
     };
@@ -191,30 +219,17 @@ function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done })
   // 영상으로 글쓰기에서는 영상 말머리를 먼저 고릅니다. 다른 말머리로 바꿀 수 있습니다.
   const videoTag = tags.find((x) => x === t('칸 이름/영상 말머리'));
   const firstTag = () => (topic.video && videoTag) || (tags[0] ?? '');
-  const pick = (x) => { curTag = x; tagBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(tags[i] === x))); };
-  let curTag = firstTag();
-  topic.changed = () => { if (curTag === videoTag) pick(firstTag()); };
-  const tagBtns = tags.map((x) => {
-    const b = el('button', {
-      type: 'button',
-      className: 'bd-tag-chip',
-      textContent: x,
-      onclick: () => pick(x),
-    });
-    b.setAttribute('aria-pressed', String(x === curTag));
-    return b;
-  });
-  const tagGroup = el('div', { className: 'bd-tag-chips', role: 'group', ariaLabel: t('칸 이름/말머리') }, ...tagBtns);
-  const title = el('input', { maxLength: 60, required: true, autocomplete: 'off', placeholder: t('칸 이름/제목'), ariaLabel: t('칸 이름/제목'), className: 'bd-title-in' });
-  const body = el('textarea', { rows: 5, maxLength: 1000, required: true, placeholder: t('칸 이름/내용'), ariaLabel: t('칸 이름/내용'), className: 'bd-body-in' });
+  const picker = tagPicker(firstTag());
+  topic.changed = () => { if (picker.value === videoTag) picker.pick(firstTag()); };
+  const title = titleInput(), body = bodyInput();
   const ok = el('button', { className: 'btn btn-accent btn-sm', textContent: t('버튼/글 올리기') });
   const photos = photoPicker((on) => { ok.disabled = on; });
   const foot = el('div', { className: 'bd-foot' }, el('div', { className: 'bd-foot-left' }, photos.trigger, photos.input), el('div', { className: 'bd-foot-right' }, ok));
-  const form = el('form', { className: 'bd-form bd-composer' }, tagGroup, title, body, photos.picks, foot, photos.note);
+  const form = el('form', { className: 'bd-form bd-composer' }, picker.group, title, body, photos.picks, foot, photos.note);
   form.addEventListener('paste', photos.paste);
   form.onsubmit = (e) => {
     e.preventDefault();
-    const x = { body: body.value.trim(), title: title.value.trim(), tag: curTag, ...(topic.video && { video: topic.video.id }) };
+    const x = { body: body.value.trim(), title: title.value.trim(), tag: picker.value, ...(topic.video && { video: topic.video.id }) };
     if (!x.body || !x.title) return;
     const bad = problem(`${x.title} ${x.body}`);
     if (bad) return say(bad);
@@ -223,7 +238,7 @@ function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done })
       form.reset();
       photos.clear();
       topic.clear();
-      pick(firstTag());
+      picker.pick(firstTag());
       await done();
       say('알림/올린 뒤');
     });
@@ -237,6 +252,16 @@ function banTool(x) {
   const ok = button(t('버튼/제한하기'), () => confirm(`${x.name} · ${days.selectedOptions[0].textContent}\n${t('알림/이용 제한 확인')}`) && run(ok, async () => { await store.ban(x, Number(days.value)); box.hidden = true; open.setAttribute('aria-expanded', 'false'); say('알림/이용을 제한한 뒤'); }));
   const box = el('span', { className: 'bd-ban', hidden: true }, days, ok);
   const open = button(t('버튼/이용 제한'), () => { box.hidden = !box.hidden; open.setAttribute('aria-expanded', String(!box.hidden)); if (!box.hidden) days.focus(); }, 'bd-link');
+  open.setAttribute('aria-expanded', 'false');
+  return [open, box];
+}
+
+// 관리자가 남의 글의 말머리를 바로잡습니다.
+function tagTool(x) {
+  const pickTag = el('select', { ariaLabel: t('칸 이름/말머리') }, ...tags.map((v) => el('option', { textContent: v, selected: v === x.tag })));
+  const ok = button(t('버튼/바꾸기'), () => run(ok, async () => { await store.retag(x, pickTag.value); x.tag = pickTag.value; show(); say('알림/말머리를 바꾼 뒤'); }));
+  const box = el('span', { className: 'bd-ban bd-retag', hidden: true }, pickTag, ok);
+  const open = button(t('버튼/말머리 바꾸기'), () => { box.hidden = !box.hidden; open.setAttribute('aria-expanded', String(!box.hidden)); if (!box.hidden) pickTag.focus(); }, 'bd-link');
   open.setAttribute('aria-expanded', 'false');
   return [open, box];
 }
@@ -255,7 +280,7 @@ function actions(x, refresh) {
       return run(b, async () => { await store.pin(x, !x.pin); await load({ first: !x.pin }); say(x.pin ? '알림/고정을 푼 뒤' : '알림/고정한 뒤'); });
     });
   }
-  if (me.admin && x.uid !== me.uid) list.push(...banTool(x));
+  if (me.admin && x.uid !== me.uid) list.push(...(x.col === 'posts' && !x.hidden ? tagTool(x) : []), ...banTool(x));
   return list;
 }
 const who = (x) => [el('strong', { textContent: x.name }), x.staff ? el('span', { className: 'hub-badge', textContent: t('알림/운영자 표시') }) : null].filter(Boolean);
@@ -276,6 +301,22 @@ function formatCommentBody(text, names = []) {
   return name ? [el('span', { className: 'bd-mention', textContent: `@${name}` }), text.slice(name.length + 1)] : [text];
 }
 
+// 댓글의 GIF. 불러오지 못하면 링크로 보입니다. 움직임을 줄이도록 설정한 기기에서는 눌러야 보입니다.
+function gifBox(g) {
+  const link = (text) => el('a', { href: g.link, target: '_blank', rel: 'noopener nofollow ugc', textContent: text });
+  const box = el('div', { className: 'bd-gif' }, link(g.link));
+  const draw = (src) => box.replaceChildren(el('img', { alt: t('칸 이름/GIF'), loading: 'lazy', referrerPolicy: 'no-referrer', onerror: () => box.replaceChildren(link(g.link)), src }), link(g.site));
+  const start = async () => {
+    if (g.src) return draw(g.src);
+    if (!klipyKey) return undefined;
+    const src = await klipy(klipyKey, g).catch((e) => { console.warn(e.message); return null; });
+    return src && draw(src);
+  };
+  if (!g.src && !klipyKey) return box;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) box.replaceChildren(button(t('버튼/GIF 보기'), start, 'btn btn-ghost btn-sm')); else start();
+  return box;
+}
+
 const avatarOf = (x, small = false) => el('span', {
   className: `bd-ava${small ? ' is-sm' : ''}${x.staff ? ' is-staff' : ''}`,
   textContent: [...(x.name || '?')][0],
@@ -288,10 +329,12 @@ function card(x, refresh, { onReply, isSub = false, names } = {}) {
   if (pics) drawPhotos(pics, store, x).catch((e) => { console.warn(e.code ?? e.message); pics.textContent = t('알림/사진을 불러오지 못했을 때'); });
   const replyBtn = onReply ? button(t('버튼/답글'), onReply, 'bd-link bd-reply-btn') : null;
   const actList = [replyBtn, ...actions(x, refresh)].filter(Boolean);
+  const said = x.title ? { text: x.body, gifs: [] } : splitGifs(x.body);
   const content = el('div', { className: 'bd-c-main' },
     x.title ? el('h3', { textContent: x.title }) : null,
     el('div', { className: 'bd-meta' }, ...who(x), el('time', { dateTime: x.at.toISOString(), textContent: fmt.format(x.at) })),
-    el('p', { className: 'bd-body' }, ...formatCommentBody(x.body, names)),
+    said.text ? el('p', { className: 'bd-body' }, ...formatCommentBody(said.text, names)) : null,
+    ...said.gifs.map(gifBox),
     pics,
     actList.length ? el('div', { className: 'bd-act' }, ...actList) : null,
   );
@@ -299,67 +342,60 @@ function card(x, refresh, { onReply, isSub = false, names } = {}) {
     el('div', { className: 'bd-c-row' }, avatarOf(x, isSub), content));
 }
 
-// 댓글 + 대댓글(유튜브 방식: 2개 이상이면 접어서 '답글 (N개) 더보기' 표시)
-function renderThread(root, replies, { post, load, expandedSet, names }) {
-  let replyFormBox = null;
-  const openReply = (target) => {
-    const mentionName = target === root ? '' : target.name;
+// 댓글과 답글. 유튜브처럼 답글에 달린 답글이 그 아래에 다시 열립니다. 세 단계까지 들여 쓰고, 더 깊은 답글은 세 번째 단계에 이어서 보입니다.
+// kids는 글 번호 → 바로 아래 답글, path는 이 댓글까지 펼쳐야 하는 윗댓글의 번호입니다.
+const DEEP = 2;
+function renderThread(x, ctx, depth = 0, path = []) {
+  const { post, load, expandedSet, names, kids } = ctx;
+  let slot = null;
+  // 들여 쓰지 않는 깊은 답글에서만 누구에게 쓰는지 @별명으로 적습니다.
+  const flat = depth >= DEEP;
+  const close = () => { slot?.remove(); slot = null; };
+  const openReply = () => {
     if (!me) return openPanel();
-    if (replyFormBox) {
-      replyFormBox.remove();
-      replyFormBox = null;
-      if (!mentionName) return;
-    }
+    if (slot) return close();
     const form = composer({
       parent: post.id,
       owner: post.uid,
-      replyTo: target.id,
-      replyUid: target.uid,
-      mention: mentionName,
-      onCancel: () => { replyFormBox?.remove(); replyFormBox = null; },
+      replyTo: x.id,
+      replyUid: x.uid,
+      mention: flat ? x.name : '',
+      onCancel: close,
       done: async () => {
-        expandedSet.add(root.id);
+        [...path, x.id].forEach((id) => expandedSet.add(id));
         await load();
       },
     });
-    replyFormBox = el('div', { className: 'bd-reply-slot' }, form);
-    li.append(replyFormBox);
+    slot = el('div', { className: 'bd-reply-slot' }, form);
+    li.querySelector('.bd-c-row').after(slot);
     const ta = form.querySelector('textarea');
     ta.focus();
     ta.setSelectionRange(ta.value.length, ta.value.length);
+    return undefined;
   };
+  const li = card(x, load, { isSub: depth > 0, names, onReply: openReply });
+  if (flat) return li;
 
-  const li = card(root, load, { names, onReply: () => openReply(root) });
-
-  if (replies.length > 0) {
-    const shouldCollapse = replies.length >= 2 && !expandedSet.has(root.id);
-    const subList = el('ul', { className: 'bd-sub-replies', hidden: shouldCollapse },
-      ...replies.map((r) => card(r, load, { isSub: true, names, onReply: () => openReply(r) })));
-
-    if (replies.length >= 2) {
-      const labelOf = (open) => open
-        ? `▴ ${t('버튼/답글 접기')}`
-        : `▾ ${t('버튼/답글')} ${replies.length}${t('버튼/답글 더보기')}`;
-      const toggle = el('button', {
-        type: 'button',
-        className: 'bd-thread-toggle',
-        textContent: labelOf(!shouldCollapse),
-        onclick: () => {
-          const opening = subList.hidden;
-          subList.hidden = !opening;
-          if (opening) expandedSet.add(root.id);
-          else expandedSet.delete(root.id);
-          toggle.textContent = labelOf(opening);
-          toggle.setAttribute('aria-expanded', String(opening));
-        },
-      });
-      toggle.setAttribute('aria-expanded', String(!shouldCollapse));
-      li.append(el('div', { className: 'bd-thread-wrap' }, toggle, subList));
-    } else {
-      li.append(el('div', { className: 'bd-thread-wrap' }, subList));
-    }
-  }
-
+  const all = (y) => (kids.get(y.id) ?? []).flatMap((k) => [k, ...all(k)]);
+  const total = all(x).length;
+  if (!total) return li;
+  const below = depth + 1 === DEEP ? all(x) : kids.get(x.id);
+  const shut = total > 1 && !expandedSet.has(x.id);
+  const subList = el('ul', { className: 'bd-sub-replies', hidden: shut }, ...below.map((k) => renderThread(k, ctx, depth + 1, [...path, x.id])));
+  if (total < 2) { li.append(el('div', { className: 'bd-thread-wrap' }, subList)); return li; }
+  const toggle = el('button', { type: 'button', className: 'bd-thread-toggle' });
+  const label = () => {
+    const open = !subList.hidden;
+    toggle.textContent = open ? `▴ ${t('버튼/답글 접기')}` : `▾ ${t('버튼/답글')} ${total}${t('버튼/답글 더보기')}`;
+    toggle.setAttribute('aria-expanded', String(open));
+  };
+  toggle.onclick = () => {
+    subList.hidden = !subList.hidden;
+    expandedSet[subList.hidden ? 'delete' : 'add'](x.id);
+    label();
+  };
+  label();
+  li.append(el('div', { className: 'bd-thread-wrap' }, toggle, subList));
   return li;
 }
 
@@ -434,29 +470,30 @@ function postRow(x) {
       comments.replaceChildren(el('li', { className: 'bd-empty', textContent: t('알림/댓글이 없을 때') }));
       return;
     }
-    const byId = new Map(xs.map((c) => [c.id, c]));
-    const roots = [];
-    const childMap = new Map(), names = new Set(xs.map((c) => c.name));
-    // 답글에 달린 답글도 맨 위 댓글 아래에 모읍니다. 맨 위 댓글이 지워졌으면 남은 답글을 댓글로 보입니다.
-    const rootOf = (c) => { let r = c; for (let i = 0; i < 10 && byId.has(r.replyTo) && r.replyTo !== c.id; i++) r = byId.get(r.replyTo); return r; };
+    // 윗댓글이 지워졌으면 남은 답글을 댓글로 보입니다.
+    const ids = new Set(xs.map((c) => c.id)), names = new Set(xs.map((c) => c.name)), kids = new Map(), roots = [];
     for (const c of xs) {
-      const top = rootOf(c);
-      if (top !== c) {
-        const list = childMap.get(top.id) ?? [];
-        list.push(c);
-        childMap.set(top.id, list);
-      } else {
-        roots.push(c);
-      }
+      if (!ids.has(c.replyTo)) roots.push(c);
+      else kids.set(c.replyTo, [...(kids.get(c.replyTo) ?? []), c]);
     }
-    comments.replaceChildren(...roots.map((root) =>
-      renderThread(root, childMap.get(root.id) ?? [], { post: x, load, expandedSet, names })));
+    comments.replaceChildren(...roots.map((c) => renderThread(c, { post: x, load, expandedSet, names, kids })));
   };
   const reply = me ? composer({ parent: x.id, owner: x.uid, done: load }) : button(t('버튼/댓글 로그인'), () => openPanel());
+  // 고치는 동안에는 글과 단추 대신 고치는 칸을 보입니다.
+  const text = el('p', { textContent: x.body });
+  const startEdit = () => {
+    const act = text.parentElement.querySelector(':scope > .bd-act');
+    const back = () => { form.remove(); text.hidden = act.hidden = false; };
+    const form = editForm(x, () => show(), back);
+    text.hidden = act.hidden = true;
+    text.before(form);
+    form.querySelector('.bd-title-in').focus();
+  };
+  const editBtn = me?.uid === x.uid ? button(t('버튼/고치기'), startEdit, 'bd-link') : null;
   const node = makeRow({
     key: dayKey.format(x.at), id: x.id, tag: x.tag ?? '', title: x.title, pics: x.photos ? `${t('칸 이름/사진 이름')} ${x.photos}` : '', who: who(x), date: dayKey.format(x.at).slice(0, 10),
     pin: x.pin ? t('알림/고정 표시') : '', thumb: x.thumb && `data:image/jpeg;base64,${x.thumb}`, nums,
-    body: [el('p', { textContent: x.body }), pics, video, el('div', { className: 'bd-act' }, el('time', { className: 'bd-meta', dateTime: x.at.toISOString(), textContent: fmt.format(x.at) }), like.button, shareBtn, ...actions(x, async () => { posts = posts.filter((y) => y.id !== x.id); pinned = pinned.filter((y) => y.id !== x.id); hots = hots.filter((y) => y.id !== x.id); show(); })),
+    body: [text, pics, video, el('div', { className: 'bd-act' }, el('time', { className: 'bd-meta', dateTime: x.at.toISOString(), textContent: `${fmt.format(x.at)}${x.editedAt ? ` (${t('알림/고친 표시')})` : ''}` }), like.button, shareBtn, ...(editBtn ? [editBtn] : []), ...actions(x, async () => { posts = posts.filter((y) => y.id !== x.id); pinned = pinned.filter((y) => y.id !== x.id); hots = hots.filter((y) => y.id !== x.id); show(); })),
       el('div', { className: 'bd-replies' }, el('div', { className: 'bd-replies-head' }, el('h3', { textContent: t('버튼/댓글 보기') }), countBadge), comments, reply)],
   });
   // 채널 영상으로 쓴 글은 영상 그림을 목록에 보입니다.

@@ -260,6 +260,17 @@ await no('남의 글 지우기', F.deleteDoc(F.doc(as('bob'), 'posts', p1)));
   const seen = (uid, x, who = uid) => F.updateDoc(F.doc(as(uid), 'users', who), x);
   await yes('확인한 때', seen('own', { seenAt: now() })); await no('확인한 때를 마음대로', seen('own', { seenAt: old() })); await no('남의 확인한 때', seen('lik', { seenAt: now() }, 'own')); await no('확인하면서 별명 바꾸기', seen('own', { seenAt: now(), name: 'x' }));
 }
+// 글 고치기와 말머리 바로잡기
+{
+  await raw(async (db) => { for (const u of ['edi', 'edo', 'edb']) await F.setDoc(F.doc(db, 'users', u), { name: u, key: leftId(u), joinedAt: old(), lastAt: old() }); await F.setDoc(F.doc(db, 'bans', leftId('edb')), { at: old(), name: 'edb' }); });
+  const p = pid(), h = pid(), base = { uid: 'edi', name: 'edi', staff: false, board: 'user', title: '제목', tag: '일상', body: '글', createdAt: old(), hidden: false, reports: 0 };
+  await raw(async (db) => { await F.setDoc(F.doc(db, 'posts', p), base); await F.setDoc(F.doc(db, 'posts', h), { ...base, hidden: true, reports: 3 }); await F.setDoc(F.doc(db, 'posts', p.slice(0, 13) + 'banposta'), { ...base, uid: 'edb', name: 'edb' }); });
+  const edit = async (uid, x = {}, { id = p, stamp = true, wait = true } = {}) => { if (wait && uid !== 'zed') await rest(uid); const db = as(uid), b = F.writeBatch(db); b.update(F.doc(db, 'posts', id), { title: '새 제목', body: '새 글', tag: '정보', editedAt: now(), ...x }); if (stamp) b.update(F.doc(db, 'users', uid), { lastAt: now() }); return b.commit(); };
+  await yes('내 글 고치기', edit('edi')); await no('바로 또 고치기', edit('edi', {}, { wait: false })); await no('쓴 시각 표시 없이', edit('edi', {}, { stamp: false })); await no('남의 글 고치기', edit('edo')); await no('관리자도 남의 글 내용은 못 고침', edit('boss')); await no('숨긴 글 고치기', edit('edi', {}, { id: h })); await no('제한된 사람', edit('edb', {}, { id: p.slice(0, 13) + 'banposta' }));
+  await no('빈 제목', edit('edi', { title: ' ' })); await no('긴 제목', edit('edi', { title: 'ㄱ'.repeat(61) })); await no('긴 내용', edit('edi', { body: 'ㄱ'.repeat(1001) })); await no('긴 말머리', edit('edi', { tag: 'ㄱ'.repeat(11) })); await no('고친 시각 속이기', edit('edi', { editedAt: old() })); await no('고치면서 별명 바꾸기', edit('edi', { name: 'x' })); await no('고치면서 날짜 바꾸기', edit('edi', { createdAt: now() })); await no('고치면서 신고 지우기', edit('edi', { reports: 5 })); await no('고치면서 좋아요 올리기', edit('edi', { likes: 9 }));
+  const tag = (uid, x) => F.updateDoc(F.doc(as(uid), 'posts', p), x);
+  await yes('관리자가 말머리 바꾸기', tag('boss', { tag: '공연' })); await no('회원이 남의 말머리 바꾸기', tag('edo', { tag: '공연' })); await no('관리자가 말머리와 내용', tag('boss', { tag: '질문', body: 'x' })); await no('빈 말머리', tag('boss', { tag: '' }));
+}
 // 대댓글
 {
   await raw(async (db) => { for (const u of ['rep', 'rip']) await F.setDoc(F.doc(db, 'users', u), { name: u, key: leftId(u), joinedAt: old(), lastAt: old() }); });

@@ -26,6 +26,8 @@ export async function connect(_, onUser) {
     liked: async (x) => liked.has(x.id),
     like: async (x, on) => { find(x).likes = (find(x).likes ?? 0) + (on ? 1 : -1); liked[on ? 'add' : 'delete'](x.id); return find(x).likes; },
     hots: async () => show((x) => x.likes >= 3 && !x.hidden),
+    edit: async (x, to) => { Object.assign(find(x), to, { editedAt: new Date() }); },
+    retag: async (x, tag) => { find(x).tag = tag; },
     pin: async (x, on) => { find(x).pin = on; },
     news: async () => [],
     inbox: async () => [],

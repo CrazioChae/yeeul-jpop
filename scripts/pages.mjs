@@ -28,7 +28,7 @@ const AVATAR = 'https://yt3.googleusercontent.com/oKDgw5XksEi5yCONNI82DJJCHRZqFT
 const ext = (href, text, cls = '') => `<a${cls && ` class="${cls}"`} href="${href}" target="_blank" rel="noopener">${text}</a>`;
 
 // firebase에 값을 모두 넣으면 관리자 페이지 로그인과 협업 문의 저장이 켜집니다. 게시판은 board의 open도 true여야 열립니다. 방법은 firebase/README.md에 있습니다.
-const { firebase = {}, board = {}, contact = {}, theme: themeCfg = {} } = JSON.parse(await readFile(new URL('../channel.config.json', import.meta.url), 'utf8'));
+const { firebase = {}, board = {}, contact = {}, gif = {}, theme: themeCfg = {} } = JSON.parse(await readFile(new URL('../channel.config.json', import.meta.url), 'utf8'));
 const fbConfig = ['apiKey', 'authDomain', 'projectId', 'appId'].every((x) => firebase[x]?.trim()) ? firebase : null;
 const boardConfig = board.open === true ? fbConfig : null;
 if (board.open === true && !fbConfig) throw new Error('channel.config.json: 게시판을 열려면 firebase의 값 4개를 모두 넣어 주세요.');
@@ -38,10 +38,14 @@ const theme = sanitize(saved ?? themeCfg);
 // 협업 문의를 관리자 메일로 바로 보내는 주소입니다. 비어 있으면 방문자의 메일 앱을 엽니다. 켜는 방법은 contact/README.md에 있습니다.
 const contactUrl = contact.url?.trim() ?? '';
 if (contactUrl && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(contactUrl)) throw new Error('channel.config.json: contact의 url은 https://script.google.com/macros/s/로 시작하고 /exec로 끝나야 합니다.');
+// 댓글의 KLIPY 링크를 GIF로 보일 때 쓰는 값입니다. KLIPY가 방문자 브라우저에서 바로 부르도록 정해 두어 홈페이지에 공개됩니다.
+const klipyKey = gif.klipyKey?.trim() ?? '';
+if (!/^[\w-]*$/.test(klipyKey)) throw new Error('channel.config.json: gif의 klipyKey에는 KLIPY에서 만든 값만 넣어 주세요.');
 // 게시판을 열지 않으면 화면에 넣지 않습니다. preview를 true로 바꾸면 내 컴퓨터에서만 모양을 볼 수 있습니다.
 const boardOn = !!boardConfig || board.preview === true;
 const boardTexts = {
   config: boardConfig,
+  ...(klipyKey && { klipyKey }),
   tags: m.text('커뮤니티 게시판/말머리').split(',').slice(1).map((x) => x.trim()).filter(Boolean),
   words: b.text('안내/막을 단어').split(',').map((w) => w.trim()).filter(Boolean),
   t: Object.fromEntries(['안내/동의', ...b.keys('버튼'), ...b.keys('칸 이름'), ...b.keys('알림')].map((x) => [x, b.text(x)])),
