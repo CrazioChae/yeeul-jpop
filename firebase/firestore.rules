@@ -5,8 +5,10 @@ service cloud.firestore {
   match /databases/{db}/documents {
     function me() { return request.auth.uid; }
     function google() { return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com'; }
-    // 홈페이지 파일을 만드는 자동 실행(scripts/board.mjs)의 계정. 누구나 보는 글, 댓글, 사진과 디자인을 읽기만 합니다. 주소는 scripts/robot.mjs와 같아야 합니다.
+    // 홈페이지 파일을 만드는 자동 실행(scripts/board.mjs)의 계정. 누구나 보는 글, 댓글, 사진과 디자인을 읽고, 때가 된 예약 소식을 보이게 하는 것(isDue)만 씁니다. 주소는 scripts/robot.mjs와 같아야 합니다.
     function robot() { return request.auth != null && request.auth.token.firebase.sign_in_provider == 'password' && request.auth.token.email == 'board-sync@yeeul-home.firebaseapp.com'; }
+    // 소식 초안을 쓰는 PC(scripts/news-watch.mjs)의 계정. 요청과 알림 목록을 읽고, 열쇠로 서명한 초안과 상태를 씁니다.
+    function newsPc() { return request.auth != null && request.auth.token.firebase.sign_in_provider == 'password' && request.auth.token.email == 'news-pc@yeeul-home.firebaseapp.com'; }
     function admin() { return google() && exists(/databases/$(db)/documents/admins/$(me())); }
     function user() { return get(/databases/$(db)/documents/users/$(me())).data; }
     // Google 계정마다 하나인 값. 탈퇴하고 다시 로그인하면 계정 번호(uid)가 바뀌므로, 이용 제한과 탈퇴 기록은 되돌릴 수 없게 바꾼 이 값으로 구분합니다.
@@ -28,7 +30,9 @@ service cloud.firestore {
     function near(ms) { return ms > request.time.toMillis() - 3600000 && ms < request.time.toMillis() + 600000; }
     // 띄어쓰기, 밑줄, 대소문자만 다른 별명은 같은 별명으로 봅니다. board-firebase.js의 nameRef와 같아야 합니다.
     function nameKey(name) { return name.replace('[ _]', '').lower(); }
-    function len(s, max) { return s is string && s.size() <= max && s.trim().size() > 0; }
+    // 보이는 글자가 하나는 있고, 글자 방향을 바꾸는 글자가 없어야 합니다. letters.js의 plain과 같아야 합니다.
+    function shown(s) { return s.matches('(?s).*[^\\pC\\pZ\\pM\\s\\x{115F}\\x{1160}\\x{3164}\\x{FFA0}\\x{2800}].*') && !s.matches('(?s).*[\\x{061C}\\x{200E}\\x{200F}\\x{202A}-\\x{202E}\\x{2066}-\\x{2069}].*'); }
+    function len(s, max) { return s is string && s.size() <= max && shown(s); }
 
     function okName(name) {
       return name is string && name.matches('^[가-힣A-Za-z0-9ぁ-んァ-ヶ一-龥_ ]{2,12}$') && name.trim() == name
@@ -65,12 +69,17 @@ service cloud.firestore {
     // 글과 댓글에 공통: 본인 별명, 처음에는 신고 0건. 간격과 하루 개수는 회원 기록(users)에서 봅니다.
     function validNew(what, d) {
       return d.uid == me() && d.name == user().name && user().key == myKey() && d.staff == admin() && okLevel(d)
-        && d.hidden == false && d.reports == 0 && stamped(what);
+        && d.hidden == ('booked' in d) && d.reports == 0 && stamped(what);
     }
-    // 소식 예약: 관리자가 승인한 소식을 31일 안의 정한 시각으로 저장합니다. 글 번호의 시각도 같아야 하고, 그때가 되면 목록(board-read.js)에 나옵니다.
+    // 소식 예약: 관리자가 승인한 소식을 31일 안의 정한 시각으로, 숨긴 채(booked) 저장합니다. 글 번호의 시각도 같아야 합니다.
     function booked(id, d) {
-      return admin() && d.get('board', '') == 'news' && d.createdAt is timestamp && d.createdAt > request.time && d.createdAt < request.time + duration.value(31, 'd')
+      return admin() && d.booked == true && d.get('board', '') == 'news' && d.createdAt is timestamp && d.createdAt > request.time && d.createdAt < request.time + duration.value(31, 'd')
         && 9999999999999 - int(id[0:13]) == d.createdAt.toMillis();
+    }
+    // 정한 시각이 지난 예약 소식을 보이게 합니다. 자동 실행이 5분마다 하고(scripts/board.mjs), 관리자 페이지를 열 때도 합니다. 다른 것은 바꿀 수 없습니다.
+    function isDue() {
+      return (robot() || admin()) && resource.data.get('booked', false) == true && resource.data.createdAt <= request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hidden', 'booked']) && request.resource.data.hidden == false && !('booked' in request.resource.data);
     }
     // 저장소는 로그인한 사람만 읽습니다. 로그인하지 않은 방문자는 홈페이지 파일(site/assets/board-file.js)을 봅니다. 방문자가 많거나 되풀이해 읽어도 무료 한도를 쓰지 않습니다.
     // 숨긴 글은 쓴 사람과 관리자만 봅니다.
@@ -117,12 +126,12 @@ service cloud.firestore {
     function isModeration() { return admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reports', 'hidden', 'valid']); }
 
     match /posts/{id} {
-      // 예약한 소식은 정한 시각 전에는 관리자만 엽니다.
+      // 예약한 소식은 정한 시각 전에는 관리자만 엽니다. 자동 실행은 예약한 소식만 숨긴 것도 찾습니다.
       allow get: if canRead() && (resource.data.createdAt <= request.time || admin());
-      allow list: if canList();
+      allow list: if canList() || (robot() && resource.data.booked == true);
       allow create: if member() && id.matches('^[0-9]{13}[A-Za-z0-9]{8}$')
-        && ((near(9999999999999 - int(id[0:13])) && request.resource.data.createdAt == request.time) || booked(id, request.resource.data))
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'staff', 'board', 'title', 'tag', 'video', 'photos', 'thumb', 'body', 'createdAt', 'hidden', 'reports', 'lv', 'sources', 'cover', 'ai'])
+        && ((near(9999999999999 - int(id[0:13])) && request.resource.data.createdAt == request.time && !('booked' in request.resource.data)) || booked(id, request.resource.data))
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'staff', 'board', 'title', 'tag', 'video', 'photos', 'thumb', 'body', 'createdAt', 'hidden', 'reports', 'lv', 'sources', 'cover', 'ai', 'booked'])
         // 유튜브 커뮤니티(channel)와 아티스트 소식(news)에는 관리자만 씁니다. 출처와 앨범 표지는 소식에만 붙입니다. ai는 예전 화면이 적던 값입니다.
         && (request.resource.data.board == 'user' || (request.resource.data.board in ['channel', 'news'] && admin()))
         && (request.resource.data.board == 'news' || !request.resource.data.keys().hasAny(['sources', 'cover', 'ai']))
@@ -132,7 +141,7 @@ service cloud.firestore {
         // 목록에 보이는 작은 사진
         && (!('thumb' in request.resource.data) || ('photos' in request.resource.data && request.resource.data.thumb is bytes && request.resource.data.thumb.size() > 0 && request.resource.data.thumb.size() <= 8000))
         && len(request.resource.data.title, 60) && len(request.resource.data.body, 1000) && validNew('posts_' + id, request.resource.data);
-      allow update: if isModeration() || isReport('posts', id) || isPin() || isLike(id) || isEdit(id) || isRetag() || isRename();
+      allow update: if isDue() || isModeration() || isReport('posts', id) || isPin() || isLike(id) || isEdit(id) || isRetag() || isRename();
       // 사진이 저장소에 남지 않게 모두 글과 함께 지워야 합니다.
       allow delete: if google() && (resource.data.uid == me() || admin())
         && (!('photos' in resource.data) || (!existsAfter(/databases/$(db)/documents/photos/$(id + '_0'))
@@ -146,7 +155,8 @@ service cloud.firestore {
       allow create: if google() && id.matches('^[0-9]{13}[A-Za-z0-9]{8}_[0-2]$') && !exists(post())
         && getAfter(post()).data.uid == me() && int(id[22:23]) < getAfter(post()).data.photos
         && request.resource.data.keys().hasOnly(['uid', 'data', 'createdAt']) && request.resource.data.uid == me()
-        && request.resource.data.data is bytes && request.resource.data.data.size() > 0 && request.resource.data.data.size() <= 250000
+        // 앞부분이 JPEG인 파일만 받습니다. 볼 수 없는 사진은 화면에 나오지 않고 관리자 페이지에 모입니다(scripts/board.mjs).
+        && request.resource.data.data is bytes && request.resource.data.data.size() <= 250000 && request.resource.data.data.toHexString()[0:6].upper() == 'FFD8FF'
         && request.resource.data.createdAt == request.time;
       allow delete: if google() && (resource.data.uid == me() || admin());
     }
@@ -341,7 +351,7 @@ service cloud.firestore {
     // ready 요청을 받음, busy 만드는 중, off PC에서 꺼 둠. ask는 PC가 마지막으로 처리한 요청의 시각입니다.
     match /settings/newsState {
       allow get: if admin();
-      allow create, update: if request.resource.data.keys().hasOnly(['state', 'ask', 'pub', 'n', 'doneAt', 't', 'at', 'sig'])
+      allow create, update: if newsPc() && request.resource.data.keys().hasOnly(['state', 'ask', 'pub', 'n', 'doneAt', 't', 'at', 'sig'])
         && request.resource.data.state in ['ready', 'busy', 'off'] && request.resource.data.ask is timestamp && request.resource.data.doneAt is timestamp
         && request.resource.data.n is int && request.resource.data.pub is string && request.resource.data.pub.size() <= 100
         // 예전 상태를 다시 보내지 못하게 PC의 시각도 함께 서명합니다.
@@ -353,24 +363,24 @@ service cloud.firestore {
     // 소식 불러오기 요청. 시각만 적습니다. PC가 켜져 있고 쉬는 중이 아니며, 앞의 요청이 끝났을 때만 받습니다.
     match /settings/newsAsk {
       function pc() { return get(/databases/$(db)/documents/settings/newsState).data; }
-      allow get: if true;
+      allow get: if admin() || newsPc();
       allow create, update: if admin() && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time
         && pc().state == 'ready' && pc().at > request.time - duration.value(12, 'm') && (resource == null || resource.data.at.toMillis() <= pc().ask.toMillis());
     }
 
     // 초안이 오면 알림을 받을 관리자의 브라우저. PC만 풀 수 있게 열쇠로 잠근 글자만 저장합니다(desk.js, scripts/push.mjs).
     match /pushes/{id} {
-      allow list: if request.query.limit <= 50;
+      allow list: if newsPc() && request.query.limit <= 50;
       allow create, update: if admin() && id.matches('^[0-9a-f]{32}$') && request.resource.data.keys().hasOnly(['box', 'at'])
         && len(request.resource.data.box, 2000) && request.resource.data.at == request.time;
       allow delete: if admin();
     }
 
     // 아티스트 소식 초안(scripts/news.mjs). 관리자만 보고, 검수해서 소식으로 올립니다. 문서 번호는 출처 주소로 만들어 같은 기사는 한 번만 받습니다.
-    // 자동화는 로그인하지 않으므로, 열쇠로 만든 서명(sig)이 맞을 때만 받습니다. 열쇠 자체는 보내지 않습니다.
+    // 소식 PC의 계정이고, 열쇠로 만든 서명(sig)도 맞을 때만 받습니다. 열쇠 자체는 보내지 않습니다.
     match /drafts/{id} {
       allow read: if admin() && (request.query.limit == null || request.query.limit <= 100);
-      allow create: if id.matches('^[0-9a-f]{32}$') && request.resource.data.keys().hasOnly(['title', 'body', 'tag', 'sources', 'cover', 'state', 'sig', 'createdAt'])
+      allow create: if newsPc() && id.matches('^[0-9a-f]{32}$') && request.resource.data.keys().hasOnly(['title', 'body', 'tag', 'sources', 'cover', 'state', 'sig', 'createdAt'])
         && len(request.resource.data.title, 60) && len(request.resource.data.body, 1000) && len(request.resource.data.tag, 10) && 'sources' in request.resource.data && okSources(request.resource.data) && okCover(request.resource.data)
         && request.resource.data.state == 'new' && request.resource.data.createdAt == request.time
         && exists(/databases/$(db)/documents/settings/news)

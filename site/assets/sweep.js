@@ -15,6 +15,11 @@ export function sweeper(F, db) {
   return {
     drop,
     wipe,
+    // 글 하나와 그 글에 달린 댓글, 사진을 지웁니다.
+    async post(id) {
+      await wipe('comments', F.where('parent', '==', id));
+      await wipe('posts', F.where(F.documentId(), '==', id));
+    },
     // 한 회원이 쓴 글, 그 글에 달린 댓글, 쓴 댓글을 모두 지웁니다. 관리자만 할 수 있습니다. 도중에 끊기면 다시 눌러 이어서 지웁니다.
     async member(uid) {
       const mine = F.where('uid', '==', uid);

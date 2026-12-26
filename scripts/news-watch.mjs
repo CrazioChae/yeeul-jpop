@@ -7,7 +7,7 @@ import { createWriteStream, existsSync, readFileSync, rmSync, writeFileSync } fr
 import { mkdir, readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { firestore } from '../site/assets/design.js';
-import { LOCK, env, pushKey, root, running } from './news.mjs';
+import { LOCK, env, pcLogin, pushKey, root, running } from './news.mjs';
 import { publicOf } from './push.mjs';
 import { open } from './text.mjs';
 
@@ -30,17 +30,17 @@ export function plan({ now, off, busy, ask, saved, time }) {
   return { ...(asked && { ask }), ...(morning && { day }), ...(run && { run: true }) };
 }
 
-export async function sendState(config, key, x) {
+export async function sendState(config, key, x, login) {
   const base = firestore(config), time = (ms) => ({ timestampValue: new Date(ms).toISOString() });
   const body = { ...x, t: Date.now() };
-  const res = await fetch(`${base}:commit?key=${config.apiKey}`, { method: 'POST', signal: AbortSignal.timeout(20000), body: JSON.stringify({ writes: [{
+  const res = await fetch(`${base}:commit?key=${config.apiKey}`, { method: 'POST', signal: AbortSignal.timeout(20000), headers: await login(), body: JSON.stringify({ writes: [{
     update: { name: `${base.slice(base.indexOf('projects/'))}/settings/newsState`, fields: { state: { stringValue: body.state }, pub: { stringValue: body.pub }, n: { integerValue: String(body.n) }, t: { integerValue: String(body.t) }, ask: time(body.ask), doneAt: time(body.doneAt), sig: { stringValue: signState(key, body) } } },
     updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }],
   }] }) });
-  if (!res.ok) throw new Error(`상태를 보내지 못했습니다(${res.status}).${res.status === 403 ? ' Firebase 규칙을 새로 게시했는지, 열쇠가 맞는지 확인해 주세요.' : ''}`);
+  if (!res.ok) throw new Error(`상태를 보내지 못했습니다(${res.status}).${res.status === 403 ? ' 열쇠가 맞는지, 소식 PC 계정이 있는지(npm run news:pc) 확인해 주세요.' : ''}`);
 }
-export async function readAsk(config) {
-  const res = await fetch(`${firestore(config)}/settings/newsAsk?key=${config.apiKey}`, { signal: AbortSignal.timeout(20000), cache: 'no-store' });
+export async function readAsk(config, login) {
+  const res = await fetch(`${firestore(config)}/settings/newsAsk?key=${config.apiKey}`, { signal: AbortSignal.timeout(20000), cache: 'no-store', headers: await login() });
   if (res.status === 404) return 0;
   if (!res.ok) throw new Error(`요청을 읽지 못했습니다(${res.status}).`);
   return Date.parse((await res.json()).fields.at.timestampValue);
@@ -54,7 +54,7 @@ async function main() {
   const mine = at('.news-work/watch.pid');
   try { const pid = Number(readFileSync(mine, 'utf8')); if (pid !== process.pid && process.kill(pid, 0)) return console.log('이미 켜져 있습니다.'); } catch { /* 처음 */ }
   writeFileSync(mine, String(process.pid));
-  const { firebase } = JSON.parse(await readFile(at('channel.config.json'), 'utf8')), pub = publicOf(await pushKey());
+  const { firebase } = JSON.parse(await readFile(at('channel.config.json'), 'utf8')), pub = publicOf(await pushKey()), login = pcLogin(firebase);
   let saved = { ask: 0, day: 0, n: 0, doneAt: 0 };
   try { saved = { ...saved, ...JSON.parse(readFileSync(SAVED, 'utf8')) }; } catch { /* 처음 */ }
   const save = (x) => { saved = { ...saved, ...x }; writeFileSync(SAVED, JSON.stringify(saved)); };
@@ -84,11 +84,11 @@ async function main() {
     // 쉬기로 바꾸면 만들던 것도 바로 멈춥니다. 여기서 시작한 프로그램만 멈춥니다.
     if (off && child) { log('쉬기로 바꿔 만들던 것을 멈춥니다.'); execFile('taskkill', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true }, () => {}); }
     const now = Date.now(), busy = !!child || !!running();
-    if (now - readAt >= 6e4) { readAt = now; ask = await readAsk(firebase); }
+    if (now - readAt >= 6e4) { readAt = now; ask = await readAsk(firebase, login); }
     const { run, ...done } = plan({ now, off, busy, ask, saved, time: open('아티스트소식').text('초안/매일 만들 시각') });
     if (run) make(done); else if (Object.keys(done).length) save(done);
     const x = { state: off ? 'off' : child || running() ? 'busy' : 'ready', ask: saved.ask, n: saved.n, doneAt: saved.doneAt, pub }, text = JSON.stringify(x);
-    if (text !== last || now - sentAt >= 5 * 6e4) { await sendState(firebase, key, x); last = text; sentAt = now; log(`상태: ${x.state}`); }
+    if (text !== last || now - sentAt >= 5 * 6e4) { await sendState(firebase, key, x, login); last = text; sentAt = now; log(`상태: ${x.state}`); }
   }
   for (;;) {
     let wait = 5000;

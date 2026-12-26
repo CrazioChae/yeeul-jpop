@@ -4,8 +4,8 @@ import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { POSTS, TALK, due, files, photos, same, sync } from '../scripts/board.mjs';
-import { robotMail } from '../scripts/robot.mjs';
+import { POSTS, TALK, due, files, photos, release, same, sync } from '../scripts/board.mjs';
+import { NEWS_PC, robotMail } from '../scripts/robot.mjs';
 import { filed } from '../site/assets/board-file.js';
 import { LARGE, TINY, okPhoto, rest } from '../site/assets/board-read.js';
 
@@ -99,6 +99,25 @@ test('예약한 소식을 확인할 때마다 읽지 않고, 때가 되면 보�
   assert.ok(db.reads <= 12, `읽기 ${db.reads}`);
   assert.deepEqual(titles(await sync(db.api, old, { now: NOW + 71 * 6e4 })), ['예약 12', '예약 11', '예약 10', '글 5']);
 });
+test('때가 된 예약 소식만 보이게 한다', async () => {
+  const db = store([post(5), post(3, { board: 'news', hidden: true, booked: true }), post(-60, { board: 'news', hidden: true, booked: true }), post(4, { hidden: true })], []), sent = [];
+  db.api.call = async (path, body) => { sent.push([path, body]); return {}; };
+  assert.equal(await release(db.api, { projectId: 'demo' }, NOW), 1);
+  const [[path, { writes }]] = sent, [w] = writes;
+  assert.deepEqual([path, sent.length, writes.length, w.update.name.split('/').at(-1), w.update.fields, w.updateMask, w.currentDocument], [':commit', 1, 1, db.posts[1].id, { hidden: { booleanValue: false } }, { fieldPaths: ['hidden', 'booked'] }, { exists: true }]);
+  db.posts = [post(-60, { hidden: true, booked: true })]; sent.length = 0;
+  assert.deepEqual([await release(db.api, { projectId: 'demo' }, NOW), sent.length], [0, 0], '때가 된 것이 없으면 쓰지 않음');
+});
+test('늦게 올라간 예약 소식도 다음 확인에서 들어온다', async () => {
+  for (const ago of [2, 180, 3000]) {
+    const late = post(ago, { board: 'news', title: '늦은 예약', hidden: true, booked: true }), db = store([...many(40, (i) => post(i, { board: 'news' })), late], []), old = await sync(db.api, null, { now: NOW });
+    assert.ok(!titles(old).includes('늦은 예약'));
+    late.hidden = false; delete late.booked; db.reads = 0;
+    const got = await sync(db.api, old, { now: NOW + 3e5 });
+    assert.ok(titles(got).includes('늦은 예약'), `${ago}분 전`);
+    assert.doesNotMatch(JSON.stringify(got), /booked/);
+  }
+});
 test('색인이 없으면 개수가 같은 바꿔 쓰기는 전체를 다시 읽을 때 맞춘다', async () => {
   const db = store(many(20, (i) => post(i)), []), old = await sync(db.api, null, { now: NOW }), { rows } = db.api;
   db.api.rows = (col, where, range) => (range.edited || range.made ? Promise.reject(new Error('board 400')) : rows(col, where, range));
@@ -126,11 +145,12 @@ test('저장소에서 읽을 때 보일 수 없는 사진은 뺀다', async (t) 
   const b64 = (x) => Buffer.from(x).toString('base64'), fields = (thumb) => ({ title: { stringValue: '글' }, thumb: { bytesValue: thumb } });
   const data = { a_0: b64(jpeg(1000, 1000)), a_1: b64(jpeg(30000, 30000)), a_2: b64('사진이 아님') };
   t.mock.method(globalThis, 'fetch', async (url) => { const id = url.match(/photos\/(\w+)/)[1]; return data[id] ? new Response(JSON.stringify({ fields: { data: { bytesValue: data[id] } } })) : new Response('', { status: 404 }); });
-  const { item, photos } = rest({ projectId: 'demo', apiKey: 'x' });
+  const { item, photo, photos } = rest({ projectId: 'demo', apiKey: 'x' });
   assert.equal(item('posts', { name: 'x/1', fields: fields(b64(jpeg(128, 128))) }).thumb, b64(jpeg(128, 128)));
   for (const bad of [b64(jpeg(7800, 7800)), b64('사진이 아님'), '!!']) assert.ok(!('thumb' in item('posts', { name: 'x/1', fields: fields(bad) })));
   assert.deepEqual(await photos({ id: 'a', photos: 3 }), [data.a_0, undefined, undefined]);
   assert.deepEqual(await photos({ id: 'b', photos: 1 }), [undefined]);
+  assert.deepEqual([await photo('a_0'), await photo('a_1'), await photo('a_2'), await photo('a_3')], [data.a_0, '', '', undefined], '볼 수 없는 사진과 없는 사진을 가림');
 });
 test('사진은 한 번만 읽고, 같은 번호로 다시 쓴 글의 예전 사진은 쓰지 않는다', async (t) => {
   t.mock.method(console, 'log', () => {}); t.mock.method(console, 'warn', () => {});
@@ -138,14 +158,15 @@ test('사진은 한 번만 읽고, 같은 번호로 다시 쓴 글의 예전 사
   const x = { id: 'a', at: '1', photos: 3 }, y = { id: 'b', at: '1', photos: 1 }, z = { id: 'c', at: '1', photos: 2 };
   let web = {}, list = null, reads = [], down = new Set();
   const db = { a_0: now(10), a_1: now(11), a_2: now(12), b_0: now(20) };
-  const api = { photo: async (name) => { reads.push(name); if (down.has(name)) throw new Error('board 429'); return db[name]?.toString('base64'); } };
+  const api = { photo: async (name) => { reads.push(name); if (down.has(name)) throw new Error('board 429'); const b = db[name]; return b && (okPhoto(b, LARGE) ? b.toString('base64') : ''); } };
   const site = async (path) => { if (path === 'board.json') { if (list === 'down') throw new Error('홈페이지 503'); return list && new Response(JSON.stringify(list)); } const name = path.slice(6); return web[name] ? new Response(web[name]) : null; };
   const step = async (posts, pins = []) => { reads = []; await rm(dir, { recursive: true }); await photos(api, site, { posts, pins }, at); const got = {}; for (const f of await readdir(dir)) got[f] = await readFile(join(dir, f)); return got; };
-  const shown = (got) => Object.entries(got).filter(([, v]) => v.length).map(([k]) => k);
+  const shown = (got) => Object.entries(got).filter(([k, v]) => k.endsWith('.jpg') && v.length).map(([k]) => k), flagged = (got) => JSON.parse(got['bad.json']);
   try {
     down.add('a_1');
     web = await step([x, z], [y]);
-    assert.deepEqual([shown(web), Object.keys(web).length], [['a_0.jpg', 'a_2.jpg', 'b_0.jpg'], 5], '읽지 못한 것은 비워 두고, 없는 사진은 빈 파일');
+    assert.deepEqual([shown(web), Object.keys(web).length], [['a_0.jpg', 'a_2.jpg', 'b_0.jpg'], 6], '읽지 못한 것은 비워 두고, 없는 사진은 빈 파일');
+    assert.deepEqual(flagged(web), [], '없는 사진과 읽지 못한 사진은 볼 수 없는 사진이 아님');
     down.clear(); list = { posts: [x, z], pins: [y] };
     web = await step([x, z], [y]);
     assert.deepEqual([reads, shown(web).length], [['a_1'], 4], '읽지 못한 것만 다시 읽음');
@@ -163,6 +184,15 @@ test('사진은 한 번만 읽고, 같은 번호로 다시 쓴 글의 예전 사
     assert.ok(!(await step([{ ...x, at: '2' }]))['a_0.jpg'].equals(old), '지난 목록을 모르면 다시 읽음');
     list = { posts: [], pins: [{ ...y, at: '0' }] }; await step([], [y]);
     assert.deepEqual(reads, ['b_0'], '고정한 글도 같음');
+    // 볼 수 없는 사진이 있는 글은 따로 적어 두고, 다음에도 남습니다.
+    list = null; web = {}; db.c_1 = Buffer.from('사진이 아님'); db.b_0 = Buffer.from(jpeg(30000, 30000));
+    web = await step([x, z], [y]);
+    assert.deepEqual([flagged(web), web['c_1.jpg'].length, web['b_0.jpg'].length], [['b', 'c'], 0, 0]);
+    list = { posts: [x, z], pins: [y] };
+    web = await step([x, z], [y]);
+    assert.deepEqual([flagged(web), reads], [['b', 'c'], []], '다음 배포에도 남고 다시 읽지 않음');
+    delete web['bad.json'];
+    assert.deepEqual([flagged(await step([x, z], [y])), reads.sort()], [['b', 'c'], ['b_0', 'c_0', 'c_1']], '지난 목록이 없으면 빈 파일만 다시 읽음');
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 test('고친 글을 찾는 색인이 없어도 나머지는 맞춘다', async () => {
@@ -216,5 +246,6 @@ test('게시판 파일은 커밋하지 않고, 동기화 계정의 주소는 규
   const [ignore, auto, rules, config] = await Promise.all(['../.gitignore', '../scripts/auto-data.sh', '../firebase/firestore.rules', '../channel.config.json'].map((p) => readFile(new URL(p, import.meta.url), 'utf8')));
   for (const path of ['board.json', 'board-talk.json', 'board/']) assert.ok(ignore.split(/\r?\n/).includes(`/site/data/${path}`), path);
   assert.ok(!auto.includes('board'));
-  assert.ok(rules.includes(`request.auth.token.email == '${robotMail(JSON.parse(config).firebase.projectId)}'`));
+  const id = JSON.parse(config).firebase.projectId;
+  for (const mail of [robotMail(id), robotMail(id, NEWS_PC)]) assert.ok(rules.includes(`request.auth.token.email == '${mail}'`), mail);
 });

@@ -16,6 +16,7 @@
     "board:on": "node scripts/board-on.mjs",
     "news": "node scripts/news.mjs",
     "news:on": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/news-on.ps1",
+    "news:pc": "node scripts/news-pc.mjs",
     "news:off": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/news-on.ps1 -Off",
     "news:pause": "node scripts/news-pause.mjs"
   }

@@ -37,11 +37,18 @@ export async function connect(config, onUser) {
   // 처리방침에 적은 대로 7일이 지난 탈퇴 기록(left)과 가입 기록(joins), 하루가 지난 문의 횟수 기록(gate)을 지웁니다.
   const clean = async (col, days) => { const b = F.writeBatch(db); (await F.getDocs(F.query(F.collection(db, col), F.where('at', '<', F.Timestamp.fromMillis(Date.now() - days * 864e5)), F.limit(100)))).forEach((d) => b.delete(d.ref)); await b.commit(); };
 
+  // 예약한 소식. 정한 시각이 지난 것은 보이게 하고, 남은 것을 먼저 올라갈 것부터 돌려줍니다. 보통은 자동 실행(scripts/board.mjs)이 먼저 보이게 합니다.
+  const booked = async () => {
+    const xs = (await F.getDocs(F.query(F.collection(db, 'posts'), F.where('booked', '==', true), F.limit(100)))).docs.map((d) => ({ id: d.id, ...d.data(), at: d.data().createdAt.toDate() })), due = (x) => x.at <= new Date();
+    await Promise.all(xs.filter(due).map((x) => F.updateDoc(F.doc(db, 'posts', x.id), { hidden: false, booked: F.deleteField() }).catch(() => {}))); // 자동 실행이 먼저 했거나 이 기기의 시계가 빠르면 거절됩니다.
+    return xs.filter((x) => !due(x)).sort((a, b) => a.at - b.at);
+  };
+
   A.onAuthStateChanged(auth, async (u) => {
     if (!u) return onUser({ state: 'out' });
     try {
       const ok = (await F.getDoc(F.doc(db, 'admins', u.uid))).exists();
-      if (ok) for (const [col, days] of [['left', 7], ['joins', 7], ['gate', 1]]) clean(col, days).catch(() => {});
+      if (ok) { for (const [col, days] of [['left', 7], ['joins', 7], ['gate', 1]]) clean(col, days).catch(() => {}); booked().catch(() => {}); }
       onUser({ state: ok ? 'in' : 'denied', email: u.email, uid: u.uid });
     } catch { onUser({ state: 'error' }); }
   });
@@ -88,19 +95,25 @@ export async function connect(config, onUser) {
     drafts: async () => (await F.getDocs(F.query(F.collection(db, 'drafts'), F.where('state', '==', 'new'), F.limit(100)))).docs.map((d) => ({ id: d.id, ...d.data(), at: d.data().createdAt.toDate() })).sort((a, b) => b.at - a.at),
     desk: desk(F, db),
     // 소식을 게시판에 올립니다. draft가 없으면 직접 쓴 소식입니다. 글의 모양은 board-firebase.js의 add와 같아야 합니다.
-    // when이 있으면 예약입니다. 글 번호와 쓴 시각을 그때로 적어 두면, 그 시각부터 목록에 나옵니다(board-read.js).
+    // when이 있으면 예약입니다. 글 번호와 쓴 시각을 그때로 적고 숨겨 둡니다.
     async publish({ title, body, tag, sources, cover }, draft, when) {
       const uid = auth.currentUser.uid, user = await F.getDoc(F.doc(db, 'users', uid)), now = F.serverTimestamp();
       if (!user.exists()) throw new Error('noName');
       const id = `${String(9999999999999 - (when ?? Date.now())).padStart(13, '0')}${[...crypto.getRandomValues(new Uint8Array(8))].map((n) => 'abcdefghijkmnpqrstuvwxyz23456789'[n % 32]).join('')}`;
       const stamp = await limits(F, db).write(uid, `posts_${id}`, true), batch = F.writeBatch(db);
-      batch.set(F.doc(db, 'posts', id), { uid, name: user.data().name, staff: true, board: 'news', title, tag, body, sources, ...(cover && { cover }), createdAt: when ? F.Timestamp.fromMillis(when) : now, hidden: false, reports: 0 });
+      batch.set(F.doc(db, 'posts', id), { uid, name: user.data().name, staff: true, board: 'news', title, tag, body, sources, ...(cover && { cover }), createdAt: when ? F.Timestamp.fromMillis(when) : now, hidden: !!when, ...(when && { booked: true }), reports: 0 });
       batch.update(user.ref, stamp);
       if (draft?.id) batch.update(F.doc(db, 'drafts', draft.id), { state: 'posted', doneAt: now, ...(when && { post: id }) });
       await batch.commit();
     },
-    // 예약한 소식. 먼저 올라갈 것부터 보입니다.
-    booked: async () => (await F.getDocs(F.query(F.collection(db, 'posts'), F.where('hidden', '==', false), F.where('board', '==', 'news'), F.orderBy(F.documentId()), F.endAt(String(9999999999999 - Date.now()).padStart(13, '0')), F.limit(100)))).docs.map((d) => ({ id: d.id, ...d.data(), at: d.data().createdAt.toDate() })).reverse(),
+    booked,
+    // 볼 수 없는 사진이 있는 글. 홈페이지 파일을 만들 때 찾아 둔 목록에서 아직 있는 글만 봅니다.
+    async badPhotos() {
+      const res = await fetch('data/board/bad.json', { cache: 'no-store' });
+      const ids = res.ok ? (await res.json()).slice(0, 50) : [];
+      return (await Promise.all(ids.map((id) => F.getDoc(F.doc(db, 'posts', id))))).filter((d) => d.exists()).map((d) => ({ id: d.id, ...d.data(), at: d.data().createdAt.toDate() }));
+    },
+    removePost: (id) => sweeper(F, db).post(id),
     // 예약을 취소하고 다시 검수할 수 있게 초안으로 돌려놓습니다. 직접 쓴 소식은 초안이 없어 화면에만 남습니다.
     async unbook(x) {
       const [draft] = (await F.getDocs(F.query(F.collection(db, 'drafts'), F.where('post', '==', x.id), F.limit(1)))).docs, batch = F.writeBatch(db);

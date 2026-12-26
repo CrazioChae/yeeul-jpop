@@ -6,6 +6,7 @@ import { board, boardOn, feeds, findVideo, focusIn, makeRow, openPanel, postNo, 
 import { gate, gone, me, open, start, store, watch } from './account.js';
 import { MAX, shrink, tiny } from './photo.js';
 import { klipy, splitGifs } from './gif.js';
+import { plain } from './letters.js';
 import { suggestTag } from './tag.js';
 import { nextPost } from './limit.js';
 import { coverBox } from './cover-box.js';
@@ -123,8 +124,8 @@ function editForm(x, done, cancel) {
   const form = el('form', { className: 'bd-form bd-edit' }, picker.group, title, body, videoPeek(body).box, pic?.node, x.photos ? el('p', { className: 'bd-note', textContent: t('알림/사진은 고칠 수 없을 때') }) : null, el('div', { className: 'btn-row' }, button(t('버튼/취소'), cancel), ok));
   form.onsubmit = (e) => {
     e.preventDefault();
-    const to = { title: title.value.trim(), body: body.value.trim(), tag: picker.value };
-    if (!to.title || !to.body) return;
+    const to = { title: plain(title.value), body: plain(body.value), tag: picker.value };
+    if (!to.title || !to.body) return say('알림/보이는 글자가 없을 때');
     if (pic && pic.get()?.img !== x.cover?.img) to.cover = pic.get(); // 바꾸지 않았으면 보내지 않습니다. 뺐으면 null입니다.
     const bad = problem(`${to.title} ${splitVideos(to.body).text}`);
     if (bad) return say(bad);
@@ -149,8 +150,9 @@ function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done })
     form.onsubmit = (e) => {
       e.preventDefault();
       // to: 새 댓글을 알릴 사람. 글쓴이와 답글을 받는 사람입니다.
-      const x = { body: body.value.trim(), parent, to: [...new Set([owner, replyUid])].filter((u) => u && u !== me.uid), ...(replyTo && { replyTo }) };
-      if (!x.body || (mention && x.body === `@${mention}`)) return;
+      const x = { body: plain(body.value), parent, to: [...new Set([owner, replyUid])].filter((u) => u && u !== me.uid), ...(replyTo && { replyTo }) };
+      if (!x.body) return say('알림/보이는 글자가 없을 때');
+      if (mention && x.body === `@${mention}`) return;
       const bad = problem(splitGifs(x.body).text);
       if (bad) return say(bad);
       run(ok, async () => { await add(x); form.reset(); await done(); say('알림/올린 뒤'); });
@@ -216,8 +218,8 @@ function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done })
   form.addEventListener('paste', photos.paste);
   form.onsubmit = (e) => {
     e.preventDefault();
-    const x = { body: body.value.trim(), title: title.value.trim(), tag: picker.value, ...(topic.video && { video: topic.video.id }) };
-    if (!x.body || !x.title) return;
+    const x = { body: plain(body.value), title: plain(title.value), tag: picker.value, ...(topic.video && { video: topic.video.id }) };
+    if (!x.body || !x.title) return say('알림/보이는 글자가 없을 때');
     const bad = problem(`${x.title} ${splitVideos(x.body).text}`);
     if (bad) return say(bad);
     if (!x.tag) { say('알림/말머리를 고르지 않았을 때'); picker.group.firstChild?.focus(); return; }

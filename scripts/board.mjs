@@ -2,6 +2,7 @@
 //   node scripts/board.mjs           바뀐 것만 읽어 site/data/board.json, board-talk.json에 저장. 홈페이지와 다르면 GITHUB_OUTPUT에 changed=true
 //   node scripts/board.mjs --check   바뀐 것이 있는지만 확인(5분마다, .github/workflows/live.yml)
 //   node scripts/board.mjs --photos  글의 사진을 site/data/board/에 저장(배포하기 바로 전)
+// 앞의 두 가지는 읽기 전에, 정한 시각이 지난 예약 소식을 보이게 합니다.
 // 파일은 배포할 때만 만들고 저장소에는 커밋하지 않습니다. 커밋하면 지운 글이 공개 기록에 계속 남습니다.
 // 누구나 보는 글만 읽고, 회원 식별 번호와 신고 수는 넣지 않습니다.
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -52,7 +53,9 @@ export async function sync(api, old, { full = !old, now = Date.now() } = {}) {
     if (!known.length) return all();
     const fresh = await rows({ from: soon(now), before: known[0].id });
     if (fresh.length === POSTS) return fresh;
-    const kept = await mend(blend(known, posted.filter((x) => x.board === board)), known[0].id, `${known.at(-1).id}0`, { rows, count: (range) => api.count('posts', where, range) });
+    // 정한 개수보다 적으면 알고 있는 가장 오래된 글보다 앞에 새로 보인 글도 찾습니다. 글 번호는 숫자로 시작해 z보다 앞입니다.
+    const end = known.length < POSTS ? 'z' : `${known.at(-1).id}0`;
+    const kept = await mend(blend(known, posted.filter((x) => x.board === board)), known[0].id, end, { rows, count: (range) => api.count('posts', where, range) });
     // 글을 많이 지워 자리가 남으면 더 오래된 글로 채웁니다.
     return known.length === POSTS && kept.length < POSTS * 0.9 ? all() : [...fresh, ...kept].slice(0, POSTS);
   };
@@ -84,6 +87,14 @@ export async function sync(api, old, { full = !old, now = Date.now() } = {}) {
   const newer = new Map([...edits, ...pins].map((x) => [x.id, x])), pinned = new Set(pins.map((x) => x.id));
   const posts = [...user, ...news].map((x) => { const y = { ...newer.get(x.id) ?? x, pin: true }; if (!pinned.has(x.id)) delete y.pin; return y; });
   return { at: new Date(now).toISOString(), design: look, posts, pins, comments };
+}
+
+// 정한 시각이 지난 예약 소식을 보이게 합니다. 규칙(firestore.rules의 isDue)이 때가 된 것만 받습니다. 글 번호가 시각이라 때가 된 것만 읽습니다.
+export async function release(api, config, now = Date.now()) {
+  const due = await api.rows('posts', { booked: true }, { from: String(9999999999999 - now), limit: 20 });
+  // 그 사이에 관리자가 취소한 소식은 되살리지 않습니다.
+  if (due.length) await api.call(':commit', { writes: due.map((x) => ({ update: { name: `projects/${config.projectId}/databases/(default)/documents/posts/${x.id}`, fields: { hidden: { booleanValue: false } } }, updateMask: { fieldPaths: ['hidden', 'booked'] }, currentDocument: { exists: true } })) });
+  return due.length;
 }
 
 // 읽은 때만 다르면 같은 목록입니다. 칸의 순서는 보지 않습니다.
@@ -122,6 +133,7 @@ async function main(mode) {
   // 지금 홈페이지에 있는 목록. 처음이거나 홈페이지가 응답하지 않으면 없는 것으로 보고 저장소에서 모두 읽습니다.
   const old = await Promise.all(['board', 'board-talk'].map(async (x) => (await site(`${x}.json`))?.json())).then(([x, comments]) => (x?.posts && comments ? { at: x.at, design: x.design, posts: x.posts, pins: x.pins, comments } : null)).catch((e) => { if (check) throw e; console.warn(`지금 홈페이지의 목록을 읽지 못했습니다: ${e.message}`); return null; });
   const out = (line) => process.env.GITHUB_OUTPUT && appendFile(process.env.GITHUB_OUTPUT, `${line}\n`);
+  await release(api, firebase).then((n) => n && console.log(`예약한 소식 ${n}개를 올렸습니다.`), (e) => console.warn(`예약한 소식을 확인하지 못했습니다: ${e.message}`));
   let now;
   try { now = await sync(api, old, { full: !old || (!check && due(old)) }); } catch (e) {
     if (!old) throw e; // 보일 것이 하나도 없으면 배포를 멈춰 지금 홈페이지를 지킵니다.
@@ -141,15 +153,23 @@ export async function photos(api, site, { posts, pins }, dir) {
   const last = await site('board.json').then((res) => res?.json()).catch(() => null), was = new Map([...last?.posts ?? [], ...last?.pins ?? []].map((x) => [x.id, x.at]));
   const many = [...new Map([...posts, ...pins].map((x) => [x.id, x])).values()].filter((x) => x.photos);
   await mkdir(dir, { recursive: true });
+  // 볼 수 없는 사진이 있는 글. 관리자 페이지에서 확인하고 지웁니다. 없는 사진도 빈 파일이므로, 지난 목록(known)을 모르면 빈 파일은 저장소에서 다시 읽어 가립니다.
+  const known = await site('board/bad.json').then((res) => res?.json()).catch(() => null), bad = new Set();
   let fresh = 0;
   const keep = async (x, name) => {
-    const had = was.has(x.id) && was.get(x.id) === x.at && await site(`board/${name}.jpg`).then(async (res) => res && Buffer.from(await res.arrayBuffer())).catch(() => null);
+    const old = was.has(x.id) && was.get(x.id) === x.at && await site(`board/${name}.jpg`).then(async (res) => res && Buffer.from(await res.arrayBuffer())).catch(() => null);
+    const had = old && (old.length || known) ? old : null;
+    if (had && !had.length && known.includes(x.id)) bad.add(x.id);
     // 읽지 못한 사진은 파일을 만들지 않고 다음 배포에서 다시 읽습니다.
-    const data = had || await api.photo(name).then((v) => { if (v) fresh++; return Buffer.from(v ?? '', 'base64'); }, (e) => { console.warn(`사진을 읽지 못했습니다: ${e.message}`); return null; });
-    if (data) await writeFile(new URL(`${name}.jpg`, dir), okPhoto(data, LARGE) ? data : '');
+    const data = had || await api.photo(name).then((v) => { if (v) fresh++; if (v === '') bad.add(x.id); return Buffer.from(v ?? '', 'base64'); }, (e) => { console.warn(`사진을 읽지 못했습니다: ${e.message}`); return null; });
+    if (!data) return;
+    const ok = okPhoto(data, LARGE);
+    if (!ok && data.length) bad.add(x.id);
+    await writeFile(new URL(`${name}.jpg`, dir), ok ? data : '');
   };
   while (many.length) await Promise.all(many.splice(0, 8).flatMap((x) => Array.from({ length: x.photos }, (_, i) => keep(x, `${x.id}_${i}`))));
-  console.log(`새 사진 ${fresh}장을 저장했습니다.`);
+  await writeFile(new URL('bad.json', dir), JSON.stringify([...bad].sort()));
+  console.log(`새 사진 ${fresh}장을 저장했습니다.${bad.size ? ` 볼 수 없는 사진이 있는 글 ${bad.size}개.` : ''}`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await main(process.argv[2]);

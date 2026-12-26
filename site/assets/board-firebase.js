@@ -115,7 +115,8 @@ export async function connect(config, onUser) {
       me = { uid: own(), name, admin, seen: Date.now(), joined: new Date(), nameAt: null, postAt: null, days: await attend(own(), {}, admin), lvAt: null, mute: [] };
       onUser({ state: 'in', me });
     },
-    hidden: async () => [...await rows('posts', F.where('hidden', '==', true), F.limit(50)), ...await rows('comments', F.where('hidden', '==', true), F.limit(50))],
+    // 예약한 소식(booked)은 관리자 페이지에서 봅니다.
+    hidden: async () => [...(await rows('posts', F.where('hidden', '==', true), F.limit(100))).filter((x) => !x.booked), ...await rows('comments', F.where('hidden', '==', true), F.limit(50))],
     async add({ parent, replyTo, to = [], title, body, tag, video, photos = [], thumb, lv }) {
       const col = parent ? 'comments' : 'posts', t = Date.now();
       const id = `${String(parent ? t : 9999999999999 - t).padStart(13, '0')}${rand()}`;

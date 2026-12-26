@@ -1,5 +1,6 @@
 // 관리자 페이지. 협업 문의와 이용 제한을 보고, 아티스트 소식을 검수하고, 홈페이지 디자인을 바꿉니다. 화면의 글은 문구/13-관리자.md에서 옵니다.
 import { coverBox } from './cover-box.js';
+import { plain } from './letters.js';
 import { flag, problem } from './ui.js';
 import { visitsBox } from './visits.js';
 import { ACCENTS, DEFAULT, OPTIONS, markAdmin, paint, sanitize } from './design.js';
@@ -265,12 +266,12 @@ async function contacts(live) {
 /* 제보와 신고: 제보하기 양식으로 온 글과, 게시판에서 신고된 글과 댓글을 봅니다. */
 async function tips(live) {
   if (!store) return main.replaceChildren(empty('화면 위쪽/켜지 않았을 때'));
-  const [got, xs] = await Promise.all([inbox(store.tips, '제보', {
+  const [got, xs, bad] = await Promise.all([inbox(store.tips, '제보', {
     none: '알림/제보가 없을 때',
     words: (x) => [x.topic, x.link, x.note, x.at && fmt.format(x.at)],
     head: (x) => [el('strong', { textContent: x.note.split('\n')[0].slice(0, 60) }), el('span', { className: 'ad-type', textContent: x.topic })],
     body: (x) => [el('p', { className: 'ad-body', textContent: x.note }), ...(/^https?:\/\//.test(x.link) ? [el('div', { className: 'ad-links' }, el('a', { href: x.link, target: '_blank', rel: 'noopener noreferrer nofollow', textContent: x.link }))] : [])],
-  }), store.flagged()]);
+  }), store.flagged(), store.badPhotos().catch(() => [])]);
   if (!live()) return undefined;
   const list = el('div', { className: 'ad-list' }), countNode = badgeCount(0);
   const sync = () => {
@@ -293,8 +294,26 @@ async function tips(live) {
   }));
   sync();
   side.replaceChildren(el('div', { className: 'box' }, el('p', { textContent: t('화면 위쪽/제보 안내') })), ...got.side);
-  main.replaceChildren(el('div', { className: 'ad-contacts' }, panelHead('칸 이름/받은 제보', got.countNode), ...got.nodes, panelHead('칸 이름/신고된 글', countNode, null, 'ad-head-sub'), ...pages(list).nodes));
+  main.replaceChildren(el('div', { className: 'ad-contacts' }, panelHead('칸 이름/받은 제보', got.countNode), ...got.nodes, panelHead('칸 이름/신고된 글', countNode, null, 'ad-head-sub'), ...pages(list).nodes, ...badBox(bad)));
   return undefined;
+}
+
+// 볼 수 없는 사진이 있는 글(scripts/board.mjs가 찾음). 있을 때만 나오고, 하나씩 또는 한 번에 지웁니다.
+function badBox(xs) {
+  if (!xs.length) return [];
+  const list = el('div', { className: 'ad-list' }), countNode = badgeCount(xs.length);
+  const drop = async (x, node) => { await store.removePost(x.id); node.remove(); countNode.textContent = String(list.querySelectorAll('.ad-bad').length); if (!list.querySelector('.ad-bad')) { list.replaceChildren(empty('알림/볼 수 없는 사진이 없을 때')); all.hidden = true; } };
+  const rows = xs.map((x) => {
+    const del = button('글 지우기', () => confirm(t('알림/글 지우기 확인')) && run(del, async () => { await drop(x, node); say('글을 지운 뒤'); }), 'btn btn-danger');
+    const node = line([], x.title, x.name, x.at, [
+      el('p', { className: 'ad-body', textContent: x.body }),
+      el('div', { className: 'btn-row' }, x.hidden ? null : el('a', { className: 'btn btn-ghost', href: `community.html?post=${x.id}`, target: '_blank', rel: 'noopener', textContent: t('버튼/글 보기') }), del)], 'ad-bad');
+    node.words = () => `${x.name} ${x.title} ${x.body}`;
+    return [x, node];
+  });
+  const all = button('모두 지우기', () => confirm(`${t('칸 이름/볼 수 없는 사진')}: ${rows.filter(([, node]) => node.isConnected).length}\n${t('알림/모두 지우기 확인')}`) && run(all, async () => { for (const [x, node] of rows) if (node.isConnected) await drop(x, node); say('글을 지운 뒤'); }, '다 지우지 못했을 때'), 'btn btn-danger');
+  list.append(...rows.map(([, node]) => node));
+  return [panelHead('칸 이름/볼 수 없는 사진', countNode, all, 'ad-head-sub'), el('p', { className: 'ad-empty', textContent: t('화면 위쪽/볼 수 없는 사진 안내') }), ...pages(list).nodes];
 }
 
 /* 이용 제한: 제한한 사람과 그 사람이 보낸 제보를 보고 풉니다. 제한은 커뮤니티의 글과 댓글에서 합니다. */
@@ -433,7 +452,7 @@ async function news(live) {
     if (x?.id) node.dataset.id = x.id;
     // at이 있으면 그 시각에 올라가게 예약합니다.
     const send = (btn, at) => {
-      const v = { title: title.value.trim(), body: body.value.trim(), tag: tag.value, sources: sources.get(), cover: pic.get() };
+      const v = { title: plain(title.value), body: plain(body.value), tag: tag.value, sources: sources.get(), cover: pic.get() };
       if (!v.title || !v.body) return undefined;
       if (!v.sources.length || v.sources.length > 3 || !v.sources.every((u) => URL.canParse(u) && /^https?:\/\/.+/.test(u) && u.length <= 500)) return say('소식 출처가 잘못됐을 때');
       if (problem(`${v.title} ${v.body}`, words)) return say('소식에 쓸 수 없는 내용이 있을 때');

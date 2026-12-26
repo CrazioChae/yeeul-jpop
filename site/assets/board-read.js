@@ -47,8 +47,8 @@ export function rest(config, token = () => null) {
       ...(limit && { limit }),
     };
   };
-  // 사진 하나. 없거나 보일 수 없는 사진이면 undefined입니다.
-  const photo = async (name) => { const data = (await call(`/photos/${name}`))?.fields.data.bytesValue; return data && okText(data, LARGE) ? data : undefined; };
+  // 사진 하나. 없으면 undefined, 보일 수 없는 사진이면 빈 글자입니다.
+  const photo = async (name) => { const data = (await call(`/photos/${name}`))?.fields.data.bytesValue; return data && (okText(data, LARGE) ? data : ''); };
   return {
     call,
     item,
@@ -58,7 +58,7 @@ export function rest(config, token = () => null) {
       const [got] = await call(':runAggregationQuery', { structuredAggregationQuery: { structuredQuery: query(col, where, range), aggregations: [{ alias: 'n', count: {} }] } });
       return Number(got.result.aggregateFields.n.integerValue);
     },
-    photos: (x) => Promise.all(Array.from({ length: x.photos ?? 0 }, (_, i) => photo(`${x.id}_${i}`))),
+    photos: (x) => Promise.all(Array.from({ length: x.photos ?? 0 }, (_, i) => photo(`${x.id}_${i}`).then((v) => v || undefined))),
   };
 }
 

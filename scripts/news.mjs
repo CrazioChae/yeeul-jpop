@@ -10,8 +10,10 @@ import { appendFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { findCover } from '../site/assets/cover.js';
 import { firestore } from '../site/assets/design.js';
+import { plain } from '../site/assets/letters.js';
 import { loadPosts } from './posts.mjs';
 import { SITE, newPushKey, pushAll } from './push.mjs';
+import { signed } from './robot.mjs';
 import { open } from './text.mjs';
 
 export const root = new URL('../', import.meta.url), WORK = fileURLToPath(new URL('.news-work/', root)); // HERMES가 일하는 빈 폴더
@@ -101,6 +103,8 @@ export function env() {
   try { process.loadEnvFile(fileURLToPath(new URL('.env', root))); } catch { /* 열쇠를 아직 넣지 않음 */ }
   return (process.env.NEWS_KEY ?? '').trim();
 }
+// 저장소에 보내는 요청에 붙일 소식 PC의 로그인 증명. env()를 먼저 부릅니다.
+export const pcLogin = (config) => signed(config, process.env.NEWS_PC_TOKEN);
 // 알림을 보낼 때 쓰는 열쇠. 처음 한 번 만들어 .env에 둡니다.
 export async function pushKey() {
   if (!process.env.PUSH_KEY) { process.env.PUSH_KEY = newPushKey(); await appendFile(new URL('.env', root), `\nPUSH_KEY=${process.env.PUSH_KEY}\n`); }
@@ -109,7 +113,7 @@ export async function pushKey() {
 
 /* HERMES */
 const sh = (args, ms) => new Promise((done, fail) => {
-  const p = spawn('hermes', args, { cwd: WORK, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], timeout: ms, env: { ...process.env, NEWS_KEY: '', PUSH_KEY: '', PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' } });
+  const p = spawn('hermes', args, { cwd: WORK, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], timeout: ms, env: { ...process.env, NEWS_KEY: '', PUSH_KEY: '', NEWS_PC_TOKEN: '', PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' } });
   const out = [], err = [];
   p.stdout.on('data', (d) => out.push(d));
   p.stderr.on('data', (d) => err.push(d));
@@ -166,10 +170,10 @@ ${items.map((x, i) => `${i + 1}. ${x.news}`).join('\n')}
 설명 없이 JSON만 답하세요.
 {"checks":[${items.map((_, i) => `{"no":${i + 1},"same":"..."}`).join(',')}]}`;
 // 같은 아티스트의 같은 곡이나 앨범을 이미 다뤘는지 제목의 따옴표로 찾습니다. AI가 놓쳐도 여기서 걸립니다. 겹치는 제목을 돌려주고, 없으면 빈 글자입니다.
-const plain = (s) => s.normalize('NFKC').toLowerCase().replace(/\s/g, '');
-const works = (s) => [...s.normalize('NFKC').matchAll(/[「『“"]([^「」『』“”"]{2,60})[」』”"]/g)].map((x) => plain(x[1]));
+const flat = (s) => s.normalize('NFKC').toLowerCase().replace(/\s/g, '');
+const works = (s) => [...s.normalize('NFKC').matchAll(/[「『“"]([^「」『』“”"]{2,60})[」』”"]/g)].map((x) => flat(x[1]));
 export function sameWork(news, done, artists) {
-  const names = artists.split(',').map((x) => x.split(/[()]/).map(plain).filter(Boolean)), who = (s) => names.filter((v) => v.some((x) => plain(s).includes(x)));
+  const names = artists.split(',').map((x) => x.split(/[()]/).map(flat).filter(Boolean)), who = (s) => names.filter((v) => v.some((x) => flat(s).includes(x)));
   const mine = who(news), titles = new Set(works(news));
   return done.find((x) => works(x).some((w) => titles.has(w)) && who(x).some((v) => mine.includes(v))) ?? '';
 }
@@ -241,7 +245,7 @@ ${x.body}
 설명 없이 JSON만 답하세요. 문제가 없으면 problems를 비웁니다.
 {"problems":["무엇이 어떻게 다른지"]}`;
 
-const clean = (v) => ({ title: String(v.title ?? '').trim(), body: String(v.body ?? '').trim(), tag: String(v.tag ?? '').trim(), artist: String(v.artist ?? '').trim(), work: String(v.work ?? '').trim() });
+const clean = (v) => ({ title: plain(String(v.title ?? '')), body: plain(String(v.body ?? '')), tag: String(v.tag ?? '').trim(), artist: String(v.artist ?? '').trim(), work: String(v.work ?? '').trim() });
 // 쓰고, 기사와 비교하고, 틀리면 두 번까지 고칩니다. 그래도 틀리면 버립니다.
 export async function write(item, opt, once = ask) {
   // 답이 깨지면 한 번 더 묻습니다.
@@ -266,15 +270,15 @@ export async function coverOf({ artist, work }, source, look = findCover) {
 }
 
 /* 저장: 이미 보낸 기사(같은 번호)면 false입니다. */
-export async function save(config, key, x) {
+export async function save(config, key, x, login = async () => ({})) {
   const base = firestore(config), str = (stringValue) => ({ stringValue });
   const fields = { title: str(x.title), body: str(x.body), tag: str(x.tag), sources: { arrayValue: { values: x.sources.map(str) } }, ...(x.cover && { cover: { mapValue: { fields: Object.fromEntries(Object.entries(x.cover).map(([k, v]) => [k, str(v)])) } } }), state: str('new'), sig: str(sign(key, x)) };
-  const res = await fetch(`${base}:commit?key=${config.apiKey}`, { method: 'POST', signal: AbortSignal.timeout(20000), body: JSON.stringify({ writes: [
+  const res = await fetch(`${base}:commit?key=${config.apiKey}`, { method: 'POST', signal: AbortSignal.timeout(20000), headers: await login(), body: JSON.stringify({ writes: [
     { update: { name: `${base.slice(base.indexOf('projects/'))}/drafts/${x.id}`, fields }, updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } },
   ] }) });
   if (res.ok) return true;
   if (res.status === 409) return false;
-  throw new Error(res.status === 403 ? '저장소가 초안을 거절했습니다. 관리자 페이지에서 열쇠(NEWS_KEY)를 다시 복사해 npm run news:on 으로 넣어 주세요.' : `저장하지 못했습니다(${res.status}).`);
+  throw new Error(res.status === 403 ? '저장소가 초안을 거절했습니다. 관리자 페이지에서 열쇠(NEWS_KEY)를 다시 복사해 npm run news:on 으로 넣고, 소식 PC 계정이 없으면 npm run news:pc 로 만들어 주세요.' : `저장하지 못했습니다(${res.status}).`);
 }
 
 async function main() {
@@ -331,13 +335,14 @@ async function make(dry, key) {
   }
   if (dry) { console.log(JSON.stringify(drafts, null, 2)); return; }
   let count = 0;
-  for (const x of drafts) if (await save(firebase, key, x)) count += 1;
+  const login = pcLogin(firebase);
+  for (const x of drafts) if (await save(firebase, key, x, login)) count += 1;
   await writeFile(SEEN, JSON.stringify([...drafts.map(({ id: d, title, news }) => ({ id: d, title, news })), ...sent].slice(0, 60)));
   console.log(`초안 ${count}개를 보냈습니다. 관리자 페이지의 "소식 검수"에서 확인해 주세요.`);
   await writeFile(`${WORK}result.json`, JSON.stringify({ n: count }));
   if (!count) return;
   try {
-    const to = await pushAll(firebase, key, await pushKey(), { title: `${n.text('알림/제목')} (${count})`, body: drafts.map((x) => x.title).join('\n').slice(0, 300), url: 'admin.html#news' });
+    const to = await pushAll(firebase, key, await pushKey(), login, { title: `${n.text('알림/제목')} (${count})`, body: drafts.map((x) => x.title).join('\n').slice(0, 300), url: 'admin.html#news' });
     console.log(to ? `알림을 브라우저 ${to}곳에 보냈습니다.` : '알림을 켠 브라우저가 없습니다.');
   } catch (e) { console.log(`알림을 보내지 못했습니다: ${e.message}`); }
 }

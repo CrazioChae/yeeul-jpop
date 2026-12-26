@@ -23,6 +23,7 @@ export async function connect(_, onUser) {
     { id: '9', col: 'posts', name: '견본 이용자 3', title: '신고된 견본 글', body: '견본 글입니다.', reports: 3, hidden: true, at: ago(9) },
     { id: '8', col: 'comments', parent: '7', name: '견본 이용자 4', body: '신고된 견본 댓글입니다.', reports: 1, hidden: false, at: ago(12) },
   ];
+  let bad = [{ id: '6', col: 'posts', name: '견본 이용자 5', title: '사진을 볼 수 없는 견본 글', body: '견본 글입니다.', photos: 1, hidden: false, at: ago(7) }];
   let bans = [
     { key: 'a', name: '견본 이용자 1', at: ago(5), until: ago(-67), appeal: '견본 제보입니다. 다른 사람이 먼저 쓴 글을 확인해 주세요.', appealAt: ago(1) },
     { key: 'b', name: '견본 이용자 2', at: ago(50), until: null, appeal: '' },
@@ -34,6 +35,8 @@ export async function connect(_, onUser) {
     contacts,
     tips,
     flagged: async () => flagged,
+    badPhotos: async () => bad,
+    removePost: async (id) => { bad = bad.filter((x) => x.id !== id); },
     clearFlag: async (x) => { flagged = flagged.filter((y) => y !== x); },
     hide: async (x) => { x.hidden = true; },
     drafts: async () => drafts,

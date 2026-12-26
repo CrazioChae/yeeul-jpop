@@ -1,3 +1,4 @@
+import { plain } from './letters.js';
 import { noteFor, sender, sendForm, stateOf } from './send.js';
 import { toast } from './ui.js';
 const $ = (s) => document.querySelector(s);
@@ -62,7 +63,7 @@ if (rform) {
   if (TXT.db) sender('tip', draw); else draw('mail');
   rform.onsubmit = async (e) => {
     e.preventDefault();
-    const text = $('#rnote').value.trim();
+    const text = plain($('#rnote').value);
     if (!text) return;
     if (mail) {
       location.href = `mailto:${MAIL}?subject=${encodeURIComponent(subject())}&body=${encodeURIComponent(body())}`;

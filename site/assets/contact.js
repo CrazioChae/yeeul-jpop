@@ -1,5 +1,6 @@
 // 협업 문의 작성. 로그인한 사람의 문의는 관리자 페이지에 저장하고(firebase) 관리자 메일로도 보냅니다(contact.url). 로그인하지 않았거나 둘 다 켜지 않았으면 메일 앱을 엽니다.
 // 화면에 나오는 글은 문구/12-협업문의.md에서 옵니다.
+import { plain } from './letters.js';
 import { noteFor, sender, sendForm, stateOf } from './send.js';
 const $ = (s) => document.querySelector(s);
 const TXT = JSON.parse($('#page-text').textContent);
@@ -7,7 +8,7 @@ const form = $('#cform'), out = $('#cout'), send = $('#csend'), copy = $('#ccopy
 const agree = $('#cagree'), note = noteFor(form, TXT);
 let mail = false;
 
-const read = () => Object.fromEntries(['name', 'company', 'email', 'tel', 'type', 'message', 'website'].map((k) => [k, form.elements[k].value.trim()]));
+const read = () => Object.fromEntries(['name', 'company', 'email', 'tel', 'type', 'message', 'website'].map((k) => [k, plain(form.elements[k].value)]));
 const subject = (v) => `[협업메일] ${v.company || v.name}에서 협업 메일이 왔습니다`;
 const body = (v) => [
   `회사·단체: ${v.company || '-'}`, `이름: ${v.name}`, `이메일: ${v.email}`, `전화번호: ${v.tel || '-'}`, `문의 종류: ${v.type || '-'}`, '', v.message.replace(/\r?\n/g, '\r\n'),

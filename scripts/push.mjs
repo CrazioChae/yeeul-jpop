@@ -39,8 +39,8 @@ export function seal({ p256dh, auth }, text, { priv, salt = randomBytes(16) } = 
   return Buffer.concat([salt, size, Buffer.from([mine.length]), mine, c.update(Buffer.concat([Buffer.from(text), Buffer.from([2])])), c.final(), c.getAuthTag()]);
 }
 
-export async function pushAll(config, key, priv, message) {
-  const res = await fetch(`${firestore(config)}/pushes?pageSize=50&key=${config.apiKey}`, { signal: AbortSignal.timeout(20000) });
+export async function pushAll(config, key, priv, login, message) {
+  const res = await fetch(`${firestore(config)}/pushes?pageSize=50&key=${config.apiKey}`, { signal: AbortSignal.timeout(20000), headers: await login() });
   if (!res.ok) throw new Error(`알림 목록 ${res.status}`);
   const boxes = ((await res.json()).documents ?? []).map((d) => d.fields.box.stringValue);
   const sent = await Promise.all(boxes.map(async (box) => {

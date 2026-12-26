@@ -1,5 +1,6 @@
 // 회원 로그인과 가입 화면. 커뮤니티(board.js), 내 정보(me.js), 왼쪽 메뉴(side.js)가 로그인 하나를 함께 씁니다.
 import { dayNo, markAdmin } from './design.js';
+import { plain } from './letters.js';
 import { $, ask, button, config, el, endFmt, flag, levelOf, okName, run, say, t } from './ui.js';
 
 export let store = null, me = null;
@@ -78,7 +79,7 @@ function showBanned(view, u) {
     const body = el('textarea', { rows: 4, maxLength: 500, required: true });
     const ok = el('button', { className: 'btn btn-accent btn-sm', textContent: t('버튼/제보 보내기') });
     const form = el('form', { className: 'bd-form bd-appeal' }, el('label', {}, el('span', { textContent: t('칸 이름/제보') }), body), el('p', { className: 'bd-note', textContent: t('알림/제보 안내') }), el('div', { className: 'btn-row' }, ok));
-    form.onsubmit = async (e) => { e.preventDefault(); if (body.value.trim() && await ask(t('알림/제보 확인'), t('버튼/제보 보내기'))) run(ok, async () => { await store.appeal(body.value.trim()); u.sent = true; showBanned(view, u); say('알림/제보를 보낸 뒤'); }, '알림/제보를 보내지 못했을 때'); };
+    form.onsubmit = async (e) => { e.preventDefault(); const text = plain(body.value); if (!text) say('알림/보이는 글자가 없을 때'); else if (await ask(t('알림/제보 확인'), t('버튼/제보 보내기'))) run(ok, async () => { await store.appeal(text); u.sent = true; showBanned(view, u); say('알림/제보를 보낸 뒤'); }, '알림/제보를 보내지 못했을 때'); };
     kids.push(form);
   }
   view.replaceChildren(...kids, el('div', { className: 'btn-row' }, button(t('버튼/로그아웃'), signOut), u.joined ? leaveButton() : null));
