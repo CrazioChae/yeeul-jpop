@@ -18,7 +18,11 @@ test('없는 사진, 두 번 적은 사진, 글 가운데의 표시는 글자로
   assert.deepEqual(read(`${spot(0)}\n글\n${spot(0)}`, 1), [{ photos: [0] }, { text: `글\n${spot(0)}` }]);
   assert.deepEqual(read(`이 ${spot(0)} 사진`, 1), [{ text: `이 ${spot(0)} 사진` }, { photos: [0] }]);
   assert.deepEqual(read(spot(0), 0), [{ text: spot(0) }]);
-  assert.equal(noSpots(`위\n${spot(0)}\n아래`), '위\n아래');
+});
+test('관리자가 보는 글에서는 사진이 놓인 줄만 뺀다', () => {
+  assert.equal(noSpots(`위\n${spot(0)}\n아래`, 1), '위\n아래');
+  assert.equal(noSpots(`댓글\n${spot(0)}`), `댓글\n${spot(0)}`, '사진이 없는 댓글');
+  assert.equal(noSpots(`${spot(0)}\n글\n${spot(0)}\n${spot(2)}`, 1), `글\n${spot(0)}\n${spot(2)}`, '두 번 적었거나 없는 사진');
 });
 test('영상과 사진이 함께 있어도 적은 순서를 지킨다', () => {
   const id = 'dQw4w9WgXcQ', { parts } = splitVideos(`앞\nhttps://youtu.be/${id}\n${spot(0)}\n뒤\n${spot(1)}\nhttps://youtu.be/${id}\n끝`);

@@ -290,7 +290,7 @@ async function tips(live) {
     const open = el('a', { className: 'btn btn-ghost', href: `community.html?post=${x.col === 'posts' ? x.id : x.parent}`, target: '_blank', rel: 'noopener', textContent: t('버튼/글 보기') });
     hide.hidden = open.hidden = x.hidden;
     const node = line([el('span', { className: 'ad-state', dataset: { state: 'new' }, textContent: `${t('칸 이름/신고 수')} ${x.reports}` }), state], x.title || x.body.split('\n')[0].slice(0, 60), `${t(`칸 이름/${x.col === 'posts' ? '글' : '댓글'}`)} · ${x.name}`, x.at, [
-      el('p', { className: 'ad-body', textContent: noSpots(x.body) }),
+      el('p', { className: 'ad-body', textContent: noSpots(x.body, x.photos) }),
       el('div', { className: 'btn-row' }, open, clear, hide)], 'ad-flag');
     node.words = () => `${x.name} ${x.title ?? ''} ${x.body}`;
     return node;
@@ -309,7 +309,7 @@ function badBox(xs) {
   const rows = xs.map((x) => {
     const del = button('글 지우기', () => confirm(t('알림/글 지우기 확인')) && run(del, async () => { await drop(x, node); say('글을 지운 뒤'); }), 'btn btn-danger');
     const node = line([], x.title, x.name, x.at, [
-      el('p', { className: 'ad-body', textContent: noSpots(x.body) }),
+      el('p', { className: 'ad-body', textContent: noSpots(x.body, x.photos) }),
       el('div', { className: 'btn-row' }, x.hidden ? null : el('a', { className: 'btn btn-ghost', href: `community.html?post=${x.id}`, target: '_blank', rel: 'noopener', textContent: t('버튼/글 보기') }), del)], 'ad-bad');
     node.words = () => `${x.name} ${x.title} ${x.body}`;
     return [x, node];

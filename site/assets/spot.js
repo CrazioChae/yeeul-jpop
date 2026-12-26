@@ -3,8 +3,8 @@
 const LINE = /^⟦사진 ([1-9])⟧$/;
 const lineNo = (s) => { const m = LINE.exec(s.trim()); return m ? m[1] - 1 : -1; };
 export const spot = (i) => `⟦사진 ${i + 1}⟧`;
-// 사진 자리 표시를 뺀 글자
-export const noSpots = (text) => text.split('\n').filter((s) => lineNo(s) < 0).join('\n');
+// 사진 자리 표시를 뺀 글자. 사진이 실제로 놓이는 줄만 빼고, 표시처럼 적은 다른 글자는 남깁니다.
+export const noSpots = (text, count) => (count ? withPhotos([{ text }], count).filter((p) => p.text).map((p) => p.text).join('\n') : text);
 
 // 글 조각(youtube.js의 parts)을 글자({ text }), 영상({ video }), 사진({ photos: [번호] })으로 다시 나눕니다. count는 글의 사진 수입니다.
 export function withPhotos(parts, count = 0) {

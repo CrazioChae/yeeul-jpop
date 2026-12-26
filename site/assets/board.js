@@ -119,10 +119,11 @@ function editForm(x, done, cancel, getPhotos) {
   form.onsubmit = (e) => {
     e.preventDefault();
     const to = { title: plain(title.value), body: plain(body.value), tag: picker.value };
-    if (!to.title || !plain(body.text)) return say('알림/보이는 글자가 없을 때');
+    const said = plain(body.text); // 저장할 글자 그대로 확인합니다.
+    if (!to.title || !said) return say('알림/보이는 글자가 없을 때');
     if (to.body.length > MAX_BODY) return say('알림/내용이 너무 길 때');
     if (pic && pic.get()?.img !== x.cover?.img) to.cover = pic.get(); // 바꾸지 않았으면 보내지 않습니다. 뺐으면 null입니다.
-    const bad = problem(`${to.title} ${splitVideos(body.text).text}`);
+    const bad = problem(`${to.title} ${splitVideos(said).text}`);
     if (bad) return say(bad);
     run(ok, async () => { await store.edit(x, to); Object.assign(x, to, { editedAt: new Date() }); done(); say('알림/고친 뒤'); }, '알림/고치지 못했을 때');
   };
@@ -214,9 +215,10 @@ function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done })
   form.onsubmit = (e) => {
     e.preventDefault();
     const x = { body: plain(body.value), title: plain(title.value), tag: picker.value, ...(topic.video && { video: topic.video.id }) };
-    if (!x.title || !plain(body.text)) return say('알림/보이는 글자가 없을 때');
+    const said = plain(body.text); // 저장할 글자 그대로 확인합니다.
+    if (!x.title || !said) return say('알림/보이는 글자가 없을 때');
     if (x.body.length > MAX_BODY) return say('알림/내용이 너무 길 때');
-    const bad = problem(`${x.title} ${splitVideos(body.text).text}`);
+    const bad = problem(`${x.title} ${splitVideos(said).text}`);
     if (bad) return say(bad);
     if (!x.tag) { say('알림/말머리를 고르지 않았을 때'); picker.group.firstChild?.focus(); return; }
     run(ok, async () => {
@@ -304,11 +306,11 @@ const photoSpots = () => {
 async function drawPhotos(spots, get) {
   let urls;
   try { urls = await get(); } catch (e) { spots.forEach(([box], i) => { box.textContent = i ? '' : t('알림/사진을 불러오지 못했을 때'); }); throw e; }
-  const all = urls.filter(Boolean);
+  const order = urls.flatMap((src, i) => (src ? [i] : [])), all = order.map((i) => urls[i]);
   const label = { photo: t('칸 이름/사진 이름'), prev: t('버튼/이전 사진'), next: t('버튼/다음 사진'), close: t('버튼/사진 닫기') };
   spots.forEach(([box, nums]) => box.replaceChildren(...nums.filter((i) => urls[i]).map((i) => {
     const src = urls[i];
-    const b = el('button', { type: 'button', className: 'bd-pic', ariaHasPopup: 'dialog', onclick: () => openViewer(all, all.indexOf(src), label) }, el('img', { src, alt: `${t('칸 이름/사진 이름')} ${i + 1}`, onerror: () => b.remove() }));
+    const b = el('button', { type: 'button', className: 'bd-pic', ariaHasPopup: 'dialog', onclick: () => openViewer(all, order.indexOf(i), label) }, el('img', { src, alt: `${t('칸 이름/사진 이름')} ${i + 1}`, onerror: () => b.remove() }));
     return b;
   })));
 }
