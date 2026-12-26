@@ -4,10 +4,10 @@ import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { OLDER, POSTS, TALK, due, dueOlder, files, past, photos, release, same, sync } from '../scripts/board.mjs';
+import { POSTS, TALK, due, dueOlder, files, past, photos, release, same, sync } from '../scripts/board.mjs';
 import { NEWS_PC, robotMail } from '../scripts/robot.mjs';
 import { filed } from '../site/assets/board-file.js';
-import { LARGE, TINY, okPhoto, rest } from '../site/assets/board-read.js';
+import { LARGE, OLDER, TINY, okPhoto, rest } from '../site/assets/board-read.js';
 
 const NOW = Date.parse('2026-12-26T06:00:00Z');
 const no = (ms, back) => String(back ? 9999999999999 - ms : ms).padStart(13, '0');
@@ -47,7 +47,7 @@ test('바뀐 것이 없으면 몇 번만 읽고 같은 목록이 된다', async 
   db.reads = 0;
   const now = await sync(db.api, old, { now: NOW + 3e5 });
   assert.ok(same(now, old));
-  assert.ok(db.reads <= 12, `읽기 ${db.reads}`);
+  assert.ok(db.reads <= 14, `읽기 ${db.reads}`);
 });
 test('새 글, 고친 글, 지우거나 숨긴 글, 다시 보인 글, 고정을 조금만 읽어 맞춘다', async () => {
   const db = store([...many(90, (i) => post(i)), post(5000, { hidden: true })], many(300, (i) => talk(i, 'x')), { accent: 'cobalt' });
@@ -198,6 +198,8 @@ test('사진은 한 번만 읽고, 같은 번호로 다시 쓴 글의 예전 사
 test('고친 글을 찾는 색인이 없어도 나머지는 맞춘다', async () => {
   const db = store(many(20, (i) => post(i)), []), old = await sync(db.api, null, { now: NOW }), { rows } = db.api;
   db.api.rows = (col, where, range) => (range.edited || range.made ? Promise.reject(new Error('board 400')) : rows(col, where, range));
+  const { count } = db.api;
+  db.api.count = (col, where, range) => ('valid' in where ? Promise.reject(new Error('board 400')) : count(col, where, range));
   db.posts.push(post(-3));
   assert.equal((await sync(db.api, old, { now: NOW + 3e5 })).posts.length, 21);
   db.down = true;
@@ -250,7 +252,7 @@ test('오래된 글이 많아도 바뀐 것만 조금 읽어 검색용 목록을
     old = again(now);
   };
   const deep = (i) => db.posts.sort((a, b) => (a.id < b.id ? -1 : 1))[POSTS + i];
-  await step(() => {}, 12, true);
+  await step(() => {}, 14, true);
   await step(() => { deep(500).hidden = true; }, 45);
   await step(() => { deep(500).hidden = false; }, 45);
   await step(() => { db.posts.splice(db.posts.indexOf(deep(1199)), 1); }, 45);
@@ -273,6 +275,29 @@ test('최근 글과 오래된 글을 다시 읽는 때가 달라도 빠뜨리지
     db.posts.splice(db.posts.findIndex((x) => x.title === '글 -3'), 1);
     assert.equal(files(await sync(db.api, again(got), { full, whole, now: now + 3e5 }))['board-search'].length, db.posts.length, `${name}: 지우기만 했을 때`);
   }
+});
+test('한 글을 지우는 사이에 다른 글을 다시 보여 개수가 같아도 알아챈다', async () => {
+  // [지울 글, 다시 보일 글]의 자리. 최근 글, 오래된 글, 둘 사이, 맨 끝
+  for (const [gone, back] of [[20, 60], [POSTS + 50, POSTS + 90], [POSTS + 90, POSTS + 1], [POSTS + 10, POSTS + 199], [20, POSTS + 90], [POSTS + 90, 20]]) {
+    const db = store(many(POSTS + 200, (i) => post(i)), many(60, (i) => talk(i, 'x'))), posts = [...db.posts], said = [...db.comments];
+    posts[back].hidden = said[30].hidden = true;
+    const old = again(await sync(db.api, null, { now: NOW }));
+    // 관리자가 다시 보이면 valid를 0으로 적습니다(board-firebase.js의 restore, admin-firebase.js의 clearFlag).
+    for (const x of [posts[back], said[30]]) Object.assign(x, { hidden: false, reports: 0, valid: 0 });
+    db.posts.splice(db.posts.indexOf(posts[gone]), 1);
+    db.comments.splice(db.comments.indexOf(said[40]), 1);
+    db.reads = 0;
+    const now = await sync(db.api, old, { now: NOW + 3e5 }), used = db.reads, search = files(now)['board-search'], name = `${gone} 지우고 ${back} 보임`;
+    assert.deepEqual(search.map((x) => x.id), db.posts.map((x) => x.id).sort(), name);
+    assert.deepEqual(now.comments.map((x) => x.id), db.comments.map((x) => x.id).sort(), name);
+    assert.ok(used <= 90, `읽기 ${used}`);
+    const next = again(now); db.reads = 0;
+    assert.deepEqual(files(await sync(db.api, next, { now: NOW + 6e5 }))['board-search'].map((x) => x.id), search.map((x) => x.id), name);
+    assert.ok(db.reads <= 130, `다음 확인 읽기 ${db.reads}`);
+  }
+});
+test('다시 보이기는 늘 valid를 0으로 적는다', async () => {
+  for (const name of ['board-firebase', 'admin-firebase']) assert.match(await readFile(new URL(`../site/assets/${name}.js`, import.meta.url), 'utf8'), /\{ hidden: false, reports: 0, valid: 0 \}/, name);
 });
 test('검색용 목록이 없으면 오래된 글을 새로 읽고, 정한 개수를 넘으면 더 읽지 않는다', async () => {
   const db = store(many(POSTS + 230, (i) => post(i)), []), full = await sync(db.api, null, { now: NOW }), made = files(full);

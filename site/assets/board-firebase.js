@@ -254,7 +254,8 @@ export async function connect(config, onUser) {
       batch.update(user, stamp);
       await batch.commit();
     },
-    restore: (x) => F.updateDoc(ref(x.col, x.id), { hidden: false, reports: 0, ...(x.valid && { valid: 0 }) }),
+    // valid를 늘 0으로 적습니다. 홈페이지 파일을 만들 때 이 값으로 다시 보인 글을 찾습니다(scripts/board.mjs).
+    restore: (x) => F.updateDoc(ref(x.col, x.id), { hidden: false, reports: 0, valid: 0 }),
     // days가 0이면 영구 제한입니다. 이미 제한한 사람이면 새 기간으로 바꾸고, 전에 보낸 제보는 지워집니다.
     async ban(x, days) {
       const key = (await F.getDoc(ref('users', x.uid))).data()?.key;

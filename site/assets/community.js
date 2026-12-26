@@ -21,7 +21,7 @@ export const postNo = new URLSearchParams(location.search).get('post')?.match(/^
 // shown은 목록을 그린 뒤 지금 보이는 줄로 부릅니다.
 export const board = { now: !boardOn ? 'channel' : videoNo || postNo ? 'user' : fromHash(), onchange: null, shown: null, signed: false, hiddenMode: false, onExitHidden: null };
 // 저장소에서 불러오는 게시판. next는 다음 묶음을 불러오는 함수, oldest는 지금까지 불러온 가장 오래된 글의 시각입니다.
-// older는 아직 불러오지 않은 글이 있는지, find는 검색할 글 전부(all)를 불러오는 함수(all은 부르기 전 null, 부르는 중 'wait', 못 불렀으면 false), row는 그 글의 줄을 만드는 함수, found는 만들어 둔 줄(글 번호 → 줄)입니다(board.js).
+// older는 아직 불러오지 않은 글이 있는지, find는 검색할 글 전부(all)를 불러오는 함수(all은 부르기 전 null, 부르는 중 'wait', 못 불렀으면 false. 다 담지 못했으면 cut), row는 그 글의 줄을 만드는 함수, found는 만들어 둔 줄(글 번호 → 줄)입니다(board.js).
 const makeFeed = (none) => ({ next: null, oldest: '', none, posts: [], pinned: [], hots: [], older: false, all: null, find: null, row: null, found: new Map() });
 export const feeds = { user: makeFeed('알림/글이 없을 때'), news: makeFeed('알림/소식이 없을 때') };
 
@@ -86,7 +86,7 @@ export function draw() {
   if (more.length !== had.length || more.some((r, i) => r !== had[i])) { had.forEach((r) => r.remove()); more.forEach(guard); listEl.append(...more); }
   // 이 쪽에 들어갈 글이 더 있으면 불러옵니다. 거르는 중에는 전부 뒤지지 않도록 단추로 묻습니다.
   const wants = mine && !!feed.next && page === last;
-  moreBtn.hidden = !(wants && (tag || q) && (!wide || feed.all === false));
+  moreBtn.hidden = !(wants && (tag || q) && (!wide || feed.all === false || feed.cut));
   if (mine && feed.next && !tag && !q && (now.length < PAGE || now.at(-1).dataset.key <= feed.oldest)) feed.next();
   empty.hidden = hit.length > 0 || (mine && !!feed.failed);
   empty.textContent = wide && feed.all === 'wait' ? BOARD.t['알림/불러오는 중'] : rows.length || !mine ? TXT.none : BOARD.t[feed.ready ? feed.none : '알림/불러오는 중'];

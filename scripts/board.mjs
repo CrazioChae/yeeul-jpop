@@ -7,22 +7,23 @@
 // 누구나 보는 글만 읽고, 회원 식별 번호와 신고 수는 넣지 않습니다.
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { LARGE, okPhoto, rest, soon } from '../site/assets/board-read.js';
+import { LARGE, OLDER, okPhoto, rest, soon } from '../site/assets/board-read.js';
 import { sanitize } from '../site/assets/design.js';
 import { robotToken } from './robot.mjs';
 
 const DATA = new URL('../site/data/', import.meta.url);
 export const POSTS = 100; // 게시판마다 담는 글
 export const TALK = 500; // 담는 댓글
-export const OLDER = 5000; // 게시판마다 검색용 목록(board-search.json)에 더 담는 오래된 글
 const STEP = 8; // 이만큼 이하면 나누지 않고 바로 다시 읽습니다.
 const BUDGET = 5000; // 전체를 다시 읽는 데 하루에 쓰는 읽기 횟수. 최근 글과 오래된 글에 따로 셉니다.
 const RUN = 18e5; // 자동 실행 간격(30분)
 const POST = ['id', 'board', 'name', 'staff', 'lv', 'title', 'tag', 'body', 'video', 'photos', 'thumb', 'sources', 'cover', 'likes', 'pin', 'at', 'editedAt'];
 const WORDS = POST.filter((k) => !['thumb', 'pin'].includes(k)); // 검색용 목록에 넣는 것. 작은 그림은 커서 뺍니다.
 const COMMENT = ['id', 'parent', 'replyTo', 'name', 'staff', 'lv', 'body', 'at'];
-// 마지막으로 읽은 뒤에 쓴 글(made)을 알고 있는 글(xs, 번호 순)에 끼웁니다. 개수만으로는 바뀐 것을 알 수 없는 때가 있습니다.
-const blend = (xs, made) => { const news = made.filter((x) => x.id >= xs[0].id && x.id <= xs.at(-1).id), ids = new Set(news.map((x) => x.id)); return news.length ? [...xs.filter((x) => !ids.has(x.id)), ...news].sort((a, b) => (a.id < b.id ? -1 : 1)) : xs; };
+// 관리자가 다시 보인 글과 댓글(board-firebase.js의 restore, admin-firebase.js의 clearFlag). 신고를 받은 글은 reports가 0이 아니라 들어가지 않습니다.
+const AGAIN = { hidden: false, reports: 0, valid: 0 };
+// 마지막으로 읽은 뒤에 쓰거나 다시 보인 글(made) 가운데 from부터 end 앞까지를 알고 있는 글(xs, 번호 순)에 끼웁니다. 하나를 지우는 사이에 하나가 늘면 개수만으로는 바뀐 것을 알 수 없습니다.
+const blend = (xs, made, from = xs[0].id, end = `${xs.at(-1).id}0`) => { const news = made.filter((x) => x.id >= from && x.id < end), ids = new Set(news.map((x) => x.id)); return news.length ? [...xs.filter((x) => !ids.has(x.id)), ...news].sort((a, b) => (a.id < b.id ? -1 : 1)) : xs; };
 const pick = (keys) => (x) => JSON.parse(JSON.stringify(Object.fromEntries(keys.filter((k) => x[k] != null).map((k) => [k, x[k]]))));
 
 // 알고 있는 글(xs, 번호 순)을 저장소와 맞춥니다. 먼저 개수만 묻고, 다르면 반씩 나눠 어긋난 곳만 다시 읽습니다. 지우거나 숨긴 글과 다시 보인 글을 이렇게 찾습니다.
@@ -47,7 +48,21 @@ export async function sync(api, old, { full = !old, whole = full || !old.older, 
     }
     return [...got.values()];
   };
-  const [edits, posted, said] = await Promise.all([later('posts', 'edited', !full || !whole), later('posts', 'made', !full || !whole), later('comments', 'made', !full)]).then(([a, b, c]) => [a.map(post), b.map(post), c.map(comment)]);
+  // 처음부터 끝까지 이어 읽습니다. max개를 넘으면 멈춥니다.
+  const every = async (col, where, { after, ...range } = {}, max = Infinity) => {
+    const got = [];
+    for (let last = after; got.length < max; last = got.at(-1).id) {
+      const xs = await api.rows(col, where, { ...range, ...(last && { after: last }), limit: 100 });
+      got.push(...xs);
+      if (xs.length < 100) break;
+    }
+    return got.slice(0, max);
+  };
+  // 다시 보인 글의 수(back)가 지난번과 다르면 그 글들을 읽습니다.
+  const back = await Promise.all(['posts', 'comments'].map((col) => api.count(col, AGAIN, { limit: 1e4 }).catch((e) => { if (e.message !== 'board 400') throw e; console.warn(`다시 보인 글을 찾지 못합니다: ${col}`); return 0; })));
+  const added = async (col, i, need) => { const xs = need ? [...await later(col, 'made', true), ...old.back?.[i] === back[i] ? [] : await every(col, AGAIN)] : []; return [...new Map(xs.map((x) => [x.id, x])).values()]; };
+  const part = !full || !whole; // 지난 목록을 조금이라도 쓰는지
+  const [edits, posted, said] = await Promise.all([later('posts', 'edited', part), added('posts', 0, part), added('comments', 1, !full)]).then(([a, b, c]) => [a.map(post), b.map(post), c.map(comment)]);
   const list = async (board) => {
     const where = { ...shown, board }, known = full ? [] : old.posts.filter((x) => x.board === board);
     const rows = async (range) => (await api.rows('posts', where, { limit: POSTS, ...range })).map(post);
@@ -57,7 +72,7 @@ export async function sync(api, old, { full = !old, whole = full || !old.older, 
     if (fresh.length === POSTS) return fresh;
     // 정한 개수보다 적으면 알고 있는 가장 오래된 글보다 앞에 새로 보인 글도 찾습니다. 글 번호는 숫자로 시작해 z보다 앞입니다.
     const end = known.length < POSTS ? 'z' : `${known.at(-1).id}0`;
-    const kept = await mend(blend(known, posted.filter((x) => x.board === board)), known[0].id, end, { rows, count: (range) => api.count('posts', where, range) });
+    const kept = await mend(blend(known, posted.filter((x) => x.board === board), known[0].id, end), known[0].id, end, { rows, count: (range) => api.count('posts', where, range) });
     // 글을 많이 지워 자리가 남으면 더 오래된 글로 채웁니다.
     return known.length === POSTS && kept.length < POSTS * 0.9 ? all() : [...fresh, ...kept].slice(0, POSTS);
   };
@@ -66,41 +81,19 @@ export async function sync(api, old, { full = !old, whole = full || !old.older, 
     const last = near.at(-1)?.id, known = whole ? [] : [...full ? [] : old.posts, ...old.older].filter((x) => x.board === board && x.id > last);
     // 최근 글을 지운 바로 뒤에는 최근 글이 POSTS보다 조금 적을 수 있습니다. 그래서 처음부터 읽을 때는 개수만 보고 멈추지 않습니다.
     if (!last || (near.length < POSTS && !known.length && !whole)) return [];
-    const where = { ...shown, board }, rows = async (range) => (await api.rows('posts', where, { limit: 100, ...range })).map(post);
-    if (!whole) {
-      const end = known.length < OLDER ? 'z' : `${known.at(-1).id}0`;
-      return (await mend(known.length ? blend(known, posted.filter((x) => x.board === board)) : known, `${last}0`, end, { rows, count: (range) => api.count('posts', where, range) })).slice(0, OLDER);
-    }
-    const got = [];
-    for (let after = last; got.length < OLDER; after = got.at(-1).id) {
-      const xs = await rows({ after });
-      got.push(...xs);
-      if (xs.length < 100) break;
-    }
-    return got.slice(0, OLDER);
+    const where = { ...shown, board };
+    if (whole) return (await every('posts', where, { after: last }, OLDER)).map(post);
+    const from = `${last}0`, end = known.length < OLDER ? 'z' : `${known.at(-1).id}0`;
+    const rows = async (range) => (await api.rows('posts', where, { limit: 100, ...range })).map(post);
+    return (await mend(blend(known, posted.filter((x) => x.board === board), from, end), from, end, { rows, count: (range) => api.count('posts', where, range) })).slice(0, OLDER);
   };
   const both = async (board) => { const near = await list(board); return [near, await rest(board, near)]; };
   const talk = async () => {
     const known = full ? [] : old.comments;
+    if (!known.length) return (await every('comments', shown, { desc: true }, TALK)).map(comment).reverse();
     const rows = async (range) => (await api.rows('comments', shown, { limit: 100, ...range })).map(comment);
-    if (!known.length) {
-      const got = [];
-      for (let last; got.length < TALK;) {
-        const xs = await rows({ desc: true, ...(last && { after: last }) });
-        got.push(...xs);
-        if (xs.length < 100) break;
-        last = xs.at(-1).id;
-      }
-      return got.reverse().slice(-TALK);
-    }
     const kept = await mend(blend(known, said), known[0].id, `${known.at(-1).id}0`, { rows, count: (range) => api.count('comments', shown, range) });
-    const fresh = [];
-    for (let last = known.at(-1).id; ;) {
-      const xs = await rows({ after: last });
-      fresh.push(...xs);
-      if (xs.length < 100) break;
-      last = xs.at(-1).id;
-    }
+    const fresh = (await every('comments', shown, { after: known.at(-1).id })).map(comment);
     return [...kept, ...fresh].slice(-TALK);
   };
   const design = async () => { const d = await api.call('/settings/design'); return d && sanitize(JSON.parse(d.fields.json.stringValue)); };
@@ -108,7 +101,7 @@ export async function sync(api, old, { full = !old, whole = full || !old.older, 
   const newer = new Map([...edits, ...pins].map((x) => [x.id, x])), pinned = new Set(pins.map((x) => x.id));
   const posts = [...user, ...news].map((x) => { const y = { ...newer.get(x.id) ?? x, pin: true }; if (!pinned.has(x.id)) delete y.pin; return y; });
   const older = [...userOld, ...newsOld].map((x) => words(newer.get(x.id) ?? x));
-  return { at: new Date(now).toISOString(), design: look, posts, pins, comments, older };
+  return { at: new Date(now).toISOString(), design: look, posts, pins, comments, older, back };
 }
 
 // 정한 시각이 지난 예약 소식을 보이게 합니다. 규칙(firestore.rules의 isDue)이 때가 된 것만 받습니다. 글 번호가 시각이라 때가 된 것만 읽습니다.
@@ -137,7 +130,7 @@ export function files({ comments, older, ...x }) {
 export function past([x, comments, search]) {
   if (!x?.posts || !comments) return null;
   const near = new Set(x.posts.map((y) => y.id));
-  return { at: x.at, design: x.design, posts: x.posts, pins: x.pins, comments, older: search && search.filter((y) => !near.has(y.id)) };
+  return { at: x.at, design: x.design, posts: x.posts, pins: x.pins, back: x.back, comments, older: search && search.filter((y) => !near.has(y.id)) };
 }
 
 const read = async (name) => JSON.parse(await readFile(new URL(`${name}.json`, DATA), 'utf8'));

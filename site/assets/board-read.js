@@ -2,6 +2,7 @@
 // 볼 수 있는 글은 firebase/firestore.rules가 정합니다(숨긴 글은 오지 않습니다). 파일을 만드는 scripts/board.mjs도 이 도구로 읽습니다.
 import { firestore } from './design.js';
 export const PAGE = 20;
+export const OLDER = 5000; // 게시판마다 검색용 목록(board-search.json)에 최근 글 말고 더 담는 오래된 글
 const value = (v) => ('mapValue' in v ? Object.fromEntries(Object.entries(v.mapValue.fields ?? {}).map(([k, x]) => [k, value(x)])) : 'integerValue' in v ? Number(v.integerValue) : 'timestampValue' in v ? new Date(v.timestampValue) : 'arrayValue' in v ? (v.arrayValue.values ?? []).map(value) : v.stringValue ?? v.booleanValue ?? v.bytesValue ?? null);
 // 글 번호는 최신순이라, 예약한 소식은 지금보다 앞 번호입니다. 정한 시각이 될 때까지 건너뜁니다. 기기의 시계가 조금 늦을 수 있어 1분을 더 봅니다.
 export const soon = (now = Date.now()) => String(9999999999999 - now - 6e4).padStart(13, '0');
@@ -31,7 +32,7 @@ export function rest(config, token = () => null) {
     if (!res.ok) throw new Error(`board ${res.status}`);
     return res.json();
   };
-  const typed = (v) => (typeof v === 'boolean' ? { booleanValue: v } : v instanceof Date ? { timestampValue: v.toISOString() } : { stringValue: v });
+  const typed = (v) => (typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? { integerValue: String(v) } : v instanceof Date ? { timestampValue: v.toISOString() } : { stringValue: v });
   const item = (col, d) => { const x = Object.fromEntries(Object.entries(d.fields).map(([k, v]) => [k, value(v)])); if (x.thumb && !okText(x.thumb, TINY)) delete x.thumb; return { ...x, id: d.name.split('/').pop(), col, at: x.createdAt }; };
   // where는 같아야 하는 값. from(그 번호부터), after(그 번호 다음부터), before(그 번호 앞까지), desc(거꾸로)로 범위를 정합니다. edited는 그때보다 나중에 고친 것, made는 나중에 쓴 것입니다. made는 until까지만 봅니다(예약한 소식을 되풀이해 읽지 않게).
   const query = (col, where, { from, after, before, desc, edited, made, until, limit }) => {

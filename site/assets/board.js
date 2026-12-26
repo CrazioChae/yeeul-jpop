@@ -15,6 +15,7 @@ import { appleBadge, musicLinks } from './music.js';
 import { openViewer } from './viewer.js';
 import { playerUrl, splitVideos } from './youtube.js';
 import { withPhotos } from './spot.js';
+import { OLDER } from './board-read.js';
 import { MAX_BODY, writer } from './writer.js';
 const { klipyKey = '', hints = {}, tags = [], tagNow = {} } = JSON.parse($('#page-text')?.textContent ?? '{}').board ?? {};
 const view = $('#board-view'), hiddenBox = $('#board-hidden'), hiddenTab = $('#board-hidden-tab'), hiddenDiv = $('#board-hidden-div'), rulesEl = $('#board-rules');
@@ -604,6 +605,7 @@ for (const [name, feed] of Object.entries(feeds)) {
     if (feed.turn !== turn) return; // 그 사이에 목록을 다시 불러왔습니다.
     if (all) all.forEach((x) => { x.tag = tagNow[x.tag] ?? x.tag; if (feed.saved) x.saved = true; });
     feed.all = all;
+    feed.cut = !!all && all.length >= OLDER; // 목록에 다 담지 못한 더 오래된 글은 "글 더 보기"로 찾습니다.
     if (board.now === name) draw();
   };
 }
