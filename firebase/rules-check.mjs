@@ -17,7 +17,7 @@ const raw = (fn) => env.withSecurityRulesDisabled((c) => fn(c.firestore()));
 const now = F.serverTimestamp, old = () => F.Timestamp.fromMillis(Date.now() - 6e4);
 const rand = () => Math.random().toString(36).slice(2, 10).padEnd(8, 'a');
 const pid = (t = Date.now()) => `${9999999999999 - t}${rand()}`, cid = (t = Date.now()) => `${t}${rand()}`;
-const rest = (uid) => raw((db) => F.updateDoc(F.doc(db, 'users', uid), { lastAt: old(), postAt: F.deleteField() }));
+const rest = (uid) => raw((db) => F.updateDoc(F.doc(db, 'users', uid), { lastAt: old(), postAt: F.deleteField(), pDay: F.deleteField(), pN: F.deleteField() }));
 let bad = 0, n = 0;
 const check = async (name, p) => { n++; try { await p; } catch (e) { bad++; console.log(`✖ ${name}: ${e.message.slice(0, 200)}`); } };
 const yes = (name, p) => check(name, assertSucceeds(p)), no = (name, p) => check(name, assertFails(p));
@@ -30,7 +30,7 @@ await raw(async (db) => {
 // 회원 기록에 함께 적는 것(site/assets/limit.js). 지금 기록을 보고 오늘 몇 번째인지 셉니다.
 const dayNow = Math.floor((Date.now() + 324e5) / 864e5);
 const userOf = async (uid) => { let x; await raw(async (db) => { x = (await F.getDoc(F.doc(db, 'users', uid))).data(); }); return x ?? {}; };
-const userMark = async (uid, lastId, x = {}) => { const u = await userOf(uid); return { lastAt: now(), lastId, wDay: dayNow, wN: u.wDay === dayNow ? u.wN + 1 : 1, ...(lastId.startsWith('posts_') && { postAt: now() }), ...x }; };
+const userMark = async (uid, lastId, x = {}) => { const u = await userOf(uid); return { lastAt: now(), lastId, wDay: dayNow, wN: u.wDay === dayNow ? u.wN + 1 : 1, ...(lastId.startsWith('posts_') && { postAt: now(), pDay: dayNow, pN: u.pDay === dayNow ? u.pN + 1 : 1 }), ...x }; };
 const likeMark = async (uid, likeId, x = {}) => { const u = await userOf(uid); const today = u.lDay === dayNow; return { likeAt: now(), likeId, lDay: dayNow, lN: today ? u.lN + 1 : 1, lIds: [...(today && u.lIds) || [], likeId], ...x }; };
 // 어제 좋아요를 누른 것으로 바꿉니다.
 const likedYesterday = (uid) => raw((db) => F.updateDoc(F.doc(db, 'users', uid), { lDay: dayNow - 1 }));
@@ -532,7 +532,10 @@ await yes('탈퇴할 때 글 10개와 사진 30장 한꺼번에 지우기', clea
   await yes('알림 끄기', mute(['like', 'level'], 1)); await yes('알림 모두 끄기', mute(['comment', 'reply', 'like', 'level'], 2)); await yes('알림 다시 켜기', mute([], 3));
   await no('횟수를 올리지 않고', mute(['like'], 3)); await no('없는 종류', mute(['x'], 4)); await no('목록이 아닌 값', mute('like', 4)); await no('다섯 개', mute(['like', 'like', 'like', 'like', 'like'], 4)); await no('남의 알림', mute(['like'], 1, 'dey', 'day')); await no('다른 값과 함께', mute(['like'], 4, 'day', 'day', { days: 99 })); await no('횟수 없이', go({ mute: ['like'] }));
   await raw((db) => F.updateDoc(F.doc(db, 'users', 'day'), { mN: 29 })); await yes('서른 번째', mute([], 30)); await no('서른한 번째', mute([], 31));
-  await yes('등급을 붙인 글', write('day', { lv: 2 }));
+  await yes('등급을 붙인 글', write('day', { lv: 1 })); await rest('day'); await no('3일 출석하고 2등급이라고 적은 글', write('day', { lv: 2 }));
+  const level = (days) => raw((db) => F.updateDoc(F.doc(db, 'users', 'day'), { days, lastAt: old(), postAt: F.deleteField(), pDay: F.deleteField(), pN: F.deleteField() }));
+  for (const [days, lv] of [[6, 1], [7, 2], [29, 2], [30, 3], [99, 3], [100, 4], [364, 4], [365, 5], [2000, 5]]) { await level(days); await no(`${days}일에 ${lv + 1}등급`, write('day', { lv: lv + 1 })); await yes(`${days}일에 ${lv}등급`, write('day', { lv })); }
+  await level(7); await yes('등급을 적지 않은 글', write('day')); await level(7);
   for (const lv of [0, 10, '2', 2.5]) { await rest('day'); await no(`이상한 등급 ${lv}`, write('day', { lv })); }
 }
 
@@ -669,18 +672,32 @@ await yes('탈퇴할 때 글 10개와 사진 30장 한꺼번에 지우기', clea
   await no('글 두 개를 한 번에 고치기', (async () => { const ids = [pid(), pid()]; await raw(async (db) => { for (const id of ids) await put(db, 'posts', id, { ...postRow('fl2'), createdAt: old() }); }); return many('fl2', (b, db) => { ids.forEach((id) => b.update(F.doc(db, 'posts', id), { title: 'x', body: 'x', tag: '정보', editedAt: now() })); return ids[0]; }, (id) => `edit_${id}`); })());
   await no('다른 문서를 적고 쓰기', write('fl1', {}, { more: { lastId: `posts_${pid()}` } })); await no('예전 화면처럼 때만 적기', (async () => { const db = as('fl1'), b = F.writeBatch(db); b.set(F.doc(db, 'posts', pid()), postRow('fl1')); b.update(F.doc(db, 'users', 'fl1'), { lastAt: now() }); return b.commit(); })());
   // 하루 개수
-  const at = (u, wN, x = {}) => raw((db) => F.updateDoc(F.doc(db, 'users', u), { wDay: dayNow, wN, lastAt: old(), postAt: F.deleteField(), ...x }));
+  const at = (u, wN, x = {}) => raw((db) => F.updateDoc(F.doc(db, 'users', u), { wDay: dayNow, wN, lastAt: old(), postAt: F.deleteField(), pDay: F.deleteField(), pN: F.deleteField(), ...x }));
   await at('fl3', 59); await yes('예순 번째 글', write('fl3')); await rest('fl3'); await no('예순한 번째 글', write('fl3')); await no('예순한 번째 댓글', write('fl3', { parent: p }));
   await no('횟수를 1로 되돌리기', write('fl3', {}, { more: { wN: 1 } })); await no('횟수를 그대로 두기', write('fl3', {}, { more: { wN: 60 } })); await no('내일로 적고 1부터', write('fl3', {}, { more: { wDay: dayNow + 1, wN: 1 } })); await no('어제로 적고 1부터', write('fl3', {}, { more: { wDay: dayNow - 1, wN: 1 } })); await no('횟수만 지우기', F.updateDoc(F.doc(as('fl3'), 'users', 'fl3'), { wN: 0 }));
   await at('fl3', 60, { wDay: dayNow - 1 }); await yes('다음 날에는 다시 1부터', write('fl3'));
   await member('fl6', 23 * 36e5); await at('fl6', 19); await yes('가입한 날 스무 번째 글', write('fl6')); await rest('fl6'); await no('가입한 날 스물한 번째 글', write('fl6'));
   await at('boss', 500); await yes('관리자는 세지 않음', write('boss'));
+  // 하루에 올릴 수 있는 글: 등급마다 다름
+  const GRADE = [[0, 5, 1], [6, 5, 1], [7, 10, 2], [29, 10, 2], [30, 15, 3], [99, 15, 3], [100, 20, 4], [364, 20, 4], [365, 25, 5]];
+  await member('gr1', 400 * DAY); const gradeIs = (x) => raw((db) => F.updateDoc(F.doc(db, 'users', 'gr1'), { lastAt: old(), postAt: ago(2 * 36e5), ...x })), more1 = (x) => ({ more: x });
+  for (const [days, , max] of GRADE) {
+    await gradeIs({ days, pDay: dayNow, pN: max - 1 }); await yes(`${days}일: ${max}번째 글`, write('gr1')); await gradeIs({}); await no(`${days}일: ${max + 1}번째 글`, write('gr1')); await yes(`${days}일: 글을 다 써도 댓글`, write('gr1', { parent: p }));
+  }
+  await gradeIs({ days: 7, pDay: dayNow, pN: 1 });
+  await no('글 수를 적지 않기', write('gr1', {}, more1({ pDay: dayNow, pN: 1 }))); await no('글 수를 1로 되돌리기', write('gr1', {}, more1({ pN: 0 }))); await no('내일로 적고 글 1부터', write('gr1', {}, more1({ pDay: dayNow + 1, pN: 1 }))); await no('글 수를 지우기', write('gr1', {}, more1({ pDay: F.deleteField(), pN: F.deleteField() })));
+  await no('댓글을 쓰며 글 수 줄이기', write('gr1', { parent: p }, more1({ pN: 0 }))); await no('댓글을 쓰며 글 날짜 바꾸기', write('gr1', { parent: p }, more1({ pDay: dayNow - 1 }))); await no('글 수만 지우기', F.updateDoc(F.doc(as('gr1'), 'users', 'gr1'), { pN: F.deleteField() }));
+  await no('글을 쓰며 출석 일수 올리기', write('gr1', {}, more1({ days: 365 }))); await no('출석 일수만 올리기', F.updateDoc(F.doc(as('gr1'), 'users', 'gr1'), { days: 365 }));
+  await yes('그대로 쓰면 두 번째 글', write('gr1')); await gradeIs({ pDay: dayNow - 1, pN: 2 }); await yes('다음 날에는 글도 다시 1부터', write('gr1'));
   // 좋아요
   const heart = async (u, id, on = true, x = {}) => { const db = as(u), b = F.writeBatch(db), l = F.doc(db, 'likes', `${id}_${u}`); if (on) b.set(l, { uid: u, createdAt: now() }); else b.delete(l); b.update(F.doc(db, 'posts', id), { likes: F.increment(on ? 1 : -1), hot: false }); if (on && x) b.update(F.doc(db, 'users', u), await likeMark(u, id, x)); return b.commit(); };
   await no('횟수를 적지 않은 좋아요', heart('fl4', p, true, null)); await no('다른 글을 적은 좋아요', heart('fl4', p, true, { likeId: pid() }));
   const more = [pid(), pid()]; for (const id of more) await raw((db) => put(db, 'posts', id, { ...postRow('fl3'), createdAt: old() }));
-  const lastLikes = (x) => raw((db) => F.updateDoc(F.doc(db, 'users', 'fl4'), { lDay: dayNow, ...x })), others = Array.from({ length: 9 }, () => pid());
-  await lastLikes({ lN: 9, lIds: others }); await yes('열 번째 좋아요', heart('fl4', p)); await yes('거두기는 세지 않음', heart('fl4', p, false)); await no('열한 번째 좋아요', heart('fl4', more[0]));
+  const lastLikes = (x) => raw((db) => F.updateDoc(F.doc(db, 'users', 'fl4'), { lDay: dayNow, ...x })), others = Array.from({ length: 24 }, () => pid());
+  for (const [days, max] of GRADE) {
+    await lastLikes({ days, lN: max - 1, lIds: others.slice(0, max - 1) }); await yes(`${days}일: ${max}번째 좋아요`, heart('fl4', p)); await yes(`${days}일: 거두기는 세지 않음`, heart('fl4', p, false)); await no(`${days}일: ${max + 1}번째 좋아요`, heart('fl4', more[0]));
+  }
+  await lastLikes({ days: 6, lN: 5, lIds: others.slice(0, 5) }); await no('좋아요를 누르며 출석 일수 올리기', heart('fl4', p, true, { days: 365 })); await lastLikes({ days: F.deleteField() });
   await lastLikes({ lN: 3, lIds: [p] }); await no('오늘 누른 글에 다시', heart('fl4', p)); await no('누른 글을 적지 않기', heart('fl4', more[0], true, { lIds: F.deleteField() })); await no('누른 글 목록 비우기', heart('fl4', more[0], true, { lIds: [more[0]] })); await no('오늘 누른 글을 빼고 다시', heart('fl4', p, true, { lIds: [p] })); await no('다른 글로 적기', heart('fl4', more[0], true, { lIds: [p, more[1]] })); await no('목록만 비우기', F.updateDoc(F.doc(as('fl4'), 'users', 'fl4'), { lIds: [] }));
   await yes('다른 글에는 누름', heart('fl4', more[0])); await no('횟수를 그대로 두기', heart('fl4', more[1], true, { lN: 4 }));
   await likedYesterday('fl4'); await no('어제 목록을 이어 적기', heart('fl4', more[1], true, { lIds: [p, more[0], more[1]] })); await yes('다음 날에는 다시 누름', heart('fl4', p));
@@ -710,7 +727,7 @@ await yes('탈퇴할 때 글 10개와 사진 30장 한꺼번에 지우기', clea
   await yes('관리자가 지난 기록 찾기', Q(as('boss'), 'gate', F.where('at', '<', ago(DAY)), F.limit(100))); await no('회원이 기록 목록 보기', Q(as('snd'), 'gate', F.limit(1)));
   // 글은 한 시간에 하나, 관리자는 제한 없음
   {
-    await member('gap'); const set = (x) => raw((db) => F.updateDoc(F.doc(db, 'users', 'gap'), { lastAt: old(), ...x })), first = pid(), more = (x) => ({ more: x });
+    await member('gap', 30 * DAY, { days: 365 }); const set = (x) => raw((db) => F.updateDoc(F.doc(db, 'users', 'gap'), { lastAt: old(), ...x })), first = pid(), more = (x) => ({ more: x });
     await yes('첫 글', write('gap', {}, { id: first })); await set({}); await no('1분 뒤 글', write('gap')); await yes('1분 뒤 댓글', write('gap', { parent: p })); await no('20초 안에 또 댓글', write('gap', { parent: p })); await set({}); await yes('다시 댓글', write('gap', { parent: p }));
     await set({}); await yes('한 시간 안에 글 고치기', (async () => { const db = as('gap'), b = F.writeBatch(db); b.update(F.doc(db, 'posts', first), { title: 'x', body: 'x', tag: '정보', editedAt: now() }); b.update(F.doc(db, 'users', 'gap'), await userMark('gap', `edit_${first}`)); return b.commit(); })());
     await set({}); await yes('글 지우기', F.deleteDoc(F.doc(as('gap'), 'posts', first))); await no('지우고 다시 쓰기', write('gap'));
@@ -718,15 +735,15 @@ await yes('탈퇴할 때 글 10개와 사진 30장 한꺼번에 지우기', clea
     await no('글 시각만 지우기', F.updateDoc(F.doc(as('gap'), 'users', 'gap'), { postAt: F.deleteField() })); await no('글 번호를 댓글로 속이기', write('gap', {}, more({ lastId: 'comments_x' })));
     await set({ postAt: ago(59 * 6e4) }); await no('59분 뒤 글', write('gap')); await set({ postAt: ago(61 * 6e4) }); await no('글 시각을 적지 않은 글', write('gap', {}, more({ postAt: ago(61 * 6e4) }))); await no('글 시각을 예전으로 적은 글', write('gap', {}, more({ postAt: ago(5 * 36e5) }))); await yes('61분 뒤 글', write('gap'));
     for (let i = 0; i < 3; i++) await yes(`관리자 이어서 글 ${i + 1}`, write('boss')); await yes('관리자 이어서 댓글', write('boss', { parent: p })); await yes('관리자 이어서 댓글 2', write('boss', { parent: p }));
-    const full = { wDay: dayNow, wN: 500, lDay: dayNow, lN: 100, rDay: dayNow, rN: 10, nameAt: now(), seenAt: now(), postAt: now(), lastAt: now() }, mark = (x) => raw((db) => F.updateDoc(F.doc(db, 'users', 'boss'), x)), target = pid();
+    const full = { wDay: dayNow, wN: 500, lDay: dayNow, lN: 100, rDay: dayNow, rN: 10, pDay: dayNow, pN: 500, nameAt: now(), seenAt: now(), postAt: now(), lastAt: now() }, mark = (x) => raw((db) => F.updateDoc(F.doc(db, 'users', 'boss'), x)), target = pid();
     await raw((db) => put(db, 'posts', target, { ...postRow('gap'), createdAt: old() })); await mark(full); await yes('관리자 글 500개 뒤에도 글', write('boss')); await mark(full); await yes('관리자 좋아요 100번 뒤에도 좋아요', heart('boss', target)); await yes('관리자 좋아요 취소', heart('boss', target, false)); await yes('관리자는 같은 날 다시', heart('boss', target, true, { lIds: F.deleteField() })); await yes('관리자 신고 10번 뒤에도 신고', report('boss', 'posts', target, 1, false, true, { valid: null }));
     await yes('관리자 바로 다시 확인', F.updateDoc(F.doc(as('boss'), 'users', 'boss'), { seenAt: now() }));
     for (const name of ['예을이', '예을이다', 'boss']) { const was = (await userOf('boss')).name, db = as('boss'), b = F.writeBatch(db); b.update(F.doc(db, 'users', 'boss'), { name, nameAt: now() }); b.set(F.doc(db, 'names', name), { uid: 'boss' }); if ((await F.getDoc(F.doc(db, 'names', was))).exists()) b.delete(F.doc(db, 'names', was)); await yes(`관리자 이어서 별명 ${name}`, b.commit()); }
   }
   // 규칙은 요청 하나에 식을 1,000개까지만 계산합니다. 가장 무거운 글과 답글도 통과해야 합니다.
-  await member('fl7', 30 * DAY, { wDay: dayNow, wN: 3 }); await raw((db) => put(db, 'bans', leftId('fl7'), { at: ago(9 * DAY), name: 'fl7', until: ago(1000) }));
-  await yes('가장 무거운 글', (async () => { const db = as('fl7'), b = F.writeBatch(db), id = pid(); b.set(F.doc(db, 'posts', id), { ...postRow('fl7'), title: '가'.repeat(60), tag: '곡·영상', body: '가'.repeat(1000), video: 'nf1RDUN8rkg', photos: 3, thumb: bytes(8000), lv: 9 }); for (let i = 0; i < 3; i++) b.set(F.doc(db, 'photos', `${id}_${i}`), { uid: 'fl7', data: bytes(250000), createdAt: now() }); b.update(F.doc(db, 'users', 'fl7'), await userMark('fl7', `posts_${id}`)); return b.commit(); })());
-  const c = cid(); await raw((db) => put(db, 'comments', c, row('fl1', { parent: p, createdAt: old() }))); await rest('fl7'); await yes('가장 무거운 답글', write('fl7', { parent: p, replyTo: c, to: ['fl5', 'fl1'], body: '가'.repeat(300), lv: 9 }));
+  await member('fl7', 400 * DAY, { wDay: dayNow, wN: 3, days: 365, postAt: ago(2 * 36e5), pDay: dayNow, pN: 4 }); await raw((db) => put(db, 'bans', leftId('fl7'), { at: ago(9 * DAY), name: 'fl7', until: ago(1000) }));
+  await yes('가장 무거운 글', (async () => { const db = as('fl7'), b = F.writeBatch(db), id = pid(); b.set(F.doc(db, 'posts', id), { ...postRow('fl7'), title: '가'.repeat(60), tag: '곡·영상', body: '가'.repeat(1000), video: 'nf1RDUN8rkg', photos: 3, thumb: bytes(8000), lv: 5 }); for (let i = 0; i < 3; i++) b.set(F.doc(db, 'photos', `${id}_${i}`), { uid: 'fl7', data: bytes(250000), createdAt: now() }); b.update(F.doc(db, 'users', 'fl7'), await userMark('fl7', `posts_${id}`)); return b.commit(); })());
+  const c = cid(); await raw((db) => put(db, 'comments', c, row('fl1', { parent: p, createdAt: old() }))); await rest('fl7'); await yes('가장 무거운 답글', write('fl7', { parent: p, replyTo: c, to: ['fl5', 'fl1'], body: '가'.repeat(300), lv: 5 }));
   // 신고 악용
   for (const u of ['new1', 'new2', 'new3', 'new4']) await member(u, 23 * 36e5);
   for (const u of ['old1', 'old2', 'old3', 'old4']) await member(u, 25 * 36e5);

@@ -1,7 +1,7 @@
 // 회원 로그인과 가입 화면. 커뮤니티(board.js), 내 정보(me.js), 왼쪽 메뉴(side.js)가 로그인 하나를 함께 씁니다.
 import { dayNo, markAdmin } from './design.js';
 import { plain } from './letters.js';
-import { $, ask, button, config, el, endFmt, flag, levelOf, okName, run, say, t } from './ui.js';
+import { $, ask, button, config, el, endFmt, flag, modal, okName, run, say, t } from './ui.js';
 
 export let store = null, me = null;
 let opening, last = null;
@@ -26,10 +26,6 @@ export function open() {
   return opening ??= import(config ? './board-firebase.js' : './board-demo.js')
     .then((m) => m.connect(config, onUser)).then((s) => { store = s; return s; })
     .catch((e) => { opening = null; throw e; });
-}
-// 지금 등급. 출석 일수만으로 계산합니다.
-export async function level() {
-  return { lv: levelOf(me?.days ?? 0) };
 }
 // 실수로 누르지 않게 먼저 묻습니다.
 export async function signOut() {
@@ -87,8 +83,35 @@ function showBanned(view, u) {
 
 // 이용이 제한된 사람도 자기 정보를 지울 수 있습니다. 제한은 Google 계정에 붙어 있어 탈퇴해도 남습니다.
 export const gone = { after: null }; // 탈퇴한 뒤 화면을 다시 그리는 함수
-export function leaveButton() {
-  const leave = button(t('버튼/탈퇴'), async () => await ask(t('알림/탈퇴 확인'), t('버튼/탈퇴')) && run(leave, async () => { await store.leave(); flag(false); await gone.after?.(); say('알림/탈퇴한 뒤'); }), 'bd-link');
+// 탈퇴는 두 번 묻습니다. 첫 창의 안내를 끝까지 내려 읽어야 다음으로 넘어갑니다. 마지막에 탈퇴를 누르면 true입니다.
+const warn = (key) => el('p', { className: 'bm-warn', textContent: t(key) });
+const step = (title, body, back, yes) => new Promise((done) => {
+  let sure = false;
+  const no = button(back, () => dlg.close()), ok = button(yes, () => { sure = true; dlg.close(); }, 'btn btn-sm btn-red');
+  const dlg = modal(title, body, [no, ok], () => done(sure));
+  body.ready?.(ok);
+  if (!body.ready) no.focus({ preventScroll: true });
+});
+async function askLeave() {
+  const read = el('div', { className: 'bm-scroll', tabIndex: 0, innerHTML: $('#leave-guide').innerHTML }), hint = el('p', { className: 'bm-hint', role: 'status', textContent: t('알림/탈퇴 안내를 읽기 전') });
+  const first = [warn('알림/탈퇴 경고'), read, hint];
+  first.ready = (ok) => {
+    ok.disabled = true;
+    // 큰 화면에서 안내가 한 번에 다 보이면 내리지 않아도 넘어갑니다.
+    read.onscroll = () => {
+      if (!ok.disabled || read.scrollTop + read.clientHeight < read.scrollHeight - 8) return;
+      ok.disabled = false;
+      hint.classList.add('is-done');
+      hint.textContent = t('알림/탈퇴 안내를 읽은 뒤');
+    };
+    read.focus({ preventScroll: true });
+    read.onscroll();
+  };
+  if (!await step(t('알림/탈퇴 안내 제목'), first, t('메뉴/취소'), t('버튼/탈퇴 계속하기'))) return false;
+  return await step(t('알림/마지막 탈퇴 제목'), [warn('알림/마지막 탈퇴 경고'), el('p', { textContent: t('알림/마지막 탈퇴 확인') })], t('버튼/탈퇴 이전'), t('버튼/최종 탈퇴하기')) || askLeave();
+}
+export function leaveButton(cls = 'bd-link') {
+  const leave = button(t('버튼/탈퇴'), async () => await askLeave() && run(leave, async () => { await store.leave(); flag(false); await gone.after?.(); say('알림/탈퇴한 뒤'); }), cls);
   return leave;
 }
 

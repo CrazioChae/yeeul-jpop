@@ -1,6 +1,6 @@
 // 글 내용을 쓰는 칸. 사진이나 유튜브 링크를 넣으면 글을 쓰던 자리에 그림이 놓이고, 그 위와 아래에 글을 이어서 씁니다.
 // 글 칸(textarea)과 그림(사진, 영상)을 번갈아 놓습니다. 처음과 끝, 그림과 그림 사이에는 늘 글 칸이 있습니다.
-import { el, say, t } from './ui.js';
+import { button, el, say, t } from './ui.js';
 import { joinSpots, withPhotos } from './spot.js';
 import { MAX_VIDEOS, findVideos } from './youtube.js';
 export const MAX_BODY = 1000; // firestore.rules와 같아야 합니다.
@@ -13,6 +13,16 @@ export function writer({ value = '', count = 0 } = {}) {
   const area = (text = '') => el('textarea', { rows: 1, className: 'bd-body-in', value: text, ariaLabel: t('칸 이름/내용') });
   let last = null; // 마지막으로 글을 쓰던 칸
   let order = []; // 이미 올린 사진이 놓인 순서(사진 번호)
+  let look = {}; // 사진 배치(spot.js). 글의 모든 사진에 함께 씁니다.
+
+  // 사진 배치와 정렬을 고르는 줄. 사진을 넣으면 나오고, 배치는 사진이 두 장부터 나옵니다.
+  const choice = (key, prop, values) => {
+    const buttons = values.map(([label, value]) => { const b = button(t(label), () => { look = { ...look, [prop]: value }; changed(); }, ''); b.pick = value; return b; });
+    const node = el('div', { className: 'bd-look-row', role: 'group', ariaLabel: t(key) }, el('span', { textContent: t(key), ariaHidden: 'true' }), el('span', { className: 'seg' }, ...buttons));
+    return { node, draw: () => buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.pick === look[prop]))) };
+  };
+  const looks = [choice('칸 이름/사진 배치', 'stack', [['버튼/사진 나란히', undefined], ['버튼/사진 한 장씩', true]]), choice('칸 이름/사진 정렬', 'align', [['버튼/사진 왼쪽', undefined], ['버튼/사진 가운데', 'center'], ['버튼/사진 오른쪽', 'right']])];
+  const arrange = el('div', { className: 'bd-look', hidden: true }, ...looks.map((x) => x.node));
 
   const cross = (key, pic) => el('button', { type: 'button', className: 'bd-write-x', textContent: '✕', title: t(key), ariaLabel: t(key), onclick: () => drop(pic) });
   // 유튜브 영상 하나. 저장할 때는 적은 링크를 그대로 씁니다.
@@ -29,7 +39,7 @@ export function writer({ value = '', count = 0 } = {}) {
     pic.item = item;
     return pic;
   };
-  const read = () => { let n = 0; return joinSpots([...box.children].map((x) => (x.matches('textarea') ? x.value : x.link ?? order[n++] ?? n - 1))); };
+  const read = () => { let n = 0; return joinSpots([...box.children].map((x) => (x.matches('textarea') ? x.value : x.link ?? order[n++] ?? n - 1)), look); };
   const fit = (x) => { if (grows) return; x.style.height = 'auto'; x.style.height = `${x.scrollHeight}px`; };
   const sync = () => {
     const list = areas(), shots = pics(), size = read().length, none = !films().length && !list.some((x) => x.value.trim());
@@ -41,6 +51,10 @@ export function writer({ value = '', count = 0 } = {}) {
       x.was = x.value.length;
       fit(x);
     });
+    arrange.hidden = !shots.length;
+    looks[0].node.hidden = shots.length < 2;
+    looks.forEach((x) => x.draw());
+    box.dataset.align = look.align ?? '';
     shots.forEach((x, i) => { x.firstChild.alt = `${t('칸 이름/사진 이름')} ${i + 1}`; });
   };
   const changed = () => box.dispatchEvent(new Event('input'));
@@ -131,6 +145,8 @@ export function writer({ value = '', count = 0 } = {}) {
   const fill = (text) => {
     const parts = count ? withPhotos([{ text }], count) : [{ text }], nodes = [area()];
     order = [];
+    const { stack, align } = parts.find((p) => p.photos) ?? {};
+    look = { stack, align };
     for (const p of parts) {
       if (p.photos) p.photos.forEach((i) => { order.push(i); nodes.push(picture(), area()); }); else nodes.at(-1).value = p.text;
     }
@@ -142,6 +158,7 @@ export function writer({ value = '', count = 0 } = {}) {
   fill(value);
   return {
     box,
+    arrange,
     insert,
     count: () => pics().length,
     items: () => pics().map((x) => x.item),

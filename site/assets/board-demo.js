@@ -28,10 +28,11 @@ export async function connect(_, onUser) {
     edit: async (x, to) => { Object.assign(find(x), to, { editedAt: new Date() }); },
     retag: async (x, tag) => { find(x).tag = tag; },
     pin: async (x, on) => { find(x).pin = on; },
-    count: async (arg) => arg === 'posts' ? show((x) => x.uid === 'me' && x.col === 'posts').length : show((x) => x.parent === arg && !x.hidden).length,
+    count: async (arg) => ['posts', 'comments'].includes(arg) ? show((x) => x.uid === 'me' && x.col === arg).length : show((x) => x.parent === arg && !x.hidden).length,
     mine: async (col) => ({ items: show((x) => x.uid === 'me' && x.col === col).map((x) => ({ ...x, title: x.title ?? show((y) => y.id === x.parent)[0]?.title })) }),
     rename: async (name) => { me.name = name; all.forEach((x) => { if (x.uid === 'me') x.name = name; }); },
     news: async () => [],
+    quota: () => null,
     alerts: async () => [
       { kind: 'reply', post: '2', name: '예을이팬', text: '저도 그 노래 좋아해요!', at: new Date(Date.now() - 6e5), fresh: true }, { kind: 'like', post: '1', likes: 4, text: '견본 글입니다', at: new Date(Date.now() - 36e5), fresh: true },
       { kind: 'level', at: new Date(Date.now() - 864e5) }, { kind: 'comment', post: '1', name: '견본 이용자 2', text: '견본 댓글입니다.', at: new Date(Date.now() - 2 * 864e5) },

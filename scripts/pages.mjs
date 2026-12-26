@@ -5,6 +5,7 @@ import { protect } from './csp.mjs';
 import { loadNotices, loadPosts } from './posts.mjs';
 import { inline, open, unused } from './text.mjs';
 import { sanitize } from '../site/assets/design.js';
+import { GRADES } from '../site/assets/limit.js';
 import { ics } from '../site/assets/cal-event.js';
 import { photo as ytPhoto } from './yt-post.mjs';
 
@@ -56,12 +57,12 @@ const boardTexts = {
   tags: boardTags,
   hints: Object.fromEntries(b.keys('말머리 추천 단어').map((x) => x.split('/').pop()).filter((x) => boardTags.includes(x)).map((x) => [x, b.text(`말머리 추천 단어/${x}`).split(',').map((w) => w.trim()).filter(Boolean)])),
   words: b.text('안내/막을 단어').split(',').map((w) => w.trim()).filter(Boolean),
-  t: Object.fromEntries(['안내/동의', ...b.keys('버튼'), ...b.keys('칸 이름'), ...b.keys('알림')].map((x) => [x, b.text(x)])),
+  t: Object.fromEntries(['안내/동의', ...b.keys('버튼'), ...b.keys('칸 이름'), ...b.keys('알림').filter((x) => x !== '알림/탈퇴 안내')].map((x) => [x, b.text(x)])),
 };
-// 회원 등급과 왼쪽 메뉴. 모든 화면에 들어갑니다. 출석 일수만으로 등급이 오릅니다.
-const grades = [...h.text('등급/단계').matchAll(/([^:,]+?)\s*:\s*출석\s*(\d+)일(?:\s*글\s*\d+개)?/g)].map(([, name, days]) => ({ name: name.trim(), days: Number(days) }));
-if (grades.length !== h.text('등급/단계').split(',').length || grades.length > 9 || grades[0].days || grades.some((x, i) => i && x.days < grades[i - 1].days)) throw new Error('문구/14-회원.md: "단계"는 "등급 이름: 출석 3일"처럼 쉼표로 나눠 낮은 등급부터 9개까지 적어 주세요. 첫 등급은 0일입니다.');
-const memberTexts = { config: boardConfig, grades, t: Object.fromEntries([...h.keys('메뉴'), ...h.keys('회원')].map((x) => [x, h.text(x)])) };
+// 회원 등급의 이름과 왼쪽 메뉴. 모든 화면에 들어갑니다. 출석 일수와 하루 횟수는 limit.js의 GRADES에 있습니다.
+const grades = h.text('등급/단계').split(',').map((x) => x.trim()).filter(Boolean);
+if (grades.length !== GRADES.length) throw new Error(`문구/14-회원.md: "단계"에는 등급 이름을 낮은 등급부터 ${GRADES.length}개 적어 주세요. 쉼표로 나눕니다.`);
+const memberTexts = { config: boardConfig, grades, prefix: h.text('등급/등급 앞에 붙는 말'), t: { ...Object.fromEntries([...h.keys('메뉴'), ...h.keys('회원')].map((x) => [x, h.text(x)])), '알림/운영자 표시': b.text('알림/운영자 표시') } };
 const sideButton = boardOn ? `<button class="side-open" id="side-open" type="button" aria-label="${h.plain('메뉴/메뉴 열기')}" aria-haspopup="dialog" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M5 19.5a7 7 0 0 1 14 0"/></svg></button>
     ` : '';
 const sideHtml = boardOn ? `<dialog class="side" id="side" aria-label="${h.plain('메뉴/회원 제목')}">
@@ -79,6 +80,7 @@ const boardHtml = `<ul class="bd-news" id="board-news-list" aria-label="${b.plai
           <div id="board-view"></div>
           <details class="bd-rules" id="board-rules"><summary>${b('안내/운영 규칙 제목')}</summary>${b.block('안내/운영 규칙')}</details>
           <template id="board-privacy">${b('안내/개인정보 안내')}</template>
+          <template id="leave-guide">${b.block('알림/탈퇴 안내')}</template>
         </section>
         <ul class="bd-list bd-hidden-list" id="board-hidden" hidden></ul>
         <p class="bd-empty" id="board-fail" hidden>${b('알림/회원 글을 불러오지 못했을 때')}</p>
@@ -537,6 +539,7 @@ if (boardOn) page({
   <div class="wrap">
     <div class="tool me" id="me-view"></div>
     <template id="board-privacy">${b('안내/개인정보 안내')}</template>
+    <template id="leave-guide">${b.block('알림/탈퇴 안내')}</template>
   </div>
 </section>`,
   texts: { board: { words: boardTexts.words, t: { ...boardTexts.t, ...Object.fromEntries(h.keys('관리자').map((x) => [x, h.text(x)])) } } },

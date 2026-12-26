@@ -1,8 +1,7 @@
 import { LARGE, okPhoto, soon } from './board-read.js';
 import { dayNo } from './design.js';
-import { limits, trusted } from './limit.js';
+import { levelOf, limits, quota, trusted } from './limit.js';
 import { sweeper } from './sweep.js';
-import { levelOf } from './ui.js';
 // 게시판 로그인과 저장(Firebase). 읽기는 board-read.js가 합니다. 이용자가 동의 칸을 누르거나 전에 로그인한 적이 있을 때만 불러옵니다.
 const CDN = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
 
@@ -18,7 +17,7 @@ export async function connect(config, onUser) {
 
   const WAIT = 7 * 864e5; // 탈퇴하거나 가입한 뒤 다시 가입할 수 없는 기간. firestore.rules와 같아야 합니다.
   let blocked = false;
-  let hearts = {}; // 회원 기록에 적힌 오늘의 좋아요(lDay, lN, lIds). 더 누를 수 없을 때 저장소를 읽지 않고 알려 줍니다.
+  let record = {}; // 회원 기록에 적힌 출석 일수(days), 오늘의 좋아요(lDay, lN, lIds)와 글(pDay, pN). 오늘 남은 횟수를 저장소를 읽지 않고 알려 줍니다.
   let me = null; // { uid, name, admin, seen, joined, days, nameAt, postAt, lvAt, mute }
   const ref = (col, id) => F.doc(db, col, id);
   const own = () => auth.currentUser.uid;
@@ -69,13 +68,12 @@ export async function connect(config, onUser) {
 
   A.onAuthStateChanged(auth, async (u) => {
     me = null;
-    hearts = {};
+    record = {};
     if (!u) { if (blocked) { blocked = false; return undefined; } return onUser({ state: 'out' }); }
     try {
       const key = await keyOf(u);
       const [user, ban, admin] = await Promise.all([F.getDoc(ref('users', u.uid)), F.getDoc(ref('bans', key)), F.getDoc(ref('admins', u.uid))]);
       if (user.exists()) me = { uid: u.uid, name: user.data().name, admin: admin.exists(), seen: (user.data().seenAt ?? user.data().joinedAt)?.toMillis() ?? 0, joined: user.data().joinedAt.toDate(), nameAt: user.data().nameAt?.toDate() ?? null, postAt: user.data().postAt?.toDate() ?? null, days: user.data().days ?? 0, lvAt: user.data().lvAt?.toDate() ?? null, mute: user.data().mute ?? [] };
-      if (me) hearts = user.data();
       if (me && !user.data().key) await F.updateDoc(user.ref, { key });
       // 별명을 겹치지 않게 하기 전에 가입한 사람은 이때 별명을 맡아 둡니다.
       if (me) F.getDoc(nameRef(me.name)).then((d) => d.exists() || F.setDoc(d.ref, { uid: u.uid })).catch(() => {});
@@ -96,7 +94,7 @@ export async function connect(config, onUser) {
         }
         await Promise.all(past.map((d) => F.deleteDoc(d.ref)));
       }
-      if (me && !banned) me.days = await attend(u.uid, user.data(), me.admin);
+      if (me && !banned) { me.days = await attend(u.uid, user.data(), me.admin); record = { ...user.data(), days: me.days }; }
       onUser(banned ? { state: 'banned', until: stop === 'ever' ? null : stop, sent: 'appeal' in ban.data(), joined: user.exists() } : me ? { state: 'in', me } : { state: 'new' });
     } catch { onUser({ state: 'error' }); }
   });
@@ -116,8 +114,11 @@ export async function connect(config, onUser) {
       try { await batch.commit(); } catch (e) { throw await used().catch(() => false) ? new Error('taken') : e; }
       const admin = (await F.getDoc(ref('admins', own()))).exists();
       me = { uid: own(), name, admin, seen: Date.now(), joined: new Date(), nameAt: null, postAt: null, days: await attend(own(), {}, admin), lvAt: null, mute: [] };
+      record = { days: me.days };
       onUser({ state: 'in', me });
     },
+    // 오늘 남은 좋아요와 글. 관리자는 제한이 없어 null입니다.
+    quota: () => (me.admin ? null : quota(record)),
     // 예약한 소식(booked)은 관리자 페이지에서 봅니다. 번호가 앞날이라 지금부터 읽으면 나오지 않습니다.
     hidden: async () => [...(await rows('posts', F.where('hidden', '==', true), F.orderBy(F.documentId()), F.startAt(soon()), F.limit(50))).filter((x) => !x.booked), ...await rows('comments', F.where('hidden', '==', true), F.limit(50))],
     async add({ parent, replyTo, to = [], title, body, tag, video, photos = [], thumb, lv }) {
@@ -128,7 +129,7 @@ export async function connect(config, onUser) {
       photos.forEach((x, i) => batch.set(ref('photos', `${id}_${i}`), { uid: me.uid, data: F.Bytes.fromUint8Array(x), createdAt: now() }));
       batch.update(ref('users', me.uid), stamp);
       await batch.commit();
-      if (!parent) me.postAt = new Date();
+      if (!parent) { me.postAt = new Date(); record = { ...record, pDay: stamp.pDay, pN: stamp.pN }; }
     },
     // 협업 문의(contact)와 제보(tip). 한 사람이 종류마다 하루에 한 번 보냅니다. 관리자는 제한이 없습니다. 별명을 정하지 않아도 보낼 수 있습니다.
     // 다시 가입해도 이어서 세도록 Google 계정을 되돌릴 수 없게 바꾼 값으로 기록합니다.
@@ -158,16 +159,16 @@ export async function connect(config, onUser) {
       const post = ref('posts', x.id), like = ref('likes', `${x.id}_${me.uid}`);
       // 여러 사람이 동시에 눌러도 숫자가 맞게, 지금 숫자를 읽고 바꿉니다. 바뀐 숫자를 돌려줍니다.
       const user = ref('users', me.uid);
-      if (on) limit.like(hearts, x.id, me.admin);
+      if (on) limit.like(record, x.id, me.admin);
       return F.runTransaction(db, async (tx) => {
         const n = ((await tx.get(post)).data().likes ?? 0) + (on ? 1 : -1);
-        if (on) hearts = (await tx.get(user)).data();
-        if (on) tx.update(user, limit.like(hearts, x.id, me.admin));
+        if (on) record = (await tx.get(user)).data();
+        if (on) tx.update(user, limit.like(record, x.id, me.admin));
         if (on) tx.set(like, { uid: me.uid, createdAt: now() }); else tx.delete(like);
         // likedAt은 글쓴이에게 알릴 때 씁니다. 자기 글에 누른 것은 알리지 않습니다.
         tx.update(post, { likes: n, hot: n >= 3, ...(on && x.uid !== me.uid && { likedAt: now() }) }); // 3은 board.js의 HOT, firestore.rules와 같아야 합니다.
         return n;
-      }).then((n) => { if (on) hearts = { ...hearts, ...limit.like(hearts, x.id, me.admin) }; return n; });
+      }).then((n) => { if (on) record = { ...record, ...limit.like(record, x.id, me.admin) }; return n; });
     },
     // 글을 고치는 것도 글쓰기처럼 20초에 한 번입니다.
     async edit(x, { title, body, tag, cover }) {
@@ -225,7 +226,7 @@ export async function connect(config, onUser) {
       return [
         ...talk.filter((x) => x.title).map((x) => ({ kind: kind(x), post: x.parent, name: x.name, text: x.body, at: x.at })),
         ...posts.filter((x) => x.likedAt && x.likes > 0).map((x) => ({ kind: 'like', post: x.id, likes: x.likes, text: x.title, at: x.likedAt.toDate() })),
-        ...(me.lvAt ? [{ kind: 'level', at: me.lvAt }] : []),
+        ...(me.lvAt && levelOf(me.days) > 1 ? [{ kind: 'level', at: me.lvAt }] : []),
       ].filter((x) => wanted(x.kind)).sort((a, b) => b.at - a.at).map((x) => ({ ...x, fresh: x.at > me.seen }));
     },
     // 끈 알림의 목록을 저장합니다. 다른 기기에도 그대로 적용됩니다.

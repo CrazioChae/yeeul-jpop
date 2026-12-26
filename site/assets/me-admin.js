@@ -1,4 +1,4 @@
-// 내 정보의 "관리자 설정". 관리자에게만 불러옵니다. 소식 초안이 오면 받을 브라우저 알림을 이 기기에서 켜고 끕니다. 글은 문구/14-회원.md에서 옵니다.
+// 내 정보의 알림 설정에 붙는 "관리자 알림". 관리자에게만 불러옵니다. 소식 초안이 오면 받을 브라우저 알림을 이 기기에서 켜고 끕니다. 글은 문구/14-회원.md에서 옵니다.
 import { store } from './account.js';
 import { bytes } from './desk.js';
 import { el, run, say, t } from './ui.js';
@@ -29,7 +29,7 @@ async function turnOn(desk) {
 export async function settings() {
   const box = el('input', { type: 'checkbox', role: 'switch', disabled: true });
   const note = el('p', { className: 'bd-note', textContent: t(can ? '관리자/알림 설명' : phone ? '관리자/아이폰에서 켜는 방법' : '관리자/알림을 쓸 수 없는 브라우저') });
-  const node = el('details', { className: 'me-more me-admin', open: true }, el('summary', { textContent: t('관리자/설정 제목') }),
+  const node = el('section', { className: 'me-box me-admin' }, el('h3', { textContent: t('관리자/설정 제목') }),
     el('label', { className: 'me-switch' }, el('span', { textContent: t('관리자/소식 초안 알림') }), box), note,
     el('a', { className: 'btn btn-ghost btn-sm', href: 'admin.html#news', textContent: t('메뉴/소식 검수') }));
   if (!can) return node;
