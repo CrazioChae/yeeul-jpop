@@ -158,6 +158,68 @@ body:has(#ad-nav:empty):has(#ad-main:empty) .side {
   color: var(--soft);
 }
 
+/* 최근 30일 방문자 그래프 (visits.js) */
+.vs { display: grid; gap: 4px; }
+.vs:empty { display: none; }
+.vs-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 10px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--soft);
+}
+.vs-read b { color: var(--ink); }
+.vs-top {
+  border-bottom: 1px solid var(--line);
+  font-size: 10.5px;
+  line-height: 1.5;
+  text-align: right;
+  color: var(--soft);
+}
+.vs-plot {
+  display: flex;
+  height: 72px;
+  border-bottom: 1px solid var(--line-strong);
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+.vs-day {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.vs-day i {
+  width: calc(100% - 2px);
+  max-width: 24px;
+  background: #5b7cff;
+  border-radius: 4px 4px 0 0;
+}
+.vs-day.on { background: rgba(255, 255, 255, .08); }
+.vs-day.on i { background: #a9baff; }
+.vs-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: var(--soft);
+}
+.vs-table summary {
+  padding: 5px 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--soft);
+  cursor: pointer;
+}
+.vs-scroll { max-height: 190px; overflow-y: auto; }
+.vs-table table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.vs-table :is(th, td) { padding: 4px 6px 4px 0; border-bottom: 1px solid var(--line); font-weight: 500; text-align: left; color: var(--soft); }
+.vs-table :is(td, th:last-child) { text-align: right; }
+.vs-table td { color: var(--ink); }
+@media (forced-colors: active) { .vs-day i { background: CanvasText; } .vs-day.on i { background: Highlight; } }
+
 .ad-nav-list {
   display: grid;
   gap: 4px;

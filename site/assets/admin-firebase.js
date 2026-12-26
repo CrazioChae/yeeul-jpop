@@ -48,7 +48,11 @@ export async function connect(config, onUser) {
   return {
     login: () => A.signInWithPopup(auth, provider),
     logout: () => A.signOut(auth),
-    visits: async () => (await F.getDocFromServer(F.doc(db, 'visits', dayNo()))).data()?.n ?? 0,
+    // 오늘까지 30일의 방문자 수. 그날 기록이 없으면 null입니다.
+    visits: () => Promise.all([...Array(30)].map(async (_, i) => {
+      const day = Number(dayNo()) - 29 + i;
+      return { day, n: (await F.getDocFromServer(F.doc(db, 'visits', String(day)))).data()?.n ?? null };
+    })),
     contacts: inbox('contacts'),
     tips: inbox('tips'),
     // 신고된 글과 댓글. 신고가 많은 것부터 보입니다.

@@ -353,7 +353,7 @@ service cloud.firestore {
       function today() { return day.matches('^[0-9]{5}$') && int(day) * 86400000 <= request.time.toMillis() + 32400000 && (int(day) + 1) * 86400000 > request.time.toMillis() + 32400000; }
       allow get: if admin();
       allow create: if today() && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1;
-      allow update: if today() && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1 && request.resource.data.n <= 3000;
+      allow update: if today() && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1;
     }
 
     // 관리자는 Firebase 콘솔에서만 정합니다.

@@ -52,6 +52,6 @@ export async function connect(_, onUser) {
     unlock: async () => { lockedAt = null; },
     lefts: async () => [{ key: 'c', name: '견본 탈퇴자', at: ago(20) }],
     black: async (x) => { bans = [{ ...x, at: new Date(), until: null, appeal: '' }, ...bans]; },
-    visits: async () => 12,
+    visits: async () => [...Array(30)].map((_, i) => ({ day: Math.floor((Date.now() + 324e5) / 864e5) - 29 + i, n: i < 4 ? null : i === 29 ? 12 : 18 + ((i * 17) % 29) })),
   };
 }

@@ -1,6 +1,7 @@
 // 관리자 페이지. 협업 문의와 이용 제한을 보고, 아티스트 소식을 검수하고, 홈페이지 디자인을 바꿉니다. 화면의 글은 문구/13-관리자.md에서 옵니다.
 import { coverBox } from './cover-box.js';
 import { flag, problem } from './ui.js';
+import { visitsBox } from './visits.js';
 import { ACCENTS, DEFAULT, OPTIONS, markAdmin, paint, sanitize } from './design.js';
 const $ = (s) => document.querySelector(s);
 const { config, theme, tags = [], words = [], t: TXT } = JSON.parse($('#page-text').textContent);
@@ -136,11 +137,7 @@ function showTabs(email) {
     byKey[key] = b;
     return b;
   });
-  const today = el('strong', { textContent: '…' });
-  if (store) store.visits().then((n) => { today.textContent = n >= 3000 ? '3,000명 이상' : `${n.toLocaleString('ko-KR')}명`; }, (e) => { console.warn(e.code ?? e.message); today.textContent = '-'; });
-  const visits = store ? [el('div', { className: 'ad-visits' },
-    el('div', { className: 'ad-visits-top' }, el('span', { textContent: t('화면 위쪽/오늘 방문자') }), today),
-    el('small', { textContent: t('화면 위쪽/오늘 방문자 설명') }))] : [];
+  const visits = store ? [visitsBox(store.visits, t)] : [];
   const who = email ? [el('div', { className: 'ad-who' },
     el('div', { className: 'ad-who-id' }, el('span', { className: 'ad-avatar', textContent: email[0]?.toUpperCase() || 'A', ariaHidden: 'true' }), el('span', { className: 'ad-who-mail', textContent: email })),
     button('로그아웃', () => store.logout(), 'btn btn-ghost btn-sm'))] : [];
