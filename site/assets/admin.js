@@ -10,6 +10,8 @@ const nav = $('#ad-nav'), side = $('#ad-side'), main = $('#ad-main'), out = $('#
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 const fmt = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short' });
 let store = null, turn, toastTimer;
+// 실수로 누르지 않게 먼저 묻습니다.
+const signOut = () => confirm(t('알림/로그아웃 확인')) && store.logout();
 
 const ERR_KEYS = new Set([
   '저장하지 못했을 때', '다 지우지 못했을 때', '로그인하지 못했을 때', '불러오지 못했을 때', '복사하지 못했을 때',
@@ -81,7 +83,7 @@ function onUser(u) {
   turn = {};
   nav.replaceChildren();
   main.replaceChildren();
-  const leave = button('로그아웃', () => store.logout());
+  const leave = button('로그아웃', signOut);
   if (u.state === 'denied') {
     side.replaceChildren(el('div', { className: 'box ad-auth-box' }, el('p', { textContent: t('알림/권한이 없을 때') }), el('p', { className: 'ad-auth-mail', textContent: u.email }), el('pre', { className: 'code', textContent: u.uid }), el('div', { className: 'btn-row' }, leave)));
     return undefined;
@@ -140,7 +142,7 @@ function showTabs(email) {
   const visits = store ? [visitsBox(store.visits, t)] : [];
   const who = email ? [el('div', { className: 'ad-who' },
     el('div', { className: 'ad-who-id' }, el('span', { className: 'ad-avatar', textContent: email[0]?.toUpperCase() || 'A', ariaHidden: 'true' }), el('span', { className: 'ad-who-mail', textContent: email })),
-    button('로그아웃', () => store.logout(), 'btn btn-ghost btn-sm'))] : [];
+    button('로그아웃', signOut, 'btn btn-ghost btn-sm'))] : [];
   nav.replaceChildren(lockNote, ...visits, el('nav', { className: 'ad-nav-list', ariaLabel: t('화면 위쪽/큰 제목') }, ...tabs), ...who);
   // 새 제보와 소식 초안을 놓치지 않게 메뉴에 수를 보입니다.
   if (store) {

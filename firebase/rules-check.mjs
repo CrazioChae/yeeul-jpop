@@ -242,6 +242,13 @@ await no('남의 글 지우기', F.deleteDoc(F.doc(as('bob'), 'posts', p1)));
     return b.commit();
   };
   await yes('좋아요', like('lik', p, 1)); await no('두 번 좋아요', like('lik', p, 1)); await yes('다른 사람도 좋아요', like('lok', p, 1));
+  {
+    // 좋아요를 받은 때
+    const w = pid(); await seed('posts', w, {});
+    const hit = async (uid, d, likedAt) => { const db = as(uid), b = F.writeBatch(db), l = F.doc(db, 'likes', `${w}_${uid}`); if (d > 0) b.set(l, { uid, createdAt: now() }); else b.delete(l); b.update(F.doc(db, 'posts', w), { likes: F.increment(d), hot: false, likedAt }); if (d > 0) b.update(F.doc(db, 'users', uid), await likeMark(uid, w)); return b.commit(); };
+    await no('좋아요 때를 마음대로', hit('lik', 1, old())); await yes('좋아요하면서 때를 적기', hit('lik', 1, now())); await no('거두면서 때를 적기', hit('lik', -1, now())); await no('자기 글에 누르며 때를 적기', hit('own', 1, now()));
+    await no('좋아요 없이 때만', F.updateDoc(F.doc(as('lok'), 'posts', w), { likedAt: now() })); await no('글쓴이가 때만', F.updateDoc(F.doc(as('own'), 'posts', w), { likedAt: now() }));
+  }
   await yes('내 글에 좋아요', like('own', p, 1, { hot: true })); await no('내 글에 두 번 좋아요', like('own', p, 1, { hot: true })); await yes('내 글 좋아요 취소', like('own', p, -1)); await no('숨긴 글에 좋아요', like('lik', h, 1)); await no('제한된 사람의 좋아요', like('ban', p, 1)); await no('가입하지 않은 사람', like('zed', p, 1));
   await no('기록 없이 숫자만', like('cat', p, 1, { doc: false })); await no('숫자 없이 기록만', like('cat', p, 1, { post: false })); await no('한 번에 5', like('cat', p, 5)); await no('남의 이름으로', like('cat', p, 1, { key: 'dan' })); await no('좋아요에 다른 값', like('cat', p, 1, { x: { a: 1 } }));
   await no('안 누르고 취소', like('cat', p, -1)); await no('숫자만 취소', like('lik', p, -1, { doc: false })); await no('기록만 취소', like('lik', p, -1, { post: false }));
@@ -470,6 +477,14 @@ await yes('탈퇴할 때 글 10개와 사진 30장 한꺼번에 지우기', clea
   await raw((db) => F.updateDoc(F.doc(db, 'users', 'day'), { day: today - 1 }));
   await no('출석 일수 그대로', go({ days: 1, day: today }));
   await yes('다음 날 출석', go({ days: 2, day: today }));
+  await no('출석 없이 등급 오른 때만', go({ lvAt: now() }));
+  await raw((db) => F.updateDoc(F.doc(db, 'users', 'day'), { day: today - 1 }));
+  await no('등급 오른 때를 마음대로', go({ days: 3, day: today, lvAt: old() })); await yes('출석하면서 등급 오른 때', go({ days: 3, day: today, lvAt: now() }));
+  // 끈 알림
+  const mute = (list, n, uid = 'day', who = uid, x = {}) => go({ mute: list, mDay: today, mN: n, ...x }, uid, who);
+  await yes('알림 끄기', mute(['like', 'level'], 1)); await yes('알림 모두 끄기', mute(['comment', 'reply', 'like', 'level'], 2)); await yes('알림 다시 켜기', mute([], 3));
+  await no('횟수를 올리지 않고', mute(['like'], 3)); await no('없는 종류', mute(['x'], 4)); await no('목록이 아닌 값', mute('like', 4)); await no('다섯 개', mute(['like', 'like', 'like', 'like', 'like'], 4)); await no('남의 알림', mute(['like'], 1, 'dey', 'day')); await no('다른 값과 함께', mute(['like'], 4, 'day', 'day', { days: 99 })); await no('횟수 없이', go({ mute: ['like'] }));
+  await raw((db) => F.updateDoc(F.doc(db, 'users', 'day'), { mN: 29 })); await yes('서른 번째', mute([], 30)); await no('서른한 번째', mute([], 31));
   await yes('등급을 붙인 글', write('day', { lv: 2 }));
   for (const lv of [0, 10, '2', 2.5]) { await rest('day'); await no(`이상한 등급 ${lv}`, write('day', { lv })); }
 }

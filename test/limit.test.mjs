@@ -63,6 +63,7 @@ test('화면과 규칙의 하루 개수가 같다', async () => {
   assert.match(rules, new RegExp(`duration\\.value\\(1, 'd'\\) \\? ${DAILY.first} : ${DAILY.write}\\)`));
   assert.match(rules, new RegExp(`counted\\('lDay', 'lN', ${DAILY.like}\\)`));
   assert.match(rules, new RegExp(`counted\\('rDay', 'rN', ${DAILY.report}\\)`));
+  assert.match(rules, new RegExp(`counted\\('mDay', 'mN', ${DAILY.mute}\\)`));
 });
 test('가입하고 하루가 지난 회원의 신고만 숨기는 데 센다', () => {
   const now = 1e12;

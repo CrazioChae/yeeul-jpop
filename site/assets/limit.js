@@ -1,7 +1,7 @@
 // 한 사람이 할 수 있는 횟수. 글, 댓글, 고치기, 좋아요, 신고를 저장할 때 회원 기록에 함께 적고, firestore.rules가 확인합니다. 숫자는 firestore.rules와 같아야 합니다.
 // 관리자는 제한이 없습니다. 협업 문의와 제보의 하루 한 번은 board-firebase.js의 send에 있습니다.
 import { dayNo } from './design.js';
-export const DAILY = { write: 60, first: 20, like: 100, report: 10 }; // first는 가입하고 24시간 동안
+export const DAILY = { write: 60, first: 20, like: 100, report: 10, mute: 30 }; // first는 가입하고 24시간 동안
 export const POST_GAP = 36e5; // 글은 한 시간에 하나
 const DAY = 864e5;
 
@@ -36,6 +36,12 @@ export function limits(F, db) {
       const rDay = today(), rN = nth(x, rDay, 'rDay', 'rN');
       if (!admin && rN > DAILY.report) throw new Error('daily');
       return { reportAt: F.serverTimestamp(), reportId: id, rDay, rN };
+    },
+    // 알림을 끄거나 켤 때 적을 것
+    mute(x) {
+      const mDay = today(), mN = nth(x, mDay, 'mDay', 'mN');
+      if (mN > DAILY.mute) throw new Error('daily');
+      return { mDay, mN };
     },
   };
 }

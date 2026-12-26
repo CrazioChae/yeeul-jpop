@@ -91,7 +91,9 @@ service cloud.firestore {
     function isLike(id) {
       let like = /databases/$(db)/documents/likes/$(id + '_' + me());
       let was = resource.data.get('likes', 0);
-      return google() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'hot'])
+      return google() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'hot', 'likedAt'])
+        // likedAt은 글쓴이에게 알릴 때 씁니다. 남의 글에 누를 때만 지금 시각으로 적습니다.
+        && (!('likedAt' in request.resource.data.diff(resource.data).affectedKeys()) || (request.resource.data.likes == was + 1 && resource.data.uid != me() && request.resource.data.likedAt == request.time))
         && ((request.resource.data.likes == was + 1 && request.resource.data.hot == (was + 1 >= 3) && resource.data.hidden == false && member() && !exists(like) && existsAfter(like)
             && getAfter(/databases/$(db)/documents/users/$(me())).data.likeAt == request.time && getAfter(/databases/$(db)/documents/users/$(me())).data.likeId == id)
           || (request.resource.data.likes == was - 1 && request.resource.data.hot in [was - 1 >= 3, resource.data.hot] && exists(like) && !existsAfter(like)));
@@ -201,9 +203,13 @@ service cloud.firestore {
       // 신고: 하루 10번까지
       allow update: if member() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reportAt', 'reportId', 'rDay', 'rN'])
         && request.resource.data.reportAt == request.time && request.resource.data.reportId is string && request.resource.data.reportId.size() <= 100 && (admin() || counted('rDay', 'rN', 10));
-      // 출석: 하루에 한 번 1씩만 올립니다.
-      allow update: if google() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['days', 'day'])
+      // 출석: 하루에 한 번 1씩만 올립니다. 등급이 오르는 날에는 그때(lvAt)를 함께 적습니다.
+      allow update: if google() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['days', 'day', 'lvAt'])
+        && (!('lvAt' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.lvAt == request.time)
         && isToday(request.resource.data.day) && resource.data.get('day', 0) < request.resource.data.day && request.resource.data.days == resource.data.get('days', 0) + 1;
+      // 끈 알림: 정해진 네 가지만, 하루 30번까지
+      allow update: if google() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mute', 'mDay', 'mN'])
+        && request.resource.data.mute is list && request.resource.data.mute.size() <= 4 && request.resource.data.mute.hasOnly(['comment', 'reply', 'like', 'level']) && counted('mDay', 'mN', 30);
       // 별명 바꾸기: 30일에 한 번. 전에 쓰던 별명은 함께 내놓아야 합니다.
       allow update: if member() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'nameAt'])
         && request.resource.data.nameAt == request.time && (admin() || !('nameAt' in resource.data) || resource.data.nameAt < request.time - duration.value(30, 'd'))

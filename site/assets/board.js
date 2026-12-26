@@ -636,6 +636,8 @@ async function openNews() {
   return undefined;
 }
 newsBtn.onclick = () => run(newsBtn, openNews, '알림/불러오지 못했을 때');
+// 왼쪽 메뉴에서 알림을 확인했으면 이 단추도 지웁니다.
+document.addEventListener('yeeul-seen', () => { if (newsBox.hidden) { fresh = 0; drawNews(); } });
 
 async function showHidden() {
   const xs = await store.hidden();

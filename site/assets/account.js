@@ -30,7 +30,13 @@ export function open() {
 export async function level() {
   return { lv: levelOf(me?.days ?? 0) };
 }
-export async function signOut() { flag(false); await store.logout(); say('회원/로그아웃한 뒤'); }
+// 실수로 누르지 않게 먼저 묻습니다.
+export async function signOut() {
+  if (!await ask(t('회원/로그아웃 확인'), t('메뉴/로그아웃'))) return;
+  flag(false);
+  await store.logout();
+  say('회원/로그아웃한 뒤');
+}
 
 function showOut(view) {
   const login = el('button', { type: 'button', className: 'btn btn-accent', textContent: t('버튼/로그인'), disabled: true });

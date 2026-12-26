@@ -1,6 +1,6 @@
 // 내 컴퓨터에서 게시판 모양을 볼 때만 씁니다. 저장하지 않고, 공개한 홈페이지에서는 불러오지 않습니다.
 export async function connect(_, onUser) {
-  const me = { uid: 'me', name: '', admin: true, joined: new Date(), days: 4, nameAt: null };
+  const me = { uid: 'me', name: '', admin: true, joined: new Date(), days: 4, nameAt: null, mute: [] };
   let n = 0;
   const make = (x) => ({ id: String(++n), col: x.parent ? 'comments' : 'posts', staff: false, hidden: false, reports: 0, at: new Date(Date.now() - (9 - n) * 36e5), ...x });
   let all = [
@@ -32,6 +32,11 @@ export async function connect(_, onUser) {
     mine: async (col) => ({ items: show((x) => x.uid === 'me' && x.col === col).map((x) => ({ ...x, title: x.title ?? show((y) => y.id === x.parent)[0]?.title })) }),
     rename: async (name) => { me.name = name; all.forEach((x) => { if (x.uid === 'me') x.name = name; }); },
     news: async () => [],
+    alerts: async () => [
+      { kind: 'reply', post: '2', name: '예을이팬', text: '저도 그 노래 좋아해요!', at: new Date(Date.now() - 6e5), fresh: true }, { kind: 'like', post: '1', likes: 4, text: '견본 글입니다', at: new Date(Date.now() - 36e5), fresh: true },
+      { kind: 'level', at: new Date(Date.now() - 864e5) }, { kind: 'comment', post: '1', name: '견본 이용자 2', text: '견본 댓글입니다.', at: new Date(Date.now() - 2 * 864e5) },
+    ].filter((x) => !me.mute.includes(x.kind)),
+    mute: async (list) => { me.mute = list; },
     inbox: async () => [],
     seen: async () => {},
     desk: async () => ({ pc: async () => ({ state: 'gone' }), savePush: async () => {}, dropPush: async () => {} }),

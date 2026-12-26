@@ -1238,6 +1238,28 @@ h2 > .staff-mark, strong > .staff-mark { margin-left: 5px; }
 .side-link[aria-current="page"] .side-ico { opacity: 1; }
 .side-pill { margin-left: auto; min-width: 21px; height: 20px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-size: 11px; font-weight: 900; font-variant-numeric: tabular-nums; }
 
+/* 왼쪽 메뉴의 알림 */
+.side-open { position: relative; }
+.side-open.has-new::after { content: ""; position: absolute; top: -5px; right: -5px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--paper); background: #d91c32; }
+.side-alerts { padding: 6px 0 8px; border-bottom: 1px solid var(--paper-line); }
+.side-al-head { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 4px; }
+.side-al-head h3 { margin: 0; font-size: var(--t-sm); font-weight: 900; }
+.side-al-head .side-pill { margin-left: 0; }
+.side-al-head a { margin-left: auto; display: inline-flex; align-items: center; min-height: 36px; padding: 0 4px; font-size: var(--t-xs); font-weight: 700; color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; }
+.side-al-head a:hover { color: var(--accent-text); }
+.side-al-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.side-al-list .side-note { padding: 4px 4px 8px; }
+.side-al { display: flex; align-items: flex-start; gap: 10px; padding: 8px 8px; border-radius: 9px; color: var(--ink); text-decoration: none; }
+.side-al:hover { background: color-mix(in srgb, var(--accent) 11%, transparent); }
+.is-new > .side-al { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.side-al .side-ico { margin-top: 2px; }
+.side-al-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.side-al-main strong { font-size: var(--t-sm); font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.is-new .side-al-main strong { font-weight: 900; }
+.side-al-sub { font-size: var(--t-xs); color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side-al time { font-size: var(--t-xs); color: var(--ink-soft); }
+.side-al-new { flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: var(--accent); }
+
 .side-admin-wrap { margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--paper-line); }
 .side-admin { background: color-mix(in srgb, var(--accent) 10%, var(--paper-card)); border-color: color-mix(in srgb, var(--accent) 34%, transparent); color: var(--accent-text); font-weight: 800; }
 .side-admin:hover { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }

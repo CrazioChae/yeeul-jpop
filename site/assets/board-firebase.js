@@ -1,6 +1,7 @@
 import { dayNo } from './design.js';
 import { either, limits, trusted } from './limit.js';
 import { sweeper } from './sweep.js';
+import { levelOf } from './ui.js';
 // 게시판 로그인과 저장(Firebase). 읽기는 board-read.js가 합니다. 이용자가 동의 칸을 누르거나 전에 로그인한 적이 있을 때만 불러옵니다.
 const CDN = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
 
@@ -16,7 +17,7 @@ export async function connect(config, onUser) {
 
   const WAIT = 7 * 864e5; // 탈퇴한 뒤 다시 가입할 수 없는 기간. firestore.rules와 같아야 합니다.
   let blocked = false;
-  let me = null; // { uid, name, admin, seen, joined, days, nameAt, postAt }
+  let me = null; // { uid, name, admin, seen, joined, days, nameAt, postAt, lvAt, mute }
   const ref = (col, id) => F.doc(db, col, id);
   const own = () => auth.currentUser.uid;
   const now = F.serverTimestamp;
@@ -45,18 +46,23 @@ export async function connect(config, onUser) {
   const attend = async (uid, x, admin) => {
     const day = Number(dayNo()), days = x.days ?? 0, batch = F.writeBatch(db);
     if (x.day >= day) return days;
-    batch.update(ref('users', uid), { days: days + 1, day });
+    // 등급이 오르는 날이면 그때를 함께 적습니다. 왼쪽 메뉴의 알림에 보입니다.
+    const up = levelOf(days + 1) > levelOf(days);
+    batch.update(ref('users', uid), { days: days + 1, day, ...(up && { lvAt: now() }) });
     if (!admin) batch.set(ref('visits', String(day)), { n: F.increment(1) }, { merge: true });
-    try { await batch.commit(); return days + 1; } catch (e) { console.warn(e.code); return days; }
+    try { await batch.commit(); if (up && me) me.lvAt = new Date(); return days + 1; } catch (e) { console.warn(e.code); return days; }
   };
   const minePosts = () => [F.where('uid', '==', me.uid), F.where('hidden', '==', false)];
-  // 댓글에 그 글의 제목을 붙입니다. 지웠거나 숨긴 글이면 제목이 없습니다.
+  // 댓글에 그 글의 제목과 내 글인지를 붙입니다. 지웠거나 숨긴 글이면 제목이 없습니다.
   const titled = async (xs) => {
     const titles = new Map();
-    await Promise.all([...new Set(xs.map((x) => x.parent))].map(async (id) => { const d = await F.getDoc(ref('posts', id)).catch(() => null); if (d?.exists()) titles.set(id, d.data().title); }));
-    return xs.map((x) => ({ ...x, title: titles.get(x.parent) }));
+    await Promise.all([...new Set(xs.map((x) => x.parent))].map(async (id) => { const d = await F.getDoc(ref('posts', id)).catch(() => null); if (d?.exists()) titles.set(id, { title: d.data().title, mine: d.data().uid === me.uid }); }));
+    return xs.map((x) => ({ ...x, ...titles.get(x.parent) }));
   };
 
+  // 내 글에 달린 댓글과 내 댓글에 달린 답글을 나눕니다. 끈 알림은 뺍니다.
+  const kind = (x) => (x.mine ? 'comment' : 'reply');
+  const wanted = (k) => !me.mute.includes(k);
   const toMe = () => [F.where('to', 'array-contains', me.uid), F.where('hidden', '==', false)];
 
   A.onAuthStateChanged(auth, async (u) => {
@@ -65,7 +71,7 @@ export async function connect(config, onUser) {
     try {
       const key = await keyOf(u);
       const [user, ban, admin] = await Promise.all([F.getDoc(ref('users', u.uid)), F.getDoc(ref('bans', key)), F.getDoc(ref('admins', u.uid))]);
-      if (user.exists()) me = { uid: u.uid, name: user.data().name, admin: admin.exists(), seen: (user.data().seenAt ?? user.data().joinedAt)?.toMillis() ?? 0, joined: user.data().joinedAt.toDate(), nameAt: user.data().nameAt?.toDate() ?? null, postAt: user.data().postAt?.toDate() ?? null, days: user.data().days ?? 0 };
+      if (user.exists()) me = { uid: u.uid, name: user.data().name, admin: admin.exists(), seen: (user.data().seenAt ?? user.data().joinedAt)?.toMillis() ?? 0, joined: user.data().joinedAt.toDate(), nameAt: user.data().nameAt?.toDate() ?? null, postAt: user.data().postAt?.toDate() ?? null, days: user.data().days ?? 0, lvAt: user.data().lvAt?.toDate() ?? null, mute: user.data().mute ?? [] };
       if (me && !user.data().key) await F.updateDoc(user.ref, { key });
       // 별명을 겹치지 않게 하기 전에 가입한 사람은 이때 별명을 맡아 둡니다.
       if (me) F.getDoc(nameRef(me.name)).then((d) => d.exists() || F.setDoc(d.ref, { uid: u.uid })).catch(() => {});
@@ -102,7 +108,7 @@ export async function connect(config, onUser) {
       // 확인하는 사이에 다른 사람이 먼저 쓴 별명이면 저장소가 거절합니다.
       try { await batch.commit(); } catch (e) { throw await used().catch(() => false) ? new Error('taken') : e; }
       const admin = (await F.getDoc(ref('admins', own()))).exists();
-      me = { uid: own(), name, admin, seen: Date.now(), joined: new Date(), nameAt: null, postAt: null, days: await attend(own(), {}, admin) };
+      me = { uid: own(), name, admin, seen: Date.now(), joined: new Date(), nameAt: null, postAt: null, days: await attend(own(), {}, admin), lvAt: null, mute: [] };
       onUser({ state: 'in', me });
     },
     hidden: async () => [...await rows('posts', F.where('hidden', '==', true), F.limit(50)), ...await rows('comments', F.where('hidden', '==', true), F.limit(50))],
@@ -153,7 +159,8 @@ export async function connect(config, onUser) {
         const n = ((await tx.get(post)).data().likes ?? 0) + (on ? 1 : -1);
         if (on) tx.update(user, limit.like((await tx.get(user)).data(), x.id, me.admin));
         if (on) tx.set(like, { uid: me.uid, createdAt: now() }); else tx.delete(like);
-        tx.update(post, { likes: n, hot: n >= 3 }); // 3은 board.js의 HOT, firestore.rules와 같아야 합니다.
+        // likedAt은 글쓴이에게 알릴 때 씁니다. 자기 글에 누른 것은 알리지 않습니다.
+        tx.update(post, { likes: n, hot: n >= 3, ...(on && x.uid !== me.uid && { likedAt: now() }) }); // 3은 board.js의 HOT, firestore.rules와 같아야 합니다.
         return n;
       });
     },
@@ -198,7 +205,30 @@ export async function connect(config, onUser) {
       } catch (e) { console.warn(e.code ?? e.message); throw new Error('partly'); }
     },
     // 내 글과 내 댓글에 달린 새 댓글. 댓글 번호가 시각순이라 확인한 때 뒤의 것만 읽습니다. 쓴 사람의 시계가 늦을 수 있어 1시간 앞부터 봅니다.
-    news: async () => (await rows('comments', ...toMe(), F.where(F.documentId(), '>', String(me.seen - 36e5).padStart(13, '0')), F.orderBy(F.documentId()), F.limit(50))).filter((x) => x.at > me.seen),
+    async news() {
+      const on = ['comment', 'reply'].filter(wanted);
+      if (!on.length) return [];
+      const xs = (await rows('comments', ...toMe(), F.where(F.documentId(), '>', String(me.seen - 36e5).padStart(13, '0')), F.orderBy(F.documentId()), F.limit(50))).filter((x) => x.at > me.seen);
+      return on.length === 2 ? xs : (await titled(xs)).filter((x) => x.title && wanted(kind(x)));
+    },
+    // 왼쪽 메뉴의 알림. 최근 댓글 10개, 내 최근 글 10개의 좋아요, 등급이 오른 때를 새것부터 모읍니다. 누가 좋아요를 눌렀는지는 알 수 없습니다.
+    async alerts() {
+      const [talk, posts] = await Promise.all([
+        wanted('comment') || wanted('reply') ? rows('comments', ...toMe(), F.orderBy(F.documentId(), 'desc'), F.limit(10)).then(titled) : [],
+        wanted('like') ? rows('posts', ...minePosts(), F.orderBy(F.documentId()), F.limit(10)) : [],
+      ]);
+      return [
+        ...talk.filter((x) => x.title).map((x) => ({ kind: kind(x), post: x.parent, name: x.name, text: x.body, at: x.at })),
+        ...posts.filter((x) => x.likedAt && x.likes > 0).map((x) => ({ kind: 'like', post: x.id, likes: x.likes, text: x.title, at: x.likedAt.toDate() })),
+        ...(me.lvAt ? [{ kind: 'level', at: me.lvAt }] : []),
+      ].filter((x) => wanted(x.kind)).sort((a, b) => b.at - a.at).map((x) => ({ ...x, fresh: x.at > me.seen }));
+    },
+    // 끈 알림의 목록을 저장합니다. 다른 기기에도 그대로 적용됩니다.
+    async mute(list) {
+      const user = ref('users', me.uid);
+      await F.updateDoc(user, { mute: list, ...limit.mute((await F.getDocFromServer(user)).data()) });
+      me.mute = list;
+    },
     // 관리자 설정에서만 씁니다.
     desk: async () => (await import('./desk.js')).desk(F, db),
     // 최근에 온 댓글과 그 글의 제목. 지웠거나 숨긴 글은 뺍니다.
@@ -207,7 +237,7 @@ export async function connect(config, onUser) {
       return xs.filter((x) => x.title).map((x) => ({ ...x, fresh: x.at > me.seen }));
     },
     // 확인한 때는 5분에 한 번만 저장됩니다. 그 안에 다시 확인하면 저장소가 거절하므로 이 화면에서만 확인한 것으로 둡니다.
-    async seen() { me.seen = Date.now(); await F.updateDoc(ref('users', me.uid), { seenAt: now() }).catch((e) => { if (e.code !== 'permission-denied') throw e; }); },
+    async seen() { me.seen = Date.now(); document.dispatchEvent(new Event('yeeul-seen')); await F.updateDoc(ref('users', me.uid), { seenAt: now() }).catch((e) => { if (e.code !== 'permission-denied') throw e; }); },
     async report(x) {
       const id = `${x.col}_${x.id}_${me.uid}`, target = ref(x.col, x.id), user = ref('users', me.uid);
       const [was, mine] = (await Promise.all([target, user].map((r) => F.getDocFromServer(r)))).map((d) => d.data());

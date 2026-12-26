@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { findCover } from '../site/assets/cover.js';
-import { ageOf, coverOf, draftId, faults, foreign, jsonIn, readPages, sign, strayNumbers, strayWords, usable, write } from '../scripts/news.mjs';
+import { open } from '../scripts/text.mjs';
+import { ageOf, coverOf, draftId, faults, foreign, fromOricon, jsonIn, readPages, sign, spellings, strayNumbers, strayWords, usable, write } from '../scripts/news.mjs';
 
 test('답에서 JSON만 꺼낸다', () => {
   assert.deepEqual(jsonIn('알겠습니다 {음}\n```json\n{"items":[{"news":"a}"}]}\n```'), { items: [{ news: 'a}' }] });
@@ -14,7 +15,18 @@ test('검색에서 실제로 읽은 글만 출처로 본다', () => {
   const pages = readPages({ messages: [{ role: 'user', content: '{"url":"https://no.example/"}' }, { role: 'tool', tool_name: 'web_search', content: '<결과>\n{"data":{"web":[{"url":"https://a.example/1/","title":"제목","description":"내용"}]}}\n</결과>' }] });
   assert.deepEqual([...pages], [['https://a.example/1', '제목\n내용']]);
   for (const u of ['https://tickets.interpark.com/1', 'https://natalie.mu/music/news/1', 'https://ko.wikipedia.org/wiki/1', 'javascript:alert(1)', '글자']) assert.equal(usable(u), false, u);
-  assert.equal(usable('https://www.oricon.co.jp/news/1/full/'), true);
+  for (const u of ['https://www.universal-music.co.jp/back-number/news/2026-12-25/', 'https://avex.com/jp/ja/news/1']) assert.equal(usable(u), true, u);
+  assert.equal(usable('https://x.com/a/status/1'), false);
+});
+
+test('오리콘과 산케이는 쓰지 않는다', () => {
+  for (const u of ['https://www.oricon.co.jp/news/1/full/', 'https://oricon.co.jp/news/1', 'http://www.sankei.com/article/1?outputType=theme_oriconnews']) assert.equal(usable(u), false, u);
+  for (const s of ['＜クレジット：オリコン調べ（2026/12/28付）＞', '2026-12-25 04:00 オリコンニュース', '提供：ＯＲＩＣＯＮ ＮＥＷＳ', '「オリコンランキング」1位']) assert.equal(fromOricon(s), true, s);
+  assert.equal(fromOricon('過去にオリコン1位を獲得したバンドが、新曲を2027年1月9日に配信する。'), false, '소개 글에 한 번 나온 것은 괜찮음');
+  assert.equal(fromOricon('年間ランキング', 'Mrs. GREEN APPLE이 Oricon 연간 랭킹 1위'), true, '다른 사이트가 전한 오리콘 순위');
+  const opt = { tags: ['정보'], year: 2026, source: '1位 ORICON' };
+  assert.equal(faults({ title: '1위', body: '오리콘 1위', tag: '정보' }, opt).length, 1);
+  assert.equal(faults({ title: '신곡', body: '새 노래가 나와요', tag: '정보' }, opt).length, 0);
 });
 
 test('기사의 날짜로 최근 소식인지 본다', () => {
@@ -41,6 +53,26 @@ test('틀린 초안은 고치게 하고, 계속 틀리면 버린다', async () =
   const said = ['{"title":"제목","body":"1월 10일","tag":"정보"}', '{"title":"제목","body":"1월 9일","tag":"정보"}', '{"problems":[]}'];
   assert.equal((await write(item, opt, async () => said.shift())).body, '1월 9일');
   assert.equal(await write(item, opt, async () => '{"title":"제목","body":"1월 10일","tag":"정보"}'), null);
+});
+
+test('제목을 감싼 괄호 안의 한자도 찾는다', () => {
+  const at = (title, source = '') => faults({ title, body: '글', tag: '정보' }, { tags: ['정보'], year: 2026, source });
+  assert.deepEqual(at('《 요네즈 켄시千秋楽에 우타다 히카루가 등장🎤 》'), ['한국어로 바꾸거나 괄호 안에 넣어야 하는 글자: 千秋楽']);
+  assert.deepEqual(at('《 요네즈 켄시(米津玄師) 「春が灯り」 공개🎤 》'), []);
+});
+
+test('기사에 나온 낱말의 틀린 표기를 찾는다', () => {
+  const spell = spellings(open('아티스트소식').text('초안/바른 표기')), o = { tags: ['정보'], year: 2026, spell };
+  const source = '大みそかの紅白、白組。映画『ONE PIECE FILM RED』のウタ。中島みゆき「糸」', x = (body) => ({ title: '제목', body, tag: '정보' });
+  assert.deepEqual(faults(x('대미소카에 백조로 나오고, 필름 레즈의 유타와 중카지마 미유키'), { ...o, source }), ['틀린 표기: 대미소카 → 12월 31일, 백조 → 백팀, 유타 → 우타, 중카지마 → 나카지마 미유키, 필름 레즈 → 필름 레드']);
+  assert.deepEqual(faults(x('12월 31일에 백팀으로 나오고, 필름 레드의 우타와 나카지마 미유키'), { ...o, source }), [], '바른 표기의 숫자는 지어낸 것이 아님');
+  assert.deepEqual(faults(x('백조와 유타'), { ...o, source: '白鳥と雄太' }), [], '기사에 없으면 보지 않음');
+  assert.throws(() => spellings('大みそか=대미소카'), /바른 표기/);
+});
+
+test('소식 문구를 모두 읽을 수 있다', () => {
+  const n = open('아티스트소식');
+  for (const k of [...n.keys('알림'), ...n.keys('초안')]) assert.ok(n.text(k), k);
 });
 
 test('서명은 규칙과 같은 방법으로 만든다', () => {
