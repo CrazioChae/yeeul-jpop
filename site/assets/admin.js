@@ -293,7 +293,7 @@ async function tips(live) {
     return node;
   }));
   sync();
-  side.replaceChildren(el('div', { className: 'box' }, el('p', { textContent: t('화면 위쪽/제보 안내') })), ...got.side);
+  side.replaceChildren(el('div', { className: 'box' }, el('p', { textContent: t('화면 위쪽/제보 안내') })), ...(bad.length ? [box('칸 이름/볼 수 없는 사진', el('p', { textContent: t('화면 위쪽/볼 수 없는 사진 안내') }))] : []), ...got.side);
   main.replaceChildren(el('div', { className: 'ad-contacts' }, panelHead('칸 이름/받은 제보', got.countNode), ...got.nodes, panelHead('칸 이름/신고된 글', countNode, null, 'ad-head-sub'), ...pages(list).nodes, ...badBox(bad)));
   return undefined;
 }
@@ -313,7 +313,7 @@ function badBox(xs) {
   });
   const all = button('모두 지우기', () => confirm(`${t('칸 이름/볼 수 없는 사진')}: ${rows.filter(([, node]) => node.isConnected).length}\n${t('알림/모두 지우기 확인')}`) && run(all, async () => { for (const [x, node] of rows) if (node.isConnected) await drop(x, node); say('글을 지운 뒤'); }, '다 지우지 못했을 때'), 'btn btn-danger');
   list.append(...rows.map(([, node]) => node));
-  return [panelHead('칸 이름/볼 수 없는 사진', countNode, all, 'ad-head-sub'), el('p', { className: 'ad-empty', textContent: t('화면 위쪽/볼 수 없는 사진 안내') }), ...pages(list).nodes];
+  return [panelHead('칸 이름/볼 수 없는 사진', countNode, all, 'ad-head-sub'), ...pages(list).nodes];
 }
 
 /* 이용 제한: 제한한 사람과 그 사람이 보낸 제보를 보고 풉니다. 제한은 커뮤니티의 글과 댓글에서 합니다. */

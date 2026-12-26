@@ -1,4 +1,4 @@
-import { LARGE, okPhoto } from './board-read.js';
+import { LARGE, okPhoto, soon } from './board-read.js';
 import { dayNo } from './design.js';
 import { limits, trusted } from './limit.js';
 import { sweeper } from './sweep.js';
@@ -115,8 +115,8 @@ export async function connect(config, onUser) {
       me = { uid: own(), name, admin, seen: Date.now(), joined: new Date(), nameAt: null, postAt: null, days: await attend(own(), {}, admin), lvAt: null, mute: [] };
       onUser({ state: 'in', me });
     },
-    // 예약한 소식(booked)은 관리자 페이지에서 봅니다.
-    hidden: async () => [...(await rows('posts', F.where('hidden', '==', true), F.limit(100))).filter((x) => !x.booked), ...await rows('comments', F.where('hidden', '==', true), F.limit(50))],
+    // 예약한 소식(booked)은 관리자 페이지에서 봅니다. 번호가 앞날이라 지금부터 읽으면 나오지 않습니다.
+    hidden: async () => [...(await rows('posts', F.where('hidden', '==', true), F.orderBy(F.documentId()), F.startAt(soon()), F.limit(50))).filter((x) => !x.booked), ...await rows('comments', F.where('hidden', '==', true), F.limit(50))],
     async add({ parent, replyTo, to = [], title, body, tag, video, photos = [], thumb, lv }) {
       const col = parent ? 'comments' : 'posts', t = Date.now();
       const id = `${String(parent ? t : 9999999999999 - t).padStart(13, '0')}${rand()}`;

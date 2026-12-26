@@ -39,9 +39,12 @@ export async function connect(config, onUser) {
 
   // 예약한 소식. 정한 시각이 지난 것은 보이게 하고, 남은 것을 먼저 올라갈 것부터 돌려줍니다. 보통은 자동 실행(scripts/board.mjs)이 먼저 보이게 합니다.
   const booked = async () => {
-    const xs = (await F.getDocs(F.query(F.collection(db, 'posts'), F.where('booked', '==', true), F.limit(100)))).docs.map((d) => ({ id: d.id, ...d.data(), at: d.data().createdAt.toDate() })), due = (x) => x.at <= new Date();
-    await Promise.all(xs.filter(due).map((x) => F.updateDoc(F.doc(db, 'posts', x.id), { hidden: false, booked: F.deleteField() }).catch(() => {}))); // 자동 실행이 먼저 했거나 이 기기의 시계가 빠르면 거절됩니다.
-    return xs.filter((x) => !due(x)).sort((a, b) => a.at - b.at);
+    const posts = F.collection(db, 'posts'), read = async (...q) => (await F.getDocs(F.query(posts, ...q, F.limit(100)))).docs.map((d) => ({ id: d.id, ...d.data(), at: d.data().createdAt.toDate() })), late = (x) => x.at <= new Date();
+    // 글 번호가 최신순이라 거꾸로 읽으면 먼저 올라갈 것부터 나옵니다. 뒤의 것은 숨겨 두지 않던 예전 방식의 예약입니다. 31일 안에 모두 올라가므로 2027년 2월부터는 빼도 됩니다.
+    const [xs, before] = await Promise.all([read(F.where('booked', '==', true), F.orderBy(F.documentId(), 'desc')), read(F.where('hidden', '==', false), F.where('board', '==', 'news'), F.orderBy(F.documentId()), F.endAt(String(9999999999999 - Date.now()).padStart(13, '0')))]);
+    // 보이게 하지 못한 것은 목록에 남깁니다. 자동 실행이 먼저 했으면 뺍니다.
+    const up = await Promise.all(xs.filter(late).map(async ({ id }) => { const ref = F.doc(db, 'posts', id); return [id, await F.updateDoc(ref, { hidden: false, booked: F.deleteField() }).then(() => true, async () => !(await F.getDoc(ref)).data()?.booked)]; })), done = new Set(up.filter(([, ok]) => ok).map(([id]) => id));
+    return [...xs.filter((x) => !done.has(x.id)), ...before.filter((x) => !late(x))].sort((x, y) => x.at - y.at);
   };
 
   A.onAuthStateChanged(auth, async (u) => {
