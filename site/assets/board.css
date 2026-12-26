@@ -124,13 +124,6 @@ html[data-theme="dark"] .cb-tags .cb-tag-hidden { color: #fde68a; border-color: 
 /* 글에 넣은 유튜브 영상과 사진. 글을 쓸 때 넣은 자리에 나옵니다. */
 .bd-flow { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 14px; width: 100%; }
 .bd-flow > p { scroll-margin-top: 90px; }
-/* 글을 쓰는 동안 보이는 영상 자리 */
-.bd-peek { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 8px; padding: 12px; border: 1px dashed var(--paper-line); border-radius: 10px; }
-.bd-peek > p:not(.bd-note) { margin: 0; max-width: 100%; font-size: var(--t-sm); line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-.bd-peek-video { position: relative; display: block; }
-.bd-peek-video img { display: block; width: 192px; max-width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; background: var(--paper-line); }
-.bd-peek-video::after { content: ""; position: absolute; inset: 0; margin: auto; width: 40px; height: 28px; border-radius: 8px; background: rgba(0, 0, 0, .72) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 28'%3E%3Cpath fill='%23fff' d='M16 8l10 6-10 6z'/%3E%3C/svg%3E") center / contain no-repeat; }
-.bd-peek-photo { font-size: var(--t-sm); font-weight: 700; color: var(--ink-soft); }
 .bd-players { display: grid; gap: 12px; width: 100%; }
 .bd-players iframe { width: min(100%, 640px); height: auto; aspect-ratio: 16 / 9; border: 0; border-radius: 12px; background: #000; display: block; }
 .bd-players iframe.is-short { width: min(100%, 300px); aspect-ratio: 9 / 16; }
@@ -183,7 +176,7 @@ html[data-theme="dark"] .cb-tags .cb-tag-hidden { color: #fde68a; border-color: 
 }
 .bd-tag-hint { font-size: var(--t-xs); }
 .bd-title-in { font-weight: 800; font-size: var(--t-body); }
-/* 내용 칸. 글 칸과 사진이 번갈아 놓이고, 테두리는 바깥 상자에만 있습니다(writer.js). */
+/* 내용 칸. 글 칸과 사진, 영상이 번갈아 놓이고, 테두리는 바깥 상자에만 있습니다(writer.js). */
 .bd-write {
   display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; align-content: start; gap: 10px;
   width: 100%; min-height: 134px; padding: 9px 14px; border-radius: 6px;
@@ -193,12 +186,14 @@ html[data-theme="dark"] .cb-tags .cb-tag-hidden { color: #fde68a; border-color: 
 .bd-write:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
 .bd-body-in, .bd-body-in:focus {
   display: block; min-height: 1.6em; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
-  font-weight: 400; font-size: var(--t-body); line-height: 1.6; resize: none; overflow: hidden; field-sizing: content;
+  font-weight: 400; font-size: var(--t-body); line-height: 1.6; resize: none; overflow: hidden; field-sizing: content; scroll-margin: 90px 0;
 }
 .bd-body-in:last-child { min-height: 4.8em; }
 .bd-body-in:only-child { min-height: 112px; }
 .bd-write-pic { position: relative; display: block; max-width: min(100%, 360px); cursor: default; }
 .bd-write-pic img { display: block; width: auto; max-width: 100%; max-height: 320px; border-radius: 10px; background: var(--paper-line); }
+.bd-write-pic.is-video img { width: 320px; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.is-video::after { content: ""; position: absolute; inset: 0; margin: auto; width: 40px; height: 28px; border-radius: 8px; background: rgba(0, 0, 0, .72) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 28'%3E%3Cpath fill='%23fff' d='M16 8l10 6-10 6z'/%3E%3C/svg%3E") center / contain no-repeat; pointer-events: none; }
 .bd-write-x {
   position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; padding: 0;
   border: 1px solid rgba(255, 255, 255, .3); border-radius: 50%; background: rgba(20, 23, 34, .74); color: #ffffff;

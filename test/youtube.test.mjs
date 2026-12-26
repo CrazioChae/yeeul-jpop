@@ -1,7 +1,7 @@
 // 글에 적은 유튜브 링크를 영상으로 바꾸는 부분
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { playerUrl, readVideo, splitVideos } from '../site/assets/youtube.js';
+import { findVideos, playerUrl, readVideo, splitVideos } from '../site/assets/youtube.js';
 const id = 'dQw4w9WgXcQ';
 
 test('여러 모양의 유튜브 주소를 알아본다', () => {
@@ -35,6 +35,13 @@ test('영상은 링크를 적은 자리에 놓는다', () => {
   assert.deepEqual(shape(`${a}\n${b}`), [A, B]);
   assert.deepEqual(shape(`노래(${a})가 좋아요. ${b}.`), ['노래', A, '가 좋아요.', B], '괄호와 마침표만 남기지 않음');
   assert.deepEqual(shape(`${a}\n글\n${a}`), [A, '글'], '같은 영상은 처음 자리에 한 번');
+});
+
+test('글쓰기 칸에서 영상으로 바꿀 자리를 찾는다', () => {
+  const a = `https://youtu.be/${id}?t=30`, text = `앞 ${a} 뒤 (${a}) https://www.youtube.com/@YeEul_JPOP ${a}.`, got = findVideos(text);
+  assert.deepEqual(got.map((x) => text.slice(x.from, x.to)), [a, `(${a})`, a], '괄호째 빼고 마침표는 남김');
+  assert.ok(got.every((x) => x.link === a && x.video.id === id && x.video.start === 30), '적은 링크를 그대로 저장');
+  assert.deepEqual(findVideos('링크 없음'), []);
 });
 
 test('저절로 재생하지 않는 주소를 만든다', () => {

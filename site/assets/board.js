@@ -37,6 +37,8 @@ const settled = new Promise((ok) => { known = ok; });
 const add = async (x) => store.add({ ...x, lv: levelOf(me?.days ?? 0) });
 const field = (label, input) => el('label', {}, el('span', { textContent: label }), input);
 
+const note = (key) => el('p', { className: 'bd-note bd-pic-note', textContent: t(key) });
+
 // 사진 고르기와 붙여 넣기. 넣는 즉시 줄여서 글을 쓰던 자리에 보여 주고(writer.js), 올릴 때 줄인 사진을 놓인 순서대로 보냅니다.
 function photoPicker(body, lock) {
   const input = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp,image/gif', multiple: true, hidden: true });
@@ -47,12 +49,12 @@ function photoPicker(body, lock) {
   const add = async (files) => {
     lock(true);
     say('알림/사진을 줄이는 중');
-    let note = '';
+    let said = '';
     for (const file of files) {
-      if (body.count() >= MAX) { note = '알림/사진이 너무 많을 때'; break; }
-      try { const blob = await shrink(file); body.insert({ blob, url: URL.createObjectURL(blob) }); } catch (e) { note = e.message === 'photoBig' ? '알림/사진이 너무 클 때' : '알림/사진을 열 수 없을 때'; }
+      if (body.count() >= MAX) { said = '알림/사진이 너무 많을 때'; break; }
+      try { const blob = await shrink(file); body.insert({ blob, url: URL.createObjectURL(blob) }); } catch (e) { said = e.message === 'photoBig' ? '알림/사진이 너무 클 때' : '알림/사진을 열 수 없을 때'; }
     }
-    say(note);
+    say(said);
     lock(false);
   };
   // 줄이는 동안 또 넣어도 차례대로 처리해 3장을 넘지 않게 합니다.
@@ -69,7 +71,7 @@ function photoPicker(body, lock) {
     },
     trigger,
     input,
-    note: el('p', { className: 'bd-note bd-pic-note', textContent: t('알림/사진 안내') }),
+    note: note('알림/사진 안내'),
     thumb: async () => (body.count() ? tiny(body.items()[0].blob).catch(() => undefined) : undefined),
     read: () => Promise.all(body.items().map(async (x) => new Uint8Array(await x.blob.arrayBuffer()))),
   };
@@ -87,27 +89,6 @@ const titleInput = (value = '') => el('input', { maxLength: 60, required: true, 
 
 // 글과 영상, 사진을 적은 순서대로 놓습니다. 영상과 사진 자리에 넣을 것은 video와 photos가 만듭니다.
 const inOrder = (parts, { video, photos }, className = '') => parts.map((p) => (p.video ? video(p.video) : p.photos ? photos(p.photos) : el('p', { className, textContent: p.text })));
-// 글을 쓰는 동안 유튜브 영상이 어디에 나오는지 작은 그림으로 보입니다.
-function videoPeek(body) {
-  const box = el('div', { className: 'bd-peek', hidden: true }), pics = new Map();
-  const pic = ({ id }) => {
-    if (!pics.has(id)) pics.set(id, el('span', { className: 'bd-peek-video' }, el('img', { src: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`, alt: t('칸 이름/유튜브 영상'), width: 192, height: 108 })));
-    return pics.get(id);
-  };
-  const photos = (nums) => el('span', { className: 'bd-peek-photo', textContent: nums.map((i) => `📷 ${t('칸 이름/사진 이름')} ${i + 1}`).join('  ') });
-  let last = '';
-  const draw = () => {
-    const { parts: said, videos } = splitVideos(body.value), parts = withPhotos(said, body.count()), now = videos.length ? JSON.stringify(parts) : '';
-    if (now === last) return;
-    last = now;
-    box.hidden = !now;
-    box.replaceChildren(...(now ? [el('p', { className: 'bd-note', textContent: t('알림/영상 자리 안내') }), ...inOrder(parts, { video: pic, photos })] : []));
-  };
-  body.box.addEventListener('input', draw);
-  draw();
-  return box;
-}
-
 const canCover = (x) => x.board === 'news' && me.admin; // 앨범 표지를 고칠 수 있는 글
 // 내 글 고치기. 제목, 내용, 말머리를 바꿉니다. 관리자가 올린 소식은 앨범 표지도 바꿉니다.
 function editForm(x, done, cancel, getPhotos) {
@@ -115,7 +96,7 @@ function editForm(x, done, cancel, getPhotos) {
   if (x.photos) getPhotos().then(body.show, (e) => console.warn(e.message));
   const ok = el('button', { className: 'btn btn-accent btn-sm', textContent: t('버튼/고친 글 저장') });
   const pic = canCover(x) ? coverBox(x.cover, { t, run: (btn, fn) => run(btn, fn, '알림/앨범을 찾지 못했을 때'), none: () => say('알림/앨범을 찾지 못했을 때') }) : null;
-  const form = el('form', { className: 'bd-form bd-edit' }, picker.group, title, body.box, videoPeek(body), pic?.node, x.photos ? el('p', { className: 'bd-note', textContent: t('알림/사진은 고칠 수 없을 때') }) : null, el('div', { className: 'btn-row' }, button(t('버튼/취소'), cancel), ok));
+  const form = el('form', { className: 'bd-form bd-edit' }, picker.group, title, body.box, note('알림/영상 넣기 안내'), pic?.node, x.photos ? el('p', { className: 'bd-note', textContent: t('알림/사진은 고칠 수 없을 때') }) : null, el('div', { className: 'btn-row' }, button(t('버튼/취소'), cancel), ok));
   form.onsubmit = (e) => {
     e.preventDefault();
     const to = { title: plain(title.value), body: plain(body.value), tag: picker.value };
@@ -210,7 +191,7 @@ function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done })
   const foot = el('div', { className: 'bd-foot' },
     el('div', { className: 'bd-foot-left' }, photos.trigger, photos.input, rulesBtn),
     el('div', { className: 'bd-foot-right' }, cancel, ok));
-  const form = el('form', { className: 'bd-form bd-composer' }, wait, topRow, title, body.box, videoPeek(body), el('p', { className: 'bd-lyrics' }, `${t('알림/가사 안내')} `, el('a', { href: '#lyrics-why', textContent: t('버튼/가사 설명 보기') })), foot, photos.note);
+  const form = el('form', { className: 'bd-form bd-composer' }, wait, topRow, title, body.box, el('p', { className: 'bd-lyrics' }, `${t('알림/가사 안내')} `, el('a', { href: '#lyrics-why', textContent: t('버튼/가사 설명 보기') })), foot, note('알림/영상 넣기 안내'), photos.note);
   form.addEventListener('paste', photos.paste);
   form.onsubmit = (e) => {
     e.preventDefault();

@@ -1,5 +1,5 @@
 // 글에 적은 유튜브 링크를 찾아 영상으로 보이게 합니다. 보통 영상, 쇼츠, 라이브, 짧은 주소(youtu.be)를 알아봅니다.
-const MAX = 3; // 글 하나에 보일 영상 수. 넘는 링크는 글자로 남습니다.
+export const MAX_VIDEOS = 3; // 글 하나에 보일 영상 수. 넘는 링크는 글자로 남습니다.
 const LINK = /(?<![\w.@/-])(?:https?:\/\/)?(?:(?:www|m|music)\.)?(?:youtube(?:-nocookie)?\.com|youtu\.be)\/[\w\-./?=&%#~+:]+/gi;
 
 // 1h2m3s, 2m, 90, 90s를 초로 바꿉니다.
@@ -15,6 +15,18 @@ export function readVideo(link) {
   return { id, short: first === 'shorts', start: Math.min(seconds(url.searchParams.get('t') ?? url.searchParams.get('start')), 86400) };
 }
 
+// 글에 적은 영상 링크를 모두 찾습니다. from과 to는 글에서 뺄 자리이고, 괄호 안에 링크만 있으면 괄호까지입니다.
+export function findVideos(text) {
+  const found = [];
+  for (const { 0: raw, index } of text.matchAll(LINK)) {
+    const link = raw.replace(/[.?:&#]+$/, ''), video = readVideo(link), end = index + link.length;
+    if (!video) continue;
+    const wrapped = text[index - 1] === '(' && text[end] === ')';
+    found.push({ link, video, from: index - wrapped, to: end + wrapped });
+  }
+  return found;
+}
+
 // 링크를 뺀 자리에 남는 빈 괄호와 빈 줄을 지웁니다.
 const tidy = (s) => s.replace(/\(\)/g, '').replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
 
@@ -25,16 +37,12 @@ export function splitVideos(text) {
   let rest = '', said = '', from = 0;
   const put = () => { const s = tidy(said); if (/[^\s.,()]/.test(s)) parts.push({ text: s }); said = ''; };
   const take = (to) => { const s = text.slice(from, to); rest += s; said += s; };
-  for (const { 0: link, index } of text.matchAll(LINK)) {
-    const url = link.replace(/[.?:&#]+$/, ''), video = readVideo(url);
-    if (!video) continue;
+  for (const { video, from: start, to } of findVideos(text)) {
     const seen = videos.some((x) => x.id === video.id);
-    if (!seen && videos.length >= MAX) continue;
-    take(index);
-    from = index + url.length;
+    if (!seen && videos.length >= MAX_VIDEOS) continue;
+    take(start);
+    from = to;
     if (seen) continue;
-    // 괄호 안에 링크만 있으면 괄호도 뺍니다.
-    if (said.endsWith('(') && text[from] === ')') { said = said.slice(0, -1); rest = rest.slice(0, -1); from += 1; }
     put();
     videos.push(video);
     parts.push({ video });
