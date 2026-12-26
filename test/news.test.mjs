@@ -29,6 +29,14 @@ test('오리콘과 산케이는 쓰지 않는다', () => {
   assert.equal(faults({ title: '신곡', body: '새 노래가 나와요', tag: '정보' }, opt).length, 0);
 });
 
+test('빌보드재팬 순위는 20위까지, 출처를 밝히고 쓴다', () => {
+  const opt = { tags: ['정보'], year: 2026, source: 'Billboard JAPAN 1位 25位' }, count = (body, o = opt) => faults({ title: '제목', body, tag: '정보' }, o).length;
+  assert.equal(count('빌보드재팬에서 1위예요'), 0);
+  assert.equal(count('이번 주 1위예요'), 1, '출처를 밝히지 않음');
+  assert.equal(count('빌보드재팬에서 25위예요'), 1, '20위 밖');
+  assert.equal(count('대회 1위예요', { ...opt, source: '1位' }), 0, '빌보드 기사가 아님');
+});
+
 test('기사의 날짜로 최근 소식인지 본다', () => {
   const now = Date.parse('2026-12-26T00:00:00Z');
   assert.ok(ageOf('2026-12-24 11:10 게시', now) < 3);
