@@ -143,7 +143,7 @@ export async function photos(api, site, { posts, pins }, dir) {
   await mkdir(dir, { recursive: true });
   let fresh = 0;
   const keep = async (x, name) => {
-    const had = was.has(x.id) && was.get(x.id) === x.at && await site(`board/${name}.jpg`).then(async (res) => res && Buffer.from(await res.arrayBuffer()), () => null);
+    const had = was.has(x.id) && was.get(x.id) === x.at && await site(`board/${name}.jpg`).then(async (res) => res && Buffer.from(await res.arrayBuffer())).catch(() => null);
     // 읽지 못한 사진은 파일을 만들지 않고 다음 배포에서 다시 읽습니다.
     const data = had || await api.photo(name).then((v) => { if (v) fresh++; return Buffer.from(v ?? '', 'base64'); }, (e) => { console.warn(`사진을 읽지 못했습니다: ${e.message}`); return null; });
     if (data) await writeFile(new URL(`${name}.jpg`, dir), okPhoto(data, LARGE) ? data : '');

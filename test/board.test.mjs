@@ -157,7 +157,9 @@ test('사진은 한 번만 읽고, 같은 번호로 다시 쓴 글의 예전 사
     assert.deepEqual([reads.sort(), again['a_0.jpg'].equals(old)], [['a_0', 'a_1', 'a_2'], false]);
     down.add('a_0');
     assert.ok(!('a_0.jpg' in await step([{ ...x, at: '2' }, z], [y])), '새 사진을 읽지 못하면 예전 사진도 보이지 않음');
-    down.clear(); list = 'down';
+    down.clear(); web['c_0.jpg'] = new ReadableStream({ start: (c) => c.error(new Error('끊김')) });
+    assert.ok('c_0.jpg' in await step([z]), '받다가 끊기면 저장소에서 다시 읽음');
+    list = 'down';
     assert.ok(!(await step([{ ...x, at: '2' }]))['a_0.jpg'].equals(old), '지난 목록을 모르면 다시 읽음');
     list = { posts: [], pins: [{ ...y, at: '0' }] }; await step([], [y]);
     assert.deepEqual(reads, ['b_0'], '고정한 글도 같음');

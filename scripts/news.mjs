@@ -65,6 +65,9 @@ export const spellings = (s) => s.split(',').map((v) => v.trim()).filter(Boolean
 });
 const inSource = (spell, source) => { const s = source.normalize('NFKC').toLowerCase(); return spell.filter((x) => s.includes(x.from.normalize('NFKC').toLowerCase())); };
 
+// 글에 넣지 않는 주소. https가 없어도 잡습니다. "feat.ME:I" 같은 음악 표기는 주소가 아닙니다.
+const ADDRESS = /https?:|www\.|[a-z\d-]\.[a-z]{2,}\/|[a-z\d-]\.(com|net|org)(?![a-z\d])|(?<!\b(feat|ft))(?<=[a-z\d-])\.(info|biz|jp|kr|io|me|ly|gg|xyz|shop|site|store|online|link|top)(?![a-z\d])/i;
+
 export function faults(x, { source, tags, words = [], year, spell = [] }) {
   const out = [], all = `${x.title}\n${x.body}`;
   if (!x.title || x.title.length > TITLE) out.push(`제목은 1~${TITLE}자여야 합니다.`);
@@ -77,7 +80,7 @@ export function faults(x, { source, tags, words = [], year, spell = [] }) {
   if (n.length) out.push(`원문에 없는 숫자: ${n.join(', ')}`);
   const s = known.flatMap((v) => v.wrong.filter((w) => all.includes(w)).map((w) => `${w} → ${v.right}`));
   if (s.length) out.push(`틀린 표기: ${s.join(', ')}`);
-  if (/https?:|www\.|(?<!\b(?:feat|ft))\.(?<=[a-z\d-]\.)(?:(?:com|net|org|info|biz|jp|kr|xyz|shop|site|store|online)(?![a-z\d])|[a-z]{2,}\/)|\*\*|^#+ /im.test(all)) out.push('주소와 마크다운 기호를 빼야 합니다.');
+  if (/\*\*|^#+ /m.test(all) || ADDRESS.test(all)) out.push('주소와 마크다운 기호를 빼야 합니다.');
   const w = words.filter((v) => v && all.includes(v));
   if (w.length) out.push(`쓸 수 없는 단어: ${w.join(', ')}`);
   if (/오리콘|oricon/i.test(all)) out.push('오리콘 순위와 집계 숫자를 빼야 합니다.');
