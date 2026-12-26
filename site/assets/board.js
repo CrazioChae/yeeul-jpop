@@ -2,7 +2,7 @@
 // 아티스트 소식도 같은 모양으로 보입니다. 소식은 관리자 페이지에서 검수한 뒤 올립니다(admin.js).
 // 로그인은 account.js, 저장은 board-firebase.js, 권한은 firebase/firestore.rules가 맡습니다.
 // 읽기는 로그인하면 저장소(board-read.js), 로그인하지 않으면 홈페이지 파일(board-file.js)입니다.
-import { board, boardOn, feeds, findVideo, focusIn, makeRow, openPanel, postNo, put, reveal, setHiddenMode, showTabs, topic } from './community.js';
+import { board, boardOn, draw, feeds, findVideo, focusIn, makeRow, openPanel, postNo, put, reveal, setHiddenMode, showTabs, topic } from './community.js';
 import { gate, gone, me, open, start, store, watch } from './account.js';
 import { MAX, shrink, tiny } from './photo.js';
 import { klipy, splitGifs } from './gif.js';
@@ -374,7 +374,7 @@ function renderThread(x, ctx, depth = 0, path = []) {
     ta.setSelectionRange(ta.value.length, ta.value.length);
     return undefined;
   };
-  const li = card(x, load, { isSub: depth > 0, names, onReply: openReply });
+  const li = card(x, load, { isSub: depth > 0, names, onReply: x.saved ? null : openReply });
   if (flat) return li;
 
   const all = (y) => (kids.get(y.id) ?? []).flatMap((k) => [k, ...all(k)]);
@@ -444,20 +444,22 @@ function drawHot() {
 
 // 지금 보이는 글의 댓글 수만 셉니다.
 const drawn = new Map(); // 글 번호 → 숫자를 다시 그리는 함수
-board.shown = (rows, plain) => {
+let counting;
+board.shown = (rows, plain, typing) => {
   hotOn = plain;
   drawHot();
-  rows.forEach(({ dataset: { id } }) => {
+  const go = () => rows.forEach(({ dataset: { id } }) => {
     if (counts.has(id) || !drawn.has(id)) return;
     counts.set(id, 0);
     drawn.get(id).from.count(id).then((n) => { counts.set(id, n); drawn.get(id)?.(); }, (e) => { console.warn(e.message); });
   });
+  clearTimeout(counting);
+  if (typing) counting = setTimeout(go, 500); else go(); // 검색어를 치는 동안 스쳐 가는 글은 세지 않습니다.
 };
 
-// 글 한 줄. 영상과 댓글은 글을 펼칠 때 불러옵니다.
-function postRow(x) {
-  const video = el('div', { className: 'bd-video' }), comments = el('ul', { className: 'bd-list bd-c-list' });
-  const countBadge = el('span', { className: 'bd-c-count' }), nums = el('span', { className: 'cb-nums' });
+// 목록에 보이는 한 줄. 좋아요와 댓글 수가 바뀌면 drawNums로 다시 그립니다.
+function headOf(x) {
+  const nums = el('span', { className: 'cb-nums' });
   const drawNums = () => {
     const n = counts.get(x.id);
     nums.replaceChildren(...[['heart', '버튼/좋아요', x.likes], ['talk', '칸 이름/댓글', n > 99 ? '99+' : n]].flatMap(([name, key, v]) => (v ? [el('span', {}, icon(name), hint(t(key)), String(v))] : [])));
@@ -465,16 +467,35 @@ function postRow(x) {
   drawNums.from = x.saved ? file : read;
   drawn.set(x.id, drawNums);
   drawNums();
+  return { drawNums, head: {
+    key: dayKey.format(x.at), id: x.id, tag: x.tag ?? '', title: x.title, pics: x.photos ? `${t('칸 이름/사진 이름')} ${x.photos}` : '', who: who(x), date: dayKey.format(x.at).slice(0, 10),
+    pin: x.pin ? t('알림/고정 표시') : '', thumb: x.thumb && `data:image/jpeg;base64,${x.thumb}`, nums,
+  } };
+}
+// 채널 영상으로 쓴 글은 영상 그림을 목록에 보입니다.
+function addPicture(node, x, videos) {
+  const pictureOf = (id) => node.picture(`https://i.ytimg.com/vi/${id}/mqdefault.jpg`);
+  if (!x.photos && videos.length) pictureOf(videos[0].id);
+  else if (x.video && !x.photos) findVideo(x.video).then((v) => v && pictureOf(v.id));
+}
+
+// 글 한 줄. 영상과 댓글은 글을 펼칠 때 불러옵니다.
+function postRow(x) {
+  const video = el('div', { className: 'bd-video' }), comments = el('ul', { className: 'bd-list bd-c-list' });
+  const countBadge = el('span', { className: 'bd-c-count' }), { head, drawNums } = headOf(x);
   const like = likeButton(x, drawNums), shareBtn = iconAction('share', t('버튼/공유'), () => share(x));
   const expandedSet = new Set(), from = x.saved ? file : read;
 
   const load = async () => {
     const xs = await from.comments(x.id);
+    if (x.saved) xs.forEach((c) => { c.saved = true; }); // 홈페이지 파일에서 읽은 댓글에는 답글과 신고 단추를 두지 않습니다.
     countBadge.textContent = xs.length ? String(xs.length) : '';
     counts.set(x.id, xs.length);
     drawNums();
+    // 오래된 글은 홈페이지 파일에 사진과 예전 댓글이 없습니다(board-file.js).
+    const none = (key) => el('li', { className: 'bd-empty', textContent: t(key) }), tail = x.part ? [none(x.saved ? '알림/불러오지 못했을 때' : '알림/오래된 글을 볼 때')] : [];
     if (!xs.length) {
-      comments.replaceChildren(el('li', { className: 'bd-empty', textContent: t('알림/댓글이 없을 때') }));
+      comments.replaceChildren(...(x.part ? tail : [none('알림/댓글이 없을 때')]));
       return;
     }
     // 윗댓글이 지워졌으면 남은 답글을 댓글로 보입니다.
@@ -483,7 +504,7 @@ function postRow(x) {
       if (!ids.has(c.replyTo)) roots.push(c);
       else kids.set(c.replyTo, [...(kids.get(c.replyTo) ?? []), c]);
     }
-    comments.replaceChildren(...roots.map((c) => renderThread(c, { post: x, load, expandedSet, names, kids })));
+    comments.replaceChildren(...roots.map((c) => renderThread(c, { post: x, load, expandedSet, names, kids })), ...tail);
   };
   const reply = x.saved ? null : me ? composer({ parent: x.id, owner: x.uid, done: load }) : button(t('버튼/댓글 로그인'), () => openPanel());
   // 고치는 동안에는 글과 단추 대신 고치는 칸을 보입니다.
@@ -519,15 +540,12 @@ function postRow(x) {
     el('a', { className: 'bd-apple', href: x.cover.link, target: '_blank', rel: 'noopener noreferrer nofollow' }, el('img', { src: appleBadge, alt: `Apple Music${t('버튼/앨범 듣기')}`, width: 118, height: 40, loading: 'lazy' }))) : null;
   const editBtn = me && me.uid === x.uid ? iconAction('edit', t('버튼/고치기'), startEdit) : null;
   const node = makeRow({
-    key: dayKey.format(x.at), id: x.id, tag: x.tag ?? '', title: x.title, pics: x.photos ? `${t('칸 이름/사진 이름')} ${x.photos}` : '', who: who(x), date: dayKey.format(x.at).slice(0, 10),
-    pin: x.pin ? t('알림/고정 표시') : '', thumb: x.thumb && `data:image/jpeg;base64,${x.thumb}`, nums,
-    body: [cover, text, video, sources, el('div', { className: 'bd-act' }, el('time', { className: 'bd-meta', dateTime: x.at.toISOString(), textContent: `${fmt.format(x.at)}${x.editedAt ? ` (${t('알림/고친 표시')})` : ''}` }), x.saved ? null : like.button, shareBtn, ...(editBtn ? [editBtn] : []), ...actions(x, async () => { const f = feeds[boardOf(x)]; for (const k of ['posts', 'pinned', 'hots']) f[k] = f[k].filter((y) => y.id !== x.id); show(boardOf(x)); })),
+    ...head,
+    body: [cover, text, video, sources, el('div', { className: 'bd-act' }, el('time', { className: 'bd-meta', dateTime: x.at.toISOString(), textContent: `${fmt.format(x.at)}${x.editedAt ? ` (${t('알림/고친 표시')})` : ''}` }), x.saved ? null : like.button, shareBtn, ...(editBtn ? [editBtn] : []), ...actions(x, async () => { const f = feeds[boardOf(x)]; for (const k of ['posts', 'pinned', 'hots', 'all']) if (Array.isArray(f[k])) f[k] = f[k].filter((y) => y.id !== x.id); show(boardOf(x)); })),
       el('div', { className: 'bd-replies' }, el('div', { className: 'bd-replies-head' }, el('h3', { textContent: t('버튼/댓글 보기') }), countBadge), comments, reply)],
   });
-  // 채널 영상으로 쓴 글은 영상 그림을 목록에 보입니다.
-  const pictureOf = (id) => node.picture(`https://i.ytimg.com/vi/${id}/mqdefault.jpg`);
-  if (!x.photos && said.videos.length) pictureOf(said.videos[0].id);
-  else if (x.video && !x.photos) findVideo(x.video).then((v) => v && pictureOf(v.id));
+  node.post = x; // 검색할 때 봅니다(community.js).
+  addPicture(node, x, said.videos);
   const box = node.firstElementChild;
   if (players.size) box.addEventListener('toggle', () => play(box.open && !text.hidden));
   let done = false;
@@ -543,10 +561,59 @@ function postRow(x) {
   return node;
 }
 
+// 검색용 목록에서 찾은 글 한 줄. 로그인했으면 펼칠 때 저장소에서 지금 글을 읽어(한 번) 바꿔 놓습니다. 그 사이에 고치거나 지웠을 수 있고, 목록에는 회원 번호가 없어 고치기와 신고를 할 수 없습니다.
+function foundRow(x, feed) {
+  const wait = el('p', { className: 'bd-empty', textContent: t('알림/불러오는 중') }), node = makeRow({ ...headOf(x).head, body: [wait] }), box = node.firstElementChild;
+  addPicture(node, x, splitVideos(x.body).videos);
+  let busy = false;
+  box.addEventListener('toggle', async () => {
+    if (!box.open || busy) return;
+    busy = true;
+    wait.textContent = t('알림/불러오는 중');
+    let now = null;
+    // 저장소가 멈췄으면 홈페이지 파일에 있는 글을 읽기만 하게 보입니다.
+    try { now = await live.get(x.id); } catch (e) { console.warn(e.message); now = await file.get(x.id).catch(() => null); if (now) now.saved = true; }
+    busy = false;
+    if (feed.found.get(x.id) !== node) return; // 그 사이에 목록을 다시 그렸습니다.
+    if (!now) { wait.textContent = t('알림/글을 볼 수 없을 때'); return; }
+    Object.assign(now, { tag: tagNow[now.tag] ?? now.tag, now: true });
+    feed.all = feed.all.map((y) => (y.id === now.id ? now : y));
+    const full = postRow(now), focused = node.contains(document.activeElement);
+    full.hidden = node.hidden;
+    full.firstElementChild.open = box.open;
+    feed.found.set(x.id, full);
+    node.replaceWith(full);
+    if (focused) full.querySelector('summary').focus({ preventScroll: true });
+  });
+  return node;
+}
+for (const [name, feed] of Object.entries(feeds)) {
+  feed.row = (x) => {
+    if (!feed.found.has(x.id)) {
+      const node = feed.from === live && !x.saved && !x.now ? foundRow(x, feed) : postRow(x);
+      if (feed.opened?.delete(x.id)) node.firstElementChild.open = true;
+      feed.found.set(x.id, node);
+    }
+    return feed.found.get(x.id);
+  };
+  // 검색할 글 전부. 홈페이지 파일에서 받으므로 저장소의 무료 한도를 쓰지 않습니다. 받지 못하면 "글 더 보기"로 찾습니다.
+  feed.find = async () => {
+    const turn = {};
+    Object.assign(feed, { all: 'wait', turn });
+    const all = await file[feed.from === live && !feed.saved ? 'words' : 'search'](name).catch((e) => { console.warn(e.message); return false; });
+    if (feed.turn !== turn) return; // 그 사이에 목록을 다시 불러왔습니다.
+    if (all) all.forEach((x) => { x.tag = tagNow[x.tag] ?? x.tag; if (feed.saved) x.saved = true; });
+    feed.all = all;
+    if (board.now === name) draw();
+  };
+}
+
 // 다시 그려도 펼쳐 둔 글은 그대로 둡니다.
 const show = (name, first = false) => {
-  const { posts, pinned, nodes: old = [] } = feeds[name];
-  const opened = new Set(first ? [] : old.filter((n) => n.firstElementChild.open).map((n) => n.dataset.id));
+  const { posts, pinned, nodes: old = [], found } = feeds[name];
+  const opened = new Set(first ? [] : [...old, ...found.values()].filter((n) => n.firstElementChild.open).map((n) => n.dataset.id));
+  found.clear();
+  feeds[name].opened = opened;
   if (postNo) posts.forEach((x) => opened.add(x.id));
   const nodes = [...pinned, ...posts.filter((x) => !pinned.some((y) => y.id === x.id))].map(postRow);
   nodes.forEach((n) => { if (opened.has(n.dataset.id)) n.firstElementChild.open = true; });
@@ -570,11 +637,12 @@ async function load(name, { append = false, first = false } = {}) {
     const [got, pins, top] = await fetchFrom(from);
     feed.pinned = pins;
     feed.hots = top;
-    if (!append) counts.clear();
+    if (!append) { counts.clear(); Object.assign(feed, { all: null, turn: null }); }
     feed.posts = append ? [...feed.posts, ...got.items] : got.items;
     feed.last = got.last;
     feed.oldest = got.oldest ? dayKey.format(got.oldest) : '';
     feed.next = got.more ? () => load(name, { append: true }) : null;
+    feed.older = !!(got.more || got.older);
     feed.failed = feed.saved = false;
     feed.from = from;
   } catch (e) {
@@ -585,7 +653,7 @@ async function load(name, { append = false, first = false } = {}) {
     if (live && from === live && feed.from !== live) {
       const [got, pins, top] = await fetchFrom(file).catch((err) => { console.warn(err.message); return [{ items: [] }, [], []]; });
       [...got.items, ...pins, ...top].forEach((x) => { x.saved = true; });
-      Object.assign(feed, { posts: got.items, pinned: pins, hots: top, saved: got.items.length > 0 });
+      Object.assign(feed, { posts: got.items, pinned: pins, hots: top, saved: got.items.length > 0, last: got.last, older: !!(got.more || got.older), all: null, turn: null });
     }
     feed.failed = !feed.saved;
   }
@@ -691,7 +759,7 @@ function onUser(u, was) {
   $('#board-news-go').hidden = board.now !== 'news' || !me?.admin;
   if (!me) { hiddenBox.hidden = newsBtn.hidden = newsBox.hidden = true; if (rulesEl) delete rulesEl.dataset.inline; }
   const all = Object.values(feeds);
-  if (was?.uid !== me?.uid) all.forEach((f) => [...f.pinned, ...f.posts].forEach((x) => { clearTimeout(x.undo); delete x.undo; delete x.liked; }));
+  if (was?.uid !== me?.uid) all.forEach((f) => [...f.pinned, ...f.posts, ...Array.isArray(f.all) ? f.all : []].forEach((x) => { clearTimeout(x.undo); delete x.undo; delete x.liked; }));
   if (!!was !== !!me) for (const name of Object.keys(feeds)) if (feeds[name].posts.length || feeds[name].pinned.length) show(name); // 단추가 달라지므로 다시 그립니다.
   if (u.state === 'in') {
     checkNews();

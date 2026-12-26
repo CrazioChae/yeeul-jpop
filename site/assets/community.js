@@ -1,7 +1,8 @@
 // 커뮤니티: 공지 넘기기, 목록 거르기, 글쓰기.
 // 구글 로그인 게시판을 열면 사용자 게시판(user, 회원 글과 운영자 글), 유튜브 커뮤니티(channel, 유튜브 글), 아티스트 소식(news)을 단추로 바꿔 봅니다(board.js). 열기 전에는 유튜브 글만 나오고, 글을 복사해 YouTube에 붙여 넣게 합니다.
 import { el } from './ui.js';
-export { el };
+import { day, finds, forget } from './find.js';
+export { day, el };
 const $ = (s) => document.querySelector(s);
 const { community: TXT = {}, board: BOARD } = JSON.parse($('#page-text')?.textContent ?? '{}');
 export const local = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -20,10 +21,9 @@ export const postNo = new URLSearchParams(location.search).get('post')?.match(/^
 // shown은 목록을 그린 뒤 지금 보이는 줄로 부릅니다.
 export const board = { now: !boardOn ? 'channel' : videoNo || postNo ? 'user' : fromHash(), onchange: null, shown: null, signed: false, hiddenMode: false, onExitHidden: null };
 // 저장소에서 불러오는 게시판. next는 다음 묶음을 불러오는 함수, oldest는 지금까지 불러온 가장 오래된 글의 시각입니다.
-const makeFeed = (none) => ({ next: null, oldest: '', none, posts: [], pinned: [], hots: [] });
+// older는 아직 불러오지 않은 글이 있는지, find는 검색할 글 전부(all)를 불러오는 함수(all은 부르기 전 null, 부르는 중 'wait', 못 불렀으면 false), row는 그 글의 줄을 만드는 함수, found는 만들어 둔 줄(글 번호 → 줄)입니다(board.js).
+const makeFeed = (none) => ({ next: null, oldest: '', none, posts: [], pinned: [], hots: [], older: false, all: null, find: null, row: null, found: new Map() });
 export const feeds = { user: makeFeed('알림/글이 없을 때'), news: makeFeed('알림/소식이 없을 때') };
-
-export const day = (d) => d.replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$1년 $2월 $3일').replace(/^(\d+)-0?(\d+)$/, '$1년 $2월').replace(/^\d+$/, '$&년');
 
 // 게시판 글 한 줄. 유튜브 글의 모양은 scripts/pages.mjs의 postRow가 만들고, 둘은 같은 모양입니다. key는 순서를 정하는 날짜입니다.
 export function makeRow({ key, id, tag: name, title, who, date, body, pics, thumb, pin, nums }) {
@@ -63,7 +63,7 @@ function fold(text, box) {
   text.after(more);
 }
 
-function draw() {
+export function draw() {
   if (board.hiddenMode) {
     listEl.hidden = empty.hidden = moreBtn.hidden = true;
     if (footEl) footEl.hidden = true;
@@ -73,17 +73,23 @@ function draw() {
   listEl.hidden = false;
   if (footEl) footEl.hidden = !!postNo;
   const q = $('#cb-q').value.trim().toLowerCase(), feed = feeds[board.now], mine = !!feed;
-  const hit = rows.filter((r) => (!tag || r.dataset.tag === tag) && (!q || r.textContent.toLowerCase().includes(q)));
+  const hit = rows.filter((r) => (!tag || r.dataset.tag === tag) && (!q || (r.post ? finds(r.post, q) : r.textContent.toLowerCase().includes(q))));
+  // 거를 때는 아직 불러오지 않은 글도 검색용 목록에서 찾습니다. 줄은 보이는 것만 만듭니다.
+  const wide = mine && !!(tag || q) && feed.older && !!feed.find;
+  if (wide && feed.all === null) feed.find();
+  if (wide && Array.isArray(feed.all)) { const ids = new Set(rows.map((r) => r.dataset.id)); hit.push(...feed.all.filter((x) => x.id > feed.last && !ids.has(x.id) && finds(x, q, tag))); }
   const last = Math.max(1, Math.ceil(hit.length / PAGE));
   page = Math.min(page, last);
-  const now = hit.slice((page - 1) * PAGE, page * PAGE);
+  const now = hit.slice((page - 1) * PAGE, page * PAGE).map((x) => (x instanceof Node ? x : feed.row(x)));
   rows.forEach((r) => { r.hidden = !now.includes(r); });
+  const more = now.filter((r) => !rows.includes(r)), had = [...listEl.children].slice(rows.length);
+  if (more.length !== had.length || more.some((r, i) => r !== had[i])) { had.forEach((r) => r.remove()); more.forEach(guard); listEl.append(...more); }
   // 이 쪽에 들어갈 글이 더 있으면 불러옵니다. 거르는 중에는 전부 뒤지지 않도록 단추로 묻습니다.
   const wants = mine && !!feed.next && page === last;
-  moreBtn.hidden = !(wants && (tag || q));
+  moreBtn.hidden = !(wants && (tag || q) && (!wide || feed.all === false));
   if (mine && feed.next && !tag && !q && (now.length < PAGE || now.at(-1).dataset.key <= feed.oldest)) feed.next();
   empty.hidden = hit.length > 0 || (mine && !!feed.failed);
-  empty.textContent = rows.length || !mine ? TXT.none : BOARD.t[feed.ready ? feed.none : '알림/불러오는 중'];
+  empty.textContent = wide && feed.all === 'wait' ? BOARD.t['알림/불러오는 중'] : rows.length || !mine ? TXT.none : BOARD.t[feed.ready ? feed.none : '알림/불러오는 중'];
   const fail = $('#board-fail');
   if (fail) fail.hidden = !mine || !feed.failed;
   const saved = $('#board-saved');
@@ -98,15 +104,16 @@ function draw() {
     if (i + 1 === page) b.setAttribute('aria-current', 'page');
     return b;
   });
-  board.shown?.(mine ? now : [], board.now === 'user' && page === 1 && !tag && !q);
+  board.shown?.(mine ? now : [], board.now === 'user' && page === 1 && !tag && !q, !!q);
   pages.replaceChildren(button(pages.dataset.prev, page - 1, { disabled: page === 1 }), ...nums, button(pages.dataset.next, page + 1, { disabled: page === last }));
 }
 // 쪽을 넘기면 펼친 글을 접고 목록의 첫 글로 갑니다.
 function turn(to) {
   page = to;
-  rows.forEach((r) => { r.firstElementChild.open = false; });
+  const each = () => [...listEl.children];
+  each().forEach((r) => { r.firstElementChild.open = false; });
   draw();
-  rows.find((r) => !r.hidden)?.querySelector('summary').focus({ preventScroll: true });
+  each().find((r) => !r.hidden)?.querySelector('summary').focus({ preventScroll: true });
   $('.cb-bar').scrollIntoView({ block: 'start' });
 }
 // 목록에 있는 글을 찾아 그 쪽으로 넘기고 펼칩니다.
@@ -139,6 +146,7 @@ export function put(name, nodes, { first = false } = {}) {
 }
 function arrange() {
   rows = groups[board.now];
+  forget();
   listEl.replaceChildren(...rows);
   guard(listEl);
   chips.forEach((b) => { b.hidden = !!b.dataset.tag && !rows.some((r) => r.dataset.tag === b.dataset.tag); });
