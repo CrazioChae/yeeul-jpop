@@ -35,5 +35,5 @@ test('문구의 말머리와 규칙의 말머리가 같다', async () => {
 test('하루 방문자 수의 끝은 규칙과 같고, 다 차면 "이상"으로 보인다', async () => {
   const rules = await readFile(new URL('../firebase/firestore.rules', import.meta.url), 'utf8');
   assert.equal(Number(rules.match(/request\.resource\.data\.n == resource\.data\.n \+ 1 && request\.resource\.data\.n <= (\d+);/)?.[1]), MOST);
-  assert.deepEqual([people(0), people(9999), people(10000)], ['0명', '9,999명', '10,000명 이상']);
+  assert.deepEqual([people(0), people(4999), people(5000)], ['0명', '4,999명', '5,000명 이상']);
 });

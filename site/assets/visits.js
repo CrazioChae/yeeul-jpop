@@ -1,7 +1,7 @@
 // 관리자 페이지의 방문자 칸. 오늘 숫자, 최근 30일 막대그래프, 날짜별 표를 보입니다.
 const make = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 // 하루에 세는 가장 큰 수. firebase/firestore.rules의 visits와 같아야 합니다.
-export const MOST = 10000;
+export const MOST = 5000;
 export const people = (n) => (n >= MOST ? `${MOST.toLocaleString('ko-KR')}명 이상` : `${n.toLocaleString('ko-KR')}명`);
 const date = new Intl.DateTimeFormat('ko-KR', { timeZone: 'UTC', month: 'long', day: 'numeric' });
 // day는 한국 날짜를 센 번호입니다(design.js의 dayNo).
