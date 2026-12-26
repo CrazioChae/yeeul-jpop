@@ -192,6 +192,7 @@ function pages(list, rest = null) {
   draw();
   return {
     nodes: [find, list, nothing, turn],
+    hits, // 찾은 줄. 찾는 말이 없으면 모든 줄입니다.
     // 새로 넣은 줄이 보이게 찾던 것을 비우고 그 줄이 있는 쪽으로 갑니다.
     show(node) { word.value = ''; page = Math.floor(rows().indexOf(node) / PER); node.open = true; draw(); },
   };
@@ -302,7 +303,7 @@ async function tips(live) {
 function badBox(xs) {
   if (!xs.length) return [];
   const list = el('div', { className: 'ad-list' }), countNode = badgeCount(xs.length);
-  const drop = async (x, node) => { await store.removePost(x.id); node.remove(); countNode.textContent = String(list.querySelectorAll('.ad-bad').length); if (!list.querySelector('.ad-bad')) { list.replaceChildren(empty('알림/볼 수 없는 사진이 없을 때')); all.hidden = true; } };
+  const drop = async (x, node) => { await store.removePost(x); node.remove(); countNode.textContent = String(list.querySelectorAll('.ad-bad').length); if (!list.querySelector('.ad-bad')) { list.replaceChildren(empty('알림/볼 수 없는 사진이 없을 때')); all.hidden = true; } };
   const rows = xs.map((x) => {
     const del = button('글 지우기', () => confirm(t('알림/글 지우기 확인')) && run(del, async () => { await drop(x, node); say('글을 지운 뒤'); }), 'btn btn-danger');
     const node = line([], x.title, x.name, x.at, [
@@ -311,9 +312,11 @@ function badBox(xs) {
     node.words = () => `${x.name} ${x.title} ${x.body}`;
     return [x, node];
   });
-  const all = button('모두 지우기', () => confirm(`${t('칸 이름/볼 수 없는 사진')}: ${rows.filter(([, node]) => node.isConnected).length}\n${t('알림/모두 지우기 확인')}`) && run(all, async () => { for (const [x, node] of rows) if (node.isConnected) await drop(x, node); say('글을 지운 뒤'); }, '다 지우지 못했을 때'), 'btn btn-danger');
+  const all = button('모두 지우기', () => picked().length && confirm(`${t('칸 이름/볼 수 없는 사진')}: ${picked().length}\n${t('알림/모두 지우기 확인')}`) && run(all, async () => { for (const [x, node] of picked()) await drop(x, node); say('글을 지운 뒤'); }, '다 지우지 못했을 때'), 'btn btn-danger');
   list.append(...rows.map(([, node]) => node));
-  return [panelHead('칸 이름/볼 수 없는 사진', countNode, all, 'ad-head-sub'), ...pages(list).nodes];
+  // 목록에서 찾고 있으면 찾은 글만 지웁니다.
+  const view = pages(list), picked = () => { const seen = new Set(view.hits()); return rows.filter(([, node]) => seen.has(node)); };
+  return [panelHead('칸 이름/볼 수 없는 사진', countNode, all, 'ad-head-sub'), ...view.nodes];
 }
 
 /* 이용 제한: 제한한 사람과 그 사람이 보낸 제보를 보고 풉니다. 제한은 커뮤니티의 글과 댓글에서 합니다. */

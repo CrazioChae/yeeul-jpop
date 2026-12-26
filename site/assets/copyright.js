@@ -46,7 +46,7 @@ if (rform) {
   const body = () => [
     `제보 주제: ${topicValue()}`,
     $('#rlink').value.trim() ? `관련 주소: ${$('#rlink').value.trim()}` : null,
-    `내용:\r\n${$('#rnote').value.trim()}`,
+    `내용:\r\n${plain($('#rnote').value)}`,
   ].filter(Boolean).join('\r\n');
 
   const out = $('#rout'), send = $('#rsend'), rcopy = $('#rcopy');

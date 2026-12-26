@@ -47,6 +47,9 @@ export async function connect(config, onUser) {
     return [...xs.filter((x) => !done.has(x.id)), ...before.filter((x) => !late(x))].sort((x, y) => x.at - y.at);
   };
 
+  // 그때(at) 쓴 글. 지웠거나 같은 번호로 다시 쓴 글이면 null입니다.
+  const written = async (id, at) => { const d = await F.getDoc(F.doc(db, 'posts', id)), x = d.exists() && { id, ...d.data(), at: d.data().createdAt.toDate() }; return x && x.at.getTime() === new Date(at).getTime() ? x : null; };
+
   A.onAuthStateChanged(auth, async (u) => {
     if (!u) return onUser({ state: 'out' });
     try {
@@ -114,9 +117,9 @@ export async function connect(config, onUser) {
     async badPhotos() {
       const res = await fetch('data/board/bad.json', { cache: 'no-store' });
       const ids = res.ok ? (await res.json()).slice(0, 50) : [];
-      return (await Promise.all(ids.map((id) => F.getDoc(F.doc(db, 'posts', id))))).filter((d) => d.exists()).map((d) => ({ id: d.id, ...d.data(), at: d.data().createdAt.toDate() }));
+      return (await Promise.all(ids.map(([id, at]) => written(id, at)))).filter(Boolean);
     },
-    removePost: (id) => sweeper(F, db).post(id),
+    removePost: async (x) => { if (await written(x.id, x.at)) await sweeper(F, db).post(x.id); },
     // 예약을 취소하고 다시 검수할 수 있게 초안으로 돌려놓습니다. 직접 쓴 소식은 초안이 없어 화면에만 남습니다.
     async unbook(x) {
       const [draft] = (await F.getDocs(F.query(F.collection(db, 'drafts'), F.where('post', '==', x.id), F.limit(1)))).docs, batch = F.writeBatch(db);

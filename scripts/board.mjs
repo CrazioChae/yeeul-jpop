@@ -153,18 +153,18 @@ export async function photos(api, site, { posts, pins }, dir) {
   const last = await site('board.json').then((res) => res?.json()).catch(() => null), was = new Map([...last?.posts ?? [], ...last?.pins ?? []].map((x) => [x.id, x.at]));
   const many = [...new Map([...posts, ...pins].map((x) => [x.id, x])).values()].filter((x) => x.photos);
   await mkdir(dir, { recursive: true });
-  // 볼 수 없는 사진이 있는 글. 관리자 페이지에서 확인하고 지웁니다. 없는 사진도 빈 파일이므로, 지난 목록(known)을 모르면 빈 파일은 저장소에서 다시 읽어 가립니다.
-  const known = await site('board/bad.json').then((res) => res?.json()).catch(() => null), bad = new Set();
+  // 볼 수 없는 사진이 있는 글. 관리자 페이지에서 확인하고 지웁니다. 없는 사진도 빈 파일이므로, 지난 목록(known)을 모르면 빈 파일은 저장소에서 다시 읽어 가립니다. 같은 번호로 다시 쓴 글과 가리도록 쓴 때도 적습니다.
+  const known = await site('board/bad.json').then((res) => res?.json()).catch(() => null), bad = new Map();
   let fresh = 0;
   const keep = async (x, name) => {
     const old = was.has(x.id) && was.get(x.id) === x.at && await site(`board/${name}.jpg`).then(async (res) => res && Buffer.from(await res.arrayBuffer())).catch(() => null);
     const had = old && (old.length || known) ? old : null;
-    if (had && !had.length && known.includes(x.id)) bad.add(x.id);
+    if (had && !had.length && known.some(([id]) => id === x.id)) bad.set(x.id, x.at);
     // 읽지 못한 사진은 파일을 만들지 않고 다음 배포에서 다시 읽습니다.
-    const data = had || await api.photo(name).then((v) => { if (v) fresh++; if (v === '') bad.add(x.id); return Buffer.from(v ?? '', 'base64'); }, (e) => { console.warn(`사진을 읽지 못했습니다: ${e.message}`); return null; });
+    const data = had || await api.photo(name).then((v) => { if (v) fresh++; if (v === '') bad.set(x.id, x.at); return Buffer.from(v ?? '', 'base64'); }, (e) => { console.warn(`사진을 읽지 못했습니다: ${e.message}`); return null; });
     if (!data) return;
     const ok = okPhoto(data, LARGE);
-    if (!ok && data.length) bad.add(x.id);
+    if (!ok && data.length) bad.set(x.id, x.at);
     await writeFile(new URL(`${name}.jpg`, dir), ok ? data : '');
   };
   while (many.length) await Promise.all(many.splice(0, 8).flatMap((x) => Array.from({ length: x.photos }, (_, i) => keep(x, `${x.id}_${i}`))));

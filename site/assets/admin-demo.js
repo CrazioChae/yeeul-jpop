@@ -36,7 +36,7 @@ export async function connect(_, onUser) {
     tips,
     flagged: async () => flagged,
     badPhotos: async () => bad,
-    removePost: async (id) => { bad = bad.filter((x) => x.id !== id); },
+    removePost: async ({ id }) => { bad = bad.filter((x) => x.id !== id); },
     clearFlag: async (x) => { flagged = flagged.filter((y) => y !== x); },
     hide: async (x) => { x.hidden = true; },
     drafts: async () => drafts,

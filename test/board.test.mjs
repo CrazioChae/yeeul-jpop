@@ -161,7 +161,7 @@ test('사진은 한 번만 읽고, 같은 번호로 다시 쓴 글의 예전 사
   const api = { photo: async (name) => { reads.push(name); if (down.has(name)) throw new Error('board 429'); const b = db[name]; return b && (okPhoto(b, LARGE) ? b.toString('base64') : ''); } };
   const site = async (path) => { if (path === 'board.json') { if (list === 'down') throw new Error('홈페이지 503'); return list && new Response(JSON.stringify(list)); } const name = path.slice(6); return web[name] ? new Response(web[name]) : null; };
   const step = async (posts, pins = []) => { reads = []; await rm(dir, { recursive: true }); await photos(api, site, { posts, pins }, at); const got = {}; for (const f of await readdir(dir)) got[f] = await readFile(join(dir, f)); return got; };
-  const shown = (got) => Object.entries(got).filter(([k, v]) => k.endsWith('.jpg') && v.length).map(([k]) => k), flagged = (got) => JSON.parse(got['bad.json']);
+  const shown = (got) => Object.entries(got).filter(([k, v]) => k.endsWith('.jpg') && v.length).map(([k]) => k), flagged = (got) => JSON.parse(got['bad.json']).map(([id, at]) => { assert.equal(at, '1'); return id; });
   try {
     down.add('a_1');
     web = await step([x, z], [y]);
