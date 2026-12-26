@@ -24,6 +24,22 @@ test('관리자가 보는 글에서는 사진이 놓인 줄만 뺀다', () => {
   assert.equal(noSpots(`댓글\n${spot(0)}`), `댓글\n${spot(0)}`, '사진이 없는 댓글');
   assert.equal(noSpots(`${spot(0)}\n글\n${spot(0)}\n${spot(2)}`, 1), `글\n${spot(0)}\n${spot(2)}`, '두 번 적었거나 없는 사진');
 });
+test('사진 배치와 정렬을 적고, 배치가 같은 사진만 한 묶음으로 놓는다', () => {
+  assert.equal(spot(0, { stack: true }), '⟦사진 1·줄바꿈⟧');
+  assert.equal(spot(1, { align: 'center' }), '⟦사진 2·가운데⟧');
+  assert.equal(spot(2, { stack: true, align: 'right' }), '⟦사진 3·줄바꿈·오른쪽⟧');
+  const look = { stack: true, align: 'center' };
+  assert.deepEqual(read(`글\n${spot(0, look)}\n${spot(1, look)}\n밑`, 2), [{ text: '글' }, { photos: [0, 1], ...look }, { text: '밑' }]);
+  assert.deepEqual(read(`${spot(0, { align: 'right' })}\n${spot(1)}`, 3), [{ photos: [0], align: 'right' }, { photos: [1, 2] }]);
+  for (const bad of ['⟦사진 1·왼쪽⟧', '⟦사진 1·가운데·줄바꿈⟧', '⟦사진 1·⟧']) assert.deepEqual(read(bad, 1), [{ text: bad }, { photos: [0] }]);
+  assert.equal(noSpots(`위\n${spot(0, look)}\n아래`, 1), '위\n아래');
+});
+test('배치를 바꾼 글은 끝에 놓인 사진도 모두 적는다', () => {
+  assert.equal(joinSpots(['글', 0, '', 1, ''], { stack: undefined, align: undefined }), '글');
+  const once = joinSpots(['글', 0, '', 1, ''], { align: 'center' });
+  assert.equal(once, '글\n⟦사진 1·가운데⟧\n⟦사진 2·가운데⟧');
+  assert.deepEqual(read(once, 2), [{ text: '글' }, { photos: [0, 1], align: 'center' }]);
+});
 test('영상과 사진이 함께 있어도 적은 순서를 지킨다', () => {
   const id = 'dQw4w9WgXcQ', { parts } = splitVideos(`앞\nhttps://youtu.be/${id}\n${spot(0)}\n뒤\n${spot(1)}\nhttps://youtu.be/${id}\n끝`);
   assert.deepEqual(withPhotos(parts, 2).map((p) => (p.video ? 'video' : p.photos ?? p.text)), ['앞', 'video', [0], '뒤', [1], '끝']);
@@ -41,7 +57,7 @@ test('쓴 글을 저장하고 다시 읽으면 그대로다', () => {
 test('사진 자리 표시는 저장소의 글자 규칙을 지킨다', async () => {
   // 규칙의 방향 글자와 보이지 않는 글자에 들어가지 않아야 합니다.
   const { plain } = await import('../site/assets/letters.js');
-  assert.equal(plain(spot(2)), spot(2));
+  for (const x of [spot(2), spot(0, { stack: true, align: 'right' })]) assert.equal(plain(x), x);
   const [rules, writer] = await Promise.all(['../firebase/firestore.rules', '../site/assets/writer.js'].map((p) => readFile(new URL(p, import.meta.url), 'utf8')));
   assert.equal(Number(writer.match(/MAX_BODY = (\d+)/)[1]), Number(rules.match(/len\(request\.resource\.data\.body, (\d+)\) && validNew\('posts_'/)[1]));
 });

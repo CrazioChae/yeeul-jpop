@@ -10,7 +10,7 @@ import { plain } from './letters.js';
 import { suggestTag } from './tag.js';
 import { nextPost } from './limit.js';
 import { coverBox } from './cover-box.js';
-import { $, ask, badge, button, config, el, flag, fmt, levelOf, problem, run, say, staffMark, t, toast } from './ui.js';
+import { $, ask, badge, button, config, el, endFmt, failed, flag, fmt, grades, levelOf, problem, run, say, staffMark, t, toast } from './ui.js';
 import { appleBadge, musicLinks } from './music.js';
 import { openViewer } from './viewer.js';
 import { playerUrl, splitVideos } from './youtube.js';
@@ -89,7 +89,7 @@ function tagPicker(value, onPick) {
 const titleInput = (value = '') => el('input', { maxLength: 60, required: true, autocomplete: 'off', placeholder: t('칸 이름/제목'), ariaLabel: t('칸 이름/제목'), className: 'bd-title-in', value });
 
 // 글과 영상, 사진을 적은 순서대로 놓습니다. 영상과 사진 자리에 넣을 것은 video와 photos가 만듭니다.
-const inOrder = (parts, { video, photos }, className = '') => parts.map((p) => (p.video ? video(p.video) : p.photos ? photos(p.photos) : el('p', { className, textContent: p.text })));
+const inOrder = (parts, { video, photos }, className = '') => parts.map((p) => (p.video ? video(p.video) : p.photos ? photos(p) : el('p', { className, textContent: p.text })));
 const canCover = (x) => x.board === 'news' && me.admin; // 앨범 표지를 고칠 수 있는 글
 // 내 글 고치기. 제목, 내용, 말머리를 바꿉니다. 관리자가 올린 소식은 앨범 표지도 바꿉니다.
 function editForm(x, done, cancel, getPhotos) {
@@ -97,7 +97,7 @@ function editForm(x, done, cancel, getPhotos) {
   if (x.photos) getPhotos().then(body.show, (e) => console.warn(e.message));
   const ok = el('button', { className: 'btn btn-accent btn-sm', textContent: t('버튼/고친 글 저장') });
   const pic = canCover(x) ? coverBox(x.cover, { t, run: (btn, fn) => run(btn, fn, '알림/앨범을 찾지 못했을 때'), none: () => say('알림/앨범을 찾지 못했을 때') }) : null;
-  const form = el('form', { className: 'bd-form bd-edit' }, picker.group, title, body.box, note('알림/영상 넣기 안내'), pic?.node, x.photos ? el('p', { className: 'bd-note', textContent: t('알림/사진은 고칠 수 없을 때') }) : null, el('div', { className: 'btn-row' }, button(t('버튼/취소'), cancel), ok));
+  const form = el('form', { className: 'bd-form bd-edit' }, picker.group, title, body.box, body.arrange, note('알림/영상 넣기 안내'), pic?.node, x.photos ? el('p', { className: 'bd-note', textContent: t('알림/사진은 고칠 수 없을 때') }) : null, el('div', { className: 'btn-row' }, button(t('버튼/취소'), cancel), ok));
   form.onsubmit = (e) => {
     e.preventDefault();
     const to = { title: plain(title.value), body: plain(body.value), tag: picker.value };
@@ -176,23 +176,24 @@ function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done })
       },
     });
   }
-  // 한 시간 안에 글을 올렸으면 언제 다시 올릴 수 있는지 미리 알리고, 그때가 되면 안내를 지웁니다.
+  // 오늘 남은 글 수를 보입니다. 다 올렸거나 한 시간 안에 글을 올렸으면 언제 다시 올릴 수 있는지 미리 알리고, 그때가 되면 안내를 지웁니다.
   const wait = el('p', { className: 'bd-note', hidden: true });
   let timer;
   const tell = () => {
     clearTimeout(timer);
-    const until = !me?.admin && nextPost(me?.postAt);
-    wait.hidden = !until;
-    if (!until) return;
-    wait.textContent = `${t('알림/글 간격이 모자랄 때')} ${fmt.format(until)}`;
-    timer = setTimeout(tell, until - Date.now() + 500);
+    const now = store.quota();
+    wait.hidden = !now;
+    if (!now) return;
+    const { left, max } = now.post, lv = levelOf(me.days), until = left && nextPost(me.postAt);
+    wait.replaceChildren(el('strong', { textContent: `${t('알림/오늘 남은 글')} ${left}/${max}` }), ` · Lv.${lv} ${grades[lv - 1].name}`, ...(left && !until ? [] : [el('br'), left ? `${t('알림/글 간격이 모자랄 때')} ${fmt.format(until)}` : t('알림/오늘 글을 다 썼을 때')]));
+    if (until) timer = setTimeout(tell, until - Date.now() + 500);
   };
   tell();
   const topRow = el('div', { className: 'bd-composer-top' }, picker.group, hint);
   const foot = el('div', { className: 'bd-foot' },
     el('div', { className: 'bd-foot-left' }, photos.trigger, photos.input, rulesBtn),
     el('div', { className: 'bd-foot-right' }, cancel, ok));
-  const form = el('form', { className: 'bd-form bd-composer' }, wait, topRow, title, body.box, el('p', { className: 'bd-lyrics' }, `${t('알림/가사 안내')} `, el('a', { href: '#lyrics-why', textContent: t('버튼/가사 설명 보기') })), foot, note('알림/영상 넣기 안내'), photos.note);
+  const form = el('form', { className: 'bd-form bd-composer' }, wait, topRow, title, body.box, body.arrange, el('p', { className: 'bd-lyrics' }, `${t('알림/가사 안내')} `, el('a', { href: '#lyrics-why', textContent: t('버튼/가사 설명 보기') })), foot, note('알림/영상 넣기 안내'), photos.note);
   form.addEventListener('paste', photos.paste);
   form.onsubmit = (e) => {
     e.preventDefault();
@@ -222,7 +223,7 @@ function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done })
 function banTool(x, refresh) {
   const days = el('select', { ariaLabel: t('칸 이름/제한 기간') }, ...BAN_DAYS.map((d) => el('option', { value: d, textContent: d ? `${d}일` : t('칸 이름/영구 제한') })));
   const all = el('input', { type: 'checkbox' });
-  const ok = button(t('버튼/제한하기'), async () => await ask(`${x.name} · ${days.selectedOptions[0].textContent}\n${t(all.checked ? '알림/제한하고 글 지우기 확인' : '알림/이용 제한 확인')}`, t('버튼/제한하기')) && run(ok, async () => {
+  const ok = button(t('버튼/제한하기'), async () => await ask(`${x.name} · ${days.selectedOptions[0].textContent}\n${t(all.checked ? '알림/제한하고 글 지우기 확인' : '알림/이용 제한 확인')}`, t('버튼/제한하기'), { title: t('버튼/이용 제한'), danger: true }) && run(ok, async () => {
     const wipe = all.checked;
     await store.ban(x, Number(days.value));
     if (wipe) { await store.sweep(x); await refresh(); }
@@ -262,19 +263,20 @@ function iconAction(ico, label, onclick, cls = '') {
 // 신고, 삭제, 관리자 단추. 로그인하지 않으면 나오지 않습니다.
 function actions(x, refresh) {
   if (!me || x.saved) return [];
-  const list = [];
+  const list = [], isPost = x.col === 'posts';
   const link = (key, fn, why) => { const b = button(t(key), async () => (!why || await ask(t(why), t(key))) && fn(b), 'bd-link'); list.push(b); };
-  const icoBtn = (ico, key, fn, why, cls = '') => { const b = iconAction(ico, t(key), async () => (!why || await ask(t(why), t(key))) && fn(b), cls); list.push(b); };
+  const icoBtn = (ico, key, fn, cls = '') => { const b = iconAction(ico, t(key), () => fn(b), cls); list.push(b); };
+  const sure = () => ask(t(isPost ? '알림/삭제 확인' : '알림/댓글 삭제 확인'), t('버튼/삭제하기'), { title: t(isPost ? '칸 이름/글 삭제' : '칸 이름/댓글 삭제'), danger: true });
   if (x.uid !== me.uid && !x.hidden) link('버튼/신고', (b) => run(b, async () => { await store.report(x); say('알림/신고한 뒤'); b.remove(); }, '알림/이미 신고했을 때'), '알림/신고 확인');
-  if (x.uid === me.uid || me.admin) icoBtn('del', '버튼/삭제', (b) => run(b, async () => { await store.remove(x); await refresh(); say('알림/삭제한 뒤'); }), '알림/삭제 확인', 'is-danger');
+  if (x.uid === me.uid || me.admin) icoBtn('del', '버튼/삭제', async (b) => await sure() && run(b, async () => { await store.remove(x); await refresh(); say('알림/삭제한 뒤'); }), 'is-danger');
   if (me.admin && x.hidden) link('버튼/다시 보이기', (b) => run(b, async () => { await store.restore(x); await refresh(); say('알림/다시 보인 뒤'); }));
-  if (me.admin && x.col === 'posts' && !x.hidden) {
+  if (me.admin && isPost && !x.hidden) {
     icoBtn('pin', x.pin ? '버튼/고정 풀기' : '버튼/고정하기', (b) => {
       if (!x.pin && feeds[boardOf(x)].pinned.length >= MAX_PINS) return say('알림/고정한 글이 너무 많을 때');
       return run(b, async () => { await store.pin(x, !x.pin); await load(boardOf(x), { first: !x.pin }); say(x.pin ? '알림/고정을 푼 뒤' : '알림/고정한 뒤'); });
-    }, '', x.pin ? 'is-on' : '');
+    }, x.pin ? 'is-on' : '');
   }
-  if (me.admin && x.uid !== me.uid) list.push(...(x.col === 'posts' && !x.hidden ? tagTool(x) : []), ...banTool(x, refresh));
+  if (me.admin && x.uid !== me.uid) list.push(...(isPost && !x.hidden ? tagTool(x) : []), ...banTool(x, refresh));
   return list;
 }
 // 관리자는 파란 체크, 다른 이용자는 글을 쓸 때의 등급. 등급이 생기기 전에 쓴 글은 첫 등급으로 보입니다.
@@ -283,7 +285,7 @@ const who = (x) => [el('strong', { textContent: x.name }), x.staff ? staffMark()
 // 사진. 누르면 크게 보고 옆으로 넘깁니다. spots는 [넣을 상자, 그 상자에 들어갈 사진 번호들]입니다.
 const photoSpots = () => {
   const spots = [];
-  return { spots, photos: (nums) => { const box = el('div', { className: 'bd-pics' }); spots.push([box, nums]); return box; } };
+  return { spots, photos: ({ photos: nums, stack, align }) => { const box = el('div', { className: `bd-pics${stack ? ' is-stack' : ''}${align ? ` is-${align}` : ''}` }); spots.push([box, nums]); return box; } };
 };
 async function drawPhotos(spots, get) {
   let urls;
@@ -409,15 +411,24 @@ function likeButton(x, redraw) {
   const b = el('button', { type: 'button', className: 'bd-like' }, icon('heart'), el('span', { textContent: t('버튼/좋아요') }), num);
   const draw = () => { num.textContent = x.likes ? String(x.likes) : ''; b.setAttribute('aria-pressed', String(!!x.liked)); redraw(); };
   const show = (liked, likes) => { Object.assign(x, { liked, likes }); draw(); drawHot(); };
+  // 눌렀는지 취소했는지 바로 알립니다. 취소는 다른 색입니다.
+  const tell = (on) => {
+    const now = on && store.quota();
+    toast(`${t(on ? '알림/좋아요를 누른 뒤' : '알림/좋아요를 취소한 뒤')}${now ? ` ${t('알림/오늘 남은 좋아요')} ${now.like.left}/${now.like.max}` : ''}`, { cancel: !on, icon: on ? '♥' : '♡' });
+  };
   b.onclick = () => {
     if (!me) return openPanel();
-    if (x.undo) { clearTimeout(x.undo); x.undo = 0; return show(true, x.likes + 1); }
-    if (!x.liked) return run(b, async () => show(true, await store.like(x, true)));
+    if (x.undo) { clearTimeout(x.undo); x.undo = 0; show(true, x.likes + 1); return tell(true); }
+    if (!x.liked) return run(b, async () => { show(true, await store.like(x, true)); tell(true); });
     show(false, x.likes - 1);
-    x.undo = setTimeout(() => {
+    tell(false);
+    x.undo = setTimeout(async () => {
       x.undo = 0;
-      run(b, async () => { try { show(false, await store.like(x, false)); } catch (e) { show(true, x.likes + 1); throw e; } });
+      b.disabled = true;
+      try { show(false, await store.like(x, false)); } catch (e) { show(true, x.likes + 1); failed(e); }
+      b.disabled = false;
     }, UNDO);
+    return undefined;
   };
   draw();
   return { button: b, check: async () => { if (me && x.liked === undefined) { x.liked = await store.liked(x); draw(); } } };
@@ -469,7 +480,7 @@ function headOf(x) {
   drawn.set(x.id, drawNums);
   drawNums();
   return { drawNums, head: {
-    key: dayKey.format(x.at), id: x.id, tag: x.tag ?? '', title: x.title, pics: x.photos ? `${t('칸 이름/사진 이름')} ${x.photos}` : '', who: who(x), date: dayKey.format(x.at).slice(0, 10),
+    key: dayKey.format(x.at), id: x.id, tag: x.tag ?? '', title: x.title, pics: x.photos ? `${t('칸 이름/사진 이름')} ${x.photos}` : '', who: who(x), date: dayKey.format(x.at).slice(0, 10), at: endFmt.format(x.at), edited: x.editedAt ? t('알림/고친 표시') : '',
     pin: x.pin ? t('알림/고정 표시') : '', thumb: x.thumb && `data:image/jpeg;base64,${x.thumb}`, nums,
   } };
 }
@@ -529,10 +540,10 @@ function postRow(x) {
     form.querySelector('.bd-title-in').focus();
   };
   const sources = x.sources?.length ? el('p', { className: 'bd-src' }, el('span', { textContent: t('칸 이름/출처') }), ...x.sources.map((href) => el('a', { href, target: '_blank', rel: 'noopener nofollow', textContent: new URL(href).hostname.replace(/^www\./, '') }))) : null;
-  // 소식의 앨범 표지(cover.js)와 음원 서비스 아이콘(music.js). 마우스를 올리면 이름이 나옵니다.
-  const listen = ({ name, href, icon, light, exact }) => {
-    const label = name + t(exact ? '버튼/앨범 듣기' : '버튼/다른 곳에서 듣기');
-    const a = el('a', { className: 'bd-ico-btn', href, target: '_blank', rel: 'noopener noreferrer nofollow', ariaLabel: label }, ...(light ? [[icon, 'on-dark'], [light, 'on-light']] : [[icon, '']]).map(([src, className]) => el('img', { src, className, alt: '', width: 32, height: 32, loading: 'lazy' })));
+  // 소식의 앨범 표지(cover.js)와 음원 서비스 아이콘(music.js). 마우스를 올리면 이름이 나옵니다. Apple Music은 표지 아래 공식 배지로만 보입니다.
+  const listen = ({ name, href, icon: src }) => {
+    const label = name + t('버튼/다른 곳에서 듣기');
+    const a = el('a', { className: 'bd-ico-btn', href, target: '_blank', rel: 'noopener noreferrer nofollow', ariaLabel: label }, el('img', { src, alt: '', width: 32, height: 32, loading: 'lazy' }));
     a.dataset.tip = label;
     return a;
   };
@@ -542,7 +553,7 @@ function postRow(x) {
   const editBtn = me && me.uid === x.uid ? iconAction('edit', t('버튼/고치기'), startEdit) : null;
   const node = makeRow({
     ...head,
-    body: [cover, text, video, sources, el('div', { className: 'bd-act' }, el('time', { className: 'bd-meta', dateTime: x.at.toISOString(), textContent: `${fmt.format(x.at)}${x.editedAt ? ` (${t('알림/고친 표시')})` : ''}` }), x.saved ? null : like.button, shareBtn, ...(editBtn ? [editBtn] : []), ...actions(x, async () => { const f = feeds[boardOf(x)]; for (const k of ['posts', 'pinned', 'hots', 'all']) if (Array.isArray(f[k])) f[k] = f[k].filter((y) => y.id !== x.id); show(boardOf(x)); })),
+    body: [cover, text, video, sources, el('div', { className: 'bd-act' }, x.saved ? null : like.button, shareBtn, ...(editBtn ? [editBtn] : []), ...actions(x, async () => { const f = feeds[boardOf(x)]; for (const k of ['posts', 'pinned', 'hots', 'all']) if (Array.isArray(f[k])) f[k] = f[k].filter((y) => y.id !== x.id); show(boardOf(x)); })),
       el('div', { className: 'bd-replies' }, el('div', { className: 'bd-replies-head' }, el('h3', { textContent: t('버튼/댓글 보기') }), countBadge), comments, reply)],
   });
   node.post = x; // 검색할 때 봅니다(community.js).

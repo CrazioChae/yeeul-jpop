@@ -25,15 +25,15 @@ export const board = { now: !boardOn ? 'channel' : videoNo || postNo ? 'user' : 
 const makeFeed = (none) => ({ next: null, oldest: '', none, posts: [], pinned: [], hots: [], older: false, all: null, find: null, row: null, found: new Map() });
 export const feeds = { user: makeFeed('알림/글이 없을 때'), news: makeFeed('알림/소식이 없을 때') };
 
-// 게시판 글 한 줄. 유튜브 글의 모양은 scripts/pages.mjs의 postRow가 만들고, 둘은 같은 모양입니다. key는 순서를 정하는 날짜입니다.
-export function makeRow({ key, id, tag: name, title, who, date, body, pics, thumb, pin, nums }) {
+// 게시판 글 한 줄. 유튜브 글의 모양은 scripts/pages.mjs의 postRow가 만들고, 둘은 같은 모양입니다. key는 순서를 정하는 날짜, at은 날짜에 마우스를 올리면 나오는 시각, edited는 고친 글의 표시입니다.
+export function makeRow({ key, id, tag: name, title, who, date, body, pics, thumb, pin, nums, at, edited }) {
   const picture = (src) => el('img', { className: 'cb-thumb', src, alt: pics ?? '', width: 56, height: 56 });
   const dl = el('details', {},
     el('summary', {},
       name ? el('span', { className: 'cb-tag', textContent: name }) : null,
       el('span', { className: 'cb-title' }, pin ? el('span', { className: 'cb-pin', textContent: pin }) : null, title),
       thumb ? picture(thumb) : pics ? el('span', { className: 'cb-pics', textContent: pics }) : null,
-      el('span', { className: 'cb-meta' }, el('span', { className: 'cb-who' }, ...[who].flat()), el('time', { dateTime: date, textContent: day(date) }), nums ?? null)),
+      el('span', { className: 'cb-meta' }, el('span', { className: 'cb-who' }, ...[who].flat()), el('time', { dateTime: date, textContent: day(date), title: at ?? '' }), edited ? el('span', { className: 'cb-edited', textContent: edited }) : null, nums ?? null)),
     el('div', { className: 'cb-body' }, ...body.filter(Boolean)));
   const row = el('div', { className: 'cb-row' }, dl);
   Object.assign(row.dataset, { key, id, tag: name });

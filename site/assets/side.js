@@ -1,6 +1,7 @@
-// 왼쪽 위 회원 단추로 여는 메뉴. 로그인한 사람의 등급·출석, 알림, 내 정보, 받은 댓글, 관리자 페이지(관리자 전용)와 로그아웃만 보입니다. 글은 문구/14-회원.md에서 옵니다.
+// 왼쪽 위 회원 단추로 여는 메뉴. 로그인한 사람의 등급·출석과 오늘 남은 횟수, 알림, 내 정보, 관리자 페이지(관리자 전용)와 로그아웃만 보입니다. 받은 댓글은 알림과 내 정보에 있습니다. 글은 문구/14-회원.md에서 옵니다.
 import { open, signOut, store, watch } from './account.js';
 import { adminMark, dayNo } from './design.js';
+import { goal, quotaLine, ring } from './grade.js';
 import { $, badge, config, el, flag, fmt, grades, levelOf, staffMark, t } from './ui.js';
 const dlg = $('#side'), box = $('#side-me'), btn = $('#side-open');
 const guestSvg = btn?.innerHTML ?? '';
@@ -95,27 +96,20 @@ function draw(u) {
   }
   const { me } = u;
   setTrigger(me);
-  const lv = levelOf(me.days), next = grades[lv];
-  const progress = next
-    ? el('div', { className: 'side-att' },
-      el('div', { className: 'side-att-row' }, el('span', { textContent: `${t('회원/다음 등급까지')} · Lv.${lv + 1} ${next.name}` }), el('strong', { textContent: `${t('회원/출석 일수')} ${Math.min(me.days, next.days)}/${next.days}일` })),
-      el('progress', { value: Math.min(me.days, next.days), max: next.days }))
-    : el('div', { className: 'side-att' }, el('div', { className: 'side-att-row' }, el('span', { textContent: t('회원/가장 높은 등급일 때') }), el('strong', { textContent: `${t('회원/출석 일수')} ${me.days}일` })));
+  quota = quotaLine();
 
   const profile = el('div', { className: 'side-profile' },
     el('div', { className: 'side-who' },
       el('span', { className: 'side-ava', textContent: [...me.name][0], ariaHidden: 'true' }),
-      el('div', {}, el('strong', {}, me.name, me.admin ? staffMark() : null), badge(lv))),
-    progress);
+      el('div', {}, el('strong', {}, me.name, me.admin ? staffMark() : null), badge(levelOf(me.days)))),
+    el('div', { className: 'side-att' }, ring(me.days), el('div', { className: 'me-goal' }, ...goal(me.days))),
+    quota);
 
   alertPill = el('span', { className: 'side-pill', hidden: true });
   alertList = el('ul', { className: 'side-al-list' }, alertNote('메뉴/불러오는 중'));
   const alerts = el('section', { className: 'side-alerts', ariaLabel: t('메뉴/알림') },
-    el('div', { className: 'side-al-head' }, el('h3', { textContent: t('메뉴/알림') }), alertPill, el('a', { href: 'me.html#alerts', textContent: t('메뉴/알림 설정') })), alertList);
-  const onMe = isMePage(), onInbox = onMe && location.hash === '#inbox';
-  const menu = el('div', { className: 'side-group' },
-    navLink('me.html', '메뉴/내 정보', 'user', onMe && !onInbox),
-    navLink('me.html#inbox', '메뉴/받은 댓글', 'inbox', onInbox));
+    el('div', { className: 'side-al-head' }, el('h3', { textContent: t('메뉴/알림') }), alertPill, el('a', { href: 'me.html#alerts', textContent: `${t('메뉴/알림 설정')} →` })), alertList);
+  const menu = el('div', { className: 'side-group' }, navLink('me.html', '메뉴/내 정보', 'user', isMePage()));
 
   const adminBox = me.admin ? adminLink() : null;
 
@@ -131,11 +125,18 @@ function draw(u) {
 // 예전에 방문자 수와 문의 간격을 세려고 기기에 남긴 날짜입니다. 이제 쓰지 않으므로 지웁니다.
 try { for (const key of ['yeeul-visit', 'yeeul-contact']) localStorage.removeItem(key); } catch { /* 저장소를 막아 둔 브라우저 */ }
 
-let watching = false, now = null; // now는 메뉴에 그려 둔 회원
+let watching = false, now = null, quota = null; // now는 메뉴에 그려 둔 회원, quota는 오늘 남은 횟수를 보이는 줄
 function show() {
   dlg.showModal();
   btn.setAttribute('aria-expanded', 'true');
-  if (watching) { if (alertList && now) drawAlerts(now); return; }
+  if (watching) {
+    if (!alertList || !now) return;
+    const line = quotaLine(); // 그사이 좋아요를 누르거나 글을 올렸을 수 있습니다.
+    quota.replaceWith(line);
+    quota = line;
+    drawAlerts(now);
+    return;
+  }
   if (config && !flag()) return guest(); // 로그인한 적이 없는 기기에서는 로그인 도구를 불러오지 않습니다.
   watching = true;
   box.replaceChildren(note('메뉴/불러오는 중'));
