@@ -430,11 +430,15 @@ html[data-theme="dark"] .bd-ico-btn.is-danger:focus-visible { color: #fca5a5; }
 
 /* 소식의 앨범 표지 */
 .bd-cover { display: grid; grid-template-columns: minmax(0, 280px) auto; justify-content: start; gap: 8px 10px; width: 100%; margin: 4px 0 14px; }
-.bd-cover img { width: 100%; max-width: none; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 12px; border: 1px solid var(--paper-line); }
+.bd-cover > img { width: 100%; max-width: none; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 12px; border: 1px solid var(--paper-line); }
 .bd-cover figcaption { grid-column: 1 / -1; font-size: var(--t-sm); color: var(--ink-soft); overflow-wrap: anywhere; }
+.bd-apple { grid-column: 1 / -1; justify-self: start; padding: 4px 4px 4px 0; line-height: 0; }
+.bd-apple img { width: auto; height: 40px; }
 .bd-listen { display: flex; flex-direction: column; gap: 4px; }
 .bd-listen .bd-ico-btn { width: 40px; height: 40px; }
-.bd-listen svg { width: 26px; height: 26px; }
+.bd-listen img { width: 32px; height: 32px; object-fit: contain; border-radius: 8px; }
+.bd-listen img[src$="spotify.svg"] { box-sizing: border-box; padding: 4px; background: #fff; }
+html[data-theme="dark"] .bd-listen .on-light, html[data-theme="light"] .bd-listen .on-dark { display: none; }
 /* 이름은 아이콘 옆에 보입니다. 좁은 화면에서는 잘리지 않게 앨범 쪽에 보입니다. */
 .bd-listen .bd-ico-btn::after { left: calc(100% + 6px); bottom: 50%; z-index: 2; transform: translate(-4px, 50%); }
 .bd-listen .bd-ico-btn:is(:hover, :focus-visible)::after { transform: translate(0, 50%); }
