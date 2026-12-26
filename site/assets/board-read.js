@@ -2,7 +2,7 @@
 // 볼 수 있는 글은 firebase/firestore.rules가 정합니다(숨긴 글은 오지 않습니다).
 import { firestore } from './design.js';
 const PAGE = 20;
-const value = (v) => ('integerValue' in v ? Number(v.integerValue) : 'timestampValue' in v ? new Date(v.timestampValue) : 'arrayValue' in v ? (v.arrayValue.values ?? []).map(value) : v.stringValue ?? v.booleanValue ?? v.bytesValue ?? null);
+const value = (v) => ('mapValue' in v ? Object.fromEntries(Object.entries(v.mapValue.fields ?? {}).map(([k, x]) => [k, value(x)])) : 'integerValue' in v ? Number(v.integerValue) : 'timestampValue' in v ? new Date(v.timestampValue) : 'arrayValue' in v ? (v.arrayValue.values ?? []).map(value) : v.stringValue ?? v.booleanValue ?? v.bytesValue ?? null);
 
 export function reader(config) {
   const base = firestore(config);
@@ -24,11 +24,13 @@ export function reader(config) {
     } });
     return got.flatMap(({ document: d }) => (d ? [item(col, d)] : []));
   };
+  // 글 번호는 최신순이라, 예약한 소식은 지금보다 앞 번호입니다. 정한 시각이 될 때까지 건너뜁니다. 기기의 시계가 조금 늦을 수 있어 1분을 더 봅니다.
+  const soon = () => String(9999999999999 - Date.now() - 6e4).padStart(13, '0');
   const shown = { hidden: { booleanValue: false } }, of = (board) => ({ ...shown, board: { stringValue: board } });
   return {
     // 글 번호가 최신순이라 번호 순서대로 읽으면 새 글부터 나옵니다.
     async list(after, board) {
-      const got = await rows('posts', of(board), PAGE, after);
+      const got = await rows('posts', of(board), PAGE, after ?? (board === 'news' ? soon() : undefined));
       return { items: got, last: got.at(-1)?.id, oldest: got.at(-1)?.at, more: got.length === PAGE };
     },
     pins: (board) => rows('posts', { ...of(board), pin: { booleanValue: true } }, 3),

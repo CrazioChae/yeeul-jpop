@@ -231,7 +231,7 @@ await no('남의 글 지우기', F.deleteDoc(F.doc(as('bob'), 'posts', p1)));
     return b.commit();
   };
   await yes('좋아요', like('lik', p, 1)); await no('두 번 좋아요', like('lik', p, 1)); await yes('다른 사람도 좋아요', like('lok', p, 1));
-  await no('내 글에 좋아요', like('own', p, 1)); await no('숨긴 글에 좋아요', like('lik', h, 1)); await no('제한된 사람의 좋아요', like('ban', p, 1)); await no('가입하지 않은 사람', like('zed', p, 1));
+  await yes('내 글에 좋아요', like('own', p, 1, { hot: true })); await no('내 글에 두 번 좋아요', like('own', p, 1, { hot: true })); await yes('내 글 좋아요 취소', like('own', p, -1)); await no('숨긴 글에 좋아요', like('lik', h, 1)); await no('제한된 사람의 좋아요', like('ban', p, 1)); await no('가입하지 않은 사람', like('zed', p, 1));
   await no('기록 없이 숫자만', like('cat', p, 1, { doc: false })); await no('숫자 없이 기록만', like('cat', p, 1, { post: false })); await no('한 번에 5', like('cat', p, 5)); await no('남의 이름으로', like('cat', p, 1, { key: 'dan' })); await no('좋아요에 다른 값', like('cat', p, 1, { x: { a: 1 } }));
   await no('안 누르고 취소', like('cat', p, -1)); await no('숫자만 취소', like('lik', p, -1, { doc: false })); await no('기록만 취소', like('lik', p, -1, { post: false }));
   await yes('내 좋아요 보기', F.getDoc(F.doc(as('lik'), 'likes', `${p}_lik`))); await yes('안 누른 글의 내 좋아요 보기', F.getDoc(F.doc(as('cat'), 'likes', `${p}_cat`))); await no('남의 좋아요 보기', F.getDoc(F.doc(as('cat'), 'likes', `${p}_lik`)));
@@ -316,6 +316,20 @@ for (const [name, db] of [['로그인 안 한 사람', guest()], ['일반 이용
   await no(`문의 목록: ${name}`, F.getDocs(F.collection(db, 'contacts')));
   await no(`문의 지우기: ${name}`, F.deleteDoc(ref1(db)));
   await no(`디자인 바꾸기: ${name}`, F.setDoc(F.doc(db, 'settings', 'design'), { json: '{}', prev: '{}', at: now() }));
+}
+// 제보
+{
+  const tip = (x = {}, { gate = true, id = rand() + rand(), at = now() } = {}) => { const db = guest(), b = F.writeBatch(db); b.set(F.doc(db, 'tips', id), { topic: '기타 제보', link: '', note: '내용', state: 'new', createdAt: at, ...x }); if (gate) b.set(F.doc(db, 'gate', 'tip'), { at: now() }); return b.commit(); };
+  const calmTip = () => raw((db) => F.setDoc(F.doc(db, 'gate', 'tip'), { at: old() }));
+  await no('간격 기록 없이 제보', tip({}, { gate: false }));
+  for (const [k, x] of Object.entries({ '빈 내용': { note: ' ' }, '긴 내용': { note: 'a'.repeat(1001) }, '빈 주제': { topic: '' }, '긴 주제': { topic: 'a'.repeat(31) }, '스크립트 주소': { link: 'javascript:alert(1)' }, '처리한 제보': { state: 'done' }, '다른 칸': { x: 1 } })) await no(`제보: ${k}`, tip(x));
+  await no('제보 시각 속이기', tip({}, { at: old() })); await yes('제보 보내기', tip({ link: 'https://example.com/1' }, { id: 'tip1' })); await no('20초 안에 또 제보', tip()); await calmTip(); await no('남의 제보 덮어쓰기', tip({ note: '바꿈' }, { id: 'tip1' })); await yes('20초 뒤 제보', tip());
+  await no('다른 간격 기록 만들기', F.setDoc(F.doc(guest(), 'gate', 'etc'), { at: now() }));
+  for (const [k, db] of [['로그인 안 한 사람', guest()], ['일반 이용자', as('ann')]]) { await no(`제보 읽기: ${k}`, F.getDoc(F.doc(db, 'tips', 'tip1'))); await no(`제보 목록: ${k}`, F.getDocs(F.collection(db, 'tips'))); await no(`제보 지우기: ${k}`, F.deleteDoc(F.doc(db, 'tips', 'tip1'))); }
+  const one = F.doc(as('boss'), 'tips', 'tip1');
+  await yes('관리자 제보 목록', F.getDocs(F.query(F.collection(as('boss'), 'tips'), F.orderBy('createdAt', 'desc'), F.limit(30)))); await yes('새 제보 수', F.getDocs(F.query(F.collection(as('boss'), 'tips'), F.where('state', '==', 'new'), F.limit(100)))); await yes('제보 처리 끝', F.updateDoc(one, { state: 'done', doneAt: now() })); await no('제보 내용 고치기', F.updateDoc(one, { note: 'x' })); await yes('제보 지우기', F.deleteDoc(one));
+  const flagged = (uid) => F.getDocs(F.query(F.collection(as(uid), 'posts'), F.where('reports', '>', 0), F.orderBy('reports', 'desc'), F.limit(50)));
+  await yes('관리자 신고된 글 목록', flagged('boss')); await no('회원이 신고된 글 목록', flagged('ann'));
 }
 const boss = as('boss');
 await yes('관리자 문의 목록', F.getDocs(F.query(F.collection(boss, 'contacts'), F.orderBy('createdAt', 'desc'))));
@@ -472,6 +486,10 @@ await yes('탈퇴할 때 글 10개와 사진 30장 한꺼번에 지우기', clea
   await yes('관리자는 20초를 기다리지 않음', write('boss', news({ sources: [link, link, link] })));
   await rest('nws'); await no('회원이 소식 올리기', write('nws', news()));
   await rest('nws'); await no('회원 글에 출처', write('nws', { sources: [link] }));
+  const cover = { img: 'https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/a1/c5/24/x/A.jpg/600x600bb.jpg', link: 'https://music.apple.com/kr/album/%E6%98%A5-single/1681216905', name: '가수 - 앨범' };
+  const badCovers = { '다른 사이트 그림': { img: 'https://evil.example/a.jpg' }, '주소를 흉내 낸 그림': { img: 'https://is1-ssl.mzstatic.com.evil.example/image/thumb/a.jpg' }, '스크립트 링크': { link: 'javascript:alert(1)' }, '다른 링크': { link: 'https://evil.example/kr/album/1' }, '빈 이름': { name: ' ' }, '다른 칸': { x: 1 }, '긴 주소': { img: `${cover.img}${'a'.repeat(400)}` } };
+  await yes('앨범 표지가 있는 소식', write('boss', news({ cover }))); await rest('nws'); await no('회원 글에 앨범 표지', write('nws', { cover })); await no('글자로 된 표지', write('boss', news({ cover: 'x' })));
+  for (const [k, x] of Object.entries(badCovers)) await no(`이상한 앨범 표지: ${k}`, write('boss', news({ cover: { ...cover, ...x } })));
   await rest('nws'); await no('회원 글에 AI 표시', write('nws', { ai: true }));
   for (const sources of [[], [link, link, link, link], ['javascript:alert(1)'], [5], link, [`https://${'a'.repeat(500)}`]]) await no(`이상한 출처 ${JSON.stringify(sources).slice(0, 30)}`, write('boss', news({ sources })));
   await yes('방문자가 소식 목록 보기', Q(guest(), 'posts', F.where('hidden', '==', false), F.where('board', '==', 'news'), F.limit(20)));
@@ -486,12 +504,43 @@ await yes('탈퇴할 때 글 10개와 사진 30장 한꺼번에 지우기', clea
   await yes('서명이 맞는 초안', draft({}, { at }));
   await no('같은 기사의 초안을 다시', draft({}, { at }));
   await no('다른 열쇠로 서명', draft({}, { by: 'b'.repeat(64) })); await no('서명 없이', draft({}, { sig: '' })); await no('다른 초안의 서명', draft({}, { sig: sha(`${key}|${at}|초안|내용`) }));
+  await yes('앨범 표지가 있는 초안', draft({ cover })); await no('이상한 앨범 표지가 있는 초안', draft({ cover: { ...cover, link: 'https://evil.example/' } }));
   await no('바로 올린 것으로 표시한 초안', draft({ state: 'posted' })); await no('긴 초안', draft({ body: '가'.repeat(1001) })); await no('출처 없는 초안', draft({ sources: [] })); await no('다른 칸이 있는 초안', draft({ board: 'news' }));
   const list = (db) => Q(db, 'drafts', F.where('state', '==', 'new'), F.limit(100));
   await no('방문자가 초안 보기', list(guest())); await no('회원이 초안 보기', list(as('nws'))); await yes('관리자가 초안 보기', list(as('boss')));
   const mark = (uid, x) => F.updateDoc(F.doc(as(uid), 'drafts', at), x);
   await no('회원이 초안 버리기', mark('nws', { state: 'dropped', doneAt: now() })); await no('초안의 서명 바꾸기', mark('boss', { sig: 'x' }));
   await yes('관리자가 초안 버리기', mark('boss', { state: 'dropped', doneAt: now() })); await no('버린 기사의 초안을 다시', draft({}, { at }));
+
+  // 예약
+  const T = F.Timestamp.fromMillis, H = 36e5, when = (ms, x = {}, uid = 'boss') => write(uid, news({ createdAt: T(ms), ...x }), { id: pid(ms) });
+  const soon = Date.now() + 2 * H, bid = pid(soon);
+  await yes('소식 예약', write('boss', news({ createdAt: T(soon) }), { id: bid })); await rest('nws'); await no('회원이 예약', when(soon, {}, 'nws')); await rest('nws'); await no('회원이 자유글 예약', write('nws', { createdAt: T(soon) }, { id: pid(soon) }));
+  await no('유튜브 게시판에 예약', write('boss', { board: 'channel', createdAt: T(soon) }, { id: pid(soon) })); await no('지난 시각으로 예약', when(Date.now() - 5 * H)); await no('두 달 뒤로 예약', when(Date.now() + 60 * 864e5));
+  await no('번호와 시각이 다른 예약', write('boss', news({ createdAt: T(soon) }), { id: pid(soon + H) })); await no('번호만 앞당긴 소식', write('boss', news(), { id: pid(soon) }));
+  await no('방문자가 예약한 소식 열기', F.getDoc(F.doc(guest(), 'posts', bid))); await no('회원이 예약한 소식 열기', F.getDoc(F.doc(as('nws'), 'posts', bid))); await yes('관리자가 예약한 소식 열기', F.getDoc(F.doc(as('boss'), 'posts', bid)));
+  await yes('예약 목록', Q(as('boss'), 'posts', F.where('hidden', '==', false), F.where('board', '==', 'news'), F.orderBy(F.documentId()), F.endAt(String(9999999999999 - Date.now())), F.limit(100)));
+  const d2 = id(), up = (uid, x) => F.updateDoc(F.doc(as(uid), 'drafts', d2), x), back = { title: '고침', body: '고친 내용', tag: '공연', sources: [link], state: 'new', doneAt: F.deleteField(), post: F.deleteField() };
+  await yes('초안', draft({}, { at: d2 })); await no('예약하지 않은 초안의 내용 바꾸기', up('boss', { ...back })); await yes('초안을 예약으로', up('boss', { state: 'posted', doneAt: now(), post: bid }));
+  await no('회원이 예약 취소', up('nws', back)); await no('빈 제목으로 되돌리기', up('boss', { ...back, title: '' })); await no('이상한 출처로 되돌리기', up('boss', { ...back, sources: ['x'] })); await no('이상한 표지로 되돌리기', up('boss', { ...back, cover: { img: 'x' } })); await yes('예약 취소', up('boss', { ...back, cover })); await yes('예약한 글 지우기', F.deleteDoc(F.doc(as('boss'), 'posts', bid)));
+
+  // PC의 상태와 불러오기 요청
+  let tick = Date.now();
+  const say = (x = {}, { by = key, db = guest(), sig, more = {} } = {}) => { const d = { state: 'ready', n: 0, t: ++tick, ask: 0, doneAt: 0, pub: 'P', ...x }; return F.setDoc(F.doc(db, 'settings', 'newsState'), { ...d, ask: T(d.ask), doneAt: T(d.doneAt), at: now(), sig: sig ?? sha(`${by}|state|${d.state}|${d.n}|${d.t}|${d.ask}|${d.doneAt}|${d.pub}`), ...more }); };
+  const call = (uid, x = {}) => F.setDoc(F.doc(as(uid), 'settings', 'newsAsk'), { at: now(), ...x });
+  await no('PC가 연결되기 전의 요청', call('boss')); await no('틀린 열쇠의 상태', say({}, { by: 'b'.repeat(64) })); await yes('PC 상태', say());
+  await no('예전 상태를 다시 보내기', say({ t: tick })); await no('시각이 먼 상태', say({ t: Date.now() + 36e5 })); await no('모르는 상태', say({ state: 'x' })); await no('다른 칸', say({}, { more: { x: 1 } })); await no('관리자도 서명 없이는', say({}, { db: as('boss'), sig: 'x' }));
+  await no('방문자가 상태 보기', F.getDoc(F.doc(guest(), 'settings', 'newsState'))); await no('회원이 상태 보기', F.getDoc(F.doc(as('nws'), 'settings', 'newsState'))); await yes('관리자가 상태 보기', F.getDoc(F.doc(as('boss'), 'settings', 'newsState')));
+  await no('회원이 요청', call('nws')); await no('방문자가 요청', F.setDoc(F.doc(guest(), 'settings', 'newsAsk'), { at: now() })); await no('다른 칸이 있는 요청', call('boss', { x: 1 })); await yes('관리자가 요청', call('boss')); await no('끝나기 전에 다시 요청', call('boss'));
+  await yes('PC가 요청 읽기', F.getDoc(F.doc(guest(), 'settings', 'newsAsk'))); const asked = (await F.getDoc(F.doc(guest(), 'settings', 'newsAsk'))).data().at.toMillis();
+  await yes('만드는 중', say({ state: 'busy' })); await no('만드는 중에 요청', call('boss')); await yes('끝남', say({ ask: asked, n: 3, doneAt: Date.now() })); await yes('끝난 뒤 다시 요청', call('boss'));
+  await yes('쉬는 중', say({ state: 'off', ask: Date.now() + 1000 })); await no('쉬는 중에 요청', call('boss'));
+  await yes('다시 켬', say({ ask: Date.now() + 1000 })); await raw((db) => F.updateDoc(F.doc(db, 'settings', 'newsState'), { at: T(Date.now() - 13 * 6e4) })); await no('PC가 꺼졌을 때 요청', call('boss'));
+
+  // 알림
+  const push = (uid, x = {}, at = id()) => F.setDoc(F.doc(uid ? as(uid) : guest(), 'pushes', at), { box: 'abc', at: now(), ...x }), mine = id();
+  await yes('관리자가 알림 켜기', push('boss', {}, mine)); await yes('다시 저장', push('boss', { box: 'x' }, mine)); await no('회원이 알림 켜기', push('nws')); await no('방문자가 알림 켜기', push('')); await no('긴 값', push('boss', { box: 'a'.repeat(2001) })); await no('다른 칸이 있는 알림', push('boss', { uid: 'x' }));
+  await yes('PC가 알림 목록 읽기', Q(guest(), 'pushes', F.limit(50))); await no('한꺼번에 많이 읽기', Q(guest(), 'pushes', F.limit(51))); await no('회원이 알림 끄기', F.deleteDoc(F.doc(as('nws'), 'pushes', mine))); await yes('알림 끄기', F.deleteDoc(F.doc(as('boss'), 'pushes', mine)));
 }
 console.log(`${n}개 가운데 ${n - bad}개 통과`);
 await env.cleanup();

@@ -1,4 +1,5 @@
 // 관리자 페이지. 협업 문의와 이용 제한을 보고, 아티스트 소식을 검수하고, 홈페이지 디자인을 바꿉니다. 화면의 글은 문구/13-관리자.md에서 옵니다.
+import { covers, local as korean } from './cover.js';
 import { flag, problem } from './ui.js';
 import { ACCENTS, DEFAULT, OPTIONS, markAdmin, paint, sanitize } from './design.js';
 const $ = (s) => document.querySelector(s);
@@ -7,22 +8,65 @@ const t = (k) => TXT[k] ?? k;
 const nav = $('#ad-nav'), side = $('#ad-side'), main = $('#ad-main'), out = $('#ad-out');
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 const fmt = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short' });
-let store = null, turn;
+let store = null, turn, toastTimer;
+
+const ERR_KEYS = new Set([
+  '저장하지 못했을 때', '로그인하지 못했을 때', '불러오지 못했을 때', '복사하지 못했을 때',
+  '소식 출처가 잘못됐을 때', '소식에 쓸 수 없는 내용이 있을 때', '별명이 없을 때', '권한이 없을 때',
+  '예약 시각이 잘못됐을 때', '이미 올라간 예약일 때', '앨범을 찾지 못했을 때', '요청 off', '요청 gone', '요청 busy', '요청 asked',
+]);
+
+const ICONS = {
+  '협업 문의': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
+  제보: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4.5L17 13H5"/></svg>',
+  '이용 제한': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7v5c0 5 3.5 8.5 8 9.5 4.5-1 8-4.5 8-9.5V7z"/><path d="M9.5 9.5 14.5 14.5M14.5 9.5l-5 5"/></svg>',
+  '소식 검수': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M8 9h7M8 13h7M8 17h4"/></svg>',
+  '디자인': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9.5" cy="9.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.5" cy="9.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="14" r="1.2" fill="currentColor" stroke="none"/><path d="M9 15.5a2 2 0 0 0 2 2"/></svg>',
+};
 
 function el(tag, props = {}, ...kids) {
-  const n = Object.assign(document.createElement(tag), props);
+  const { dataset, ...rest } = props;
+  const n = Object.assign(document.createElement(tag), rest);
+  if (dataset) Object.assign(n.dataset, dataset);
   n.append(...kids.filter((k) => k != null));
   return n;
 }
 const button = (key, onclick, cls = 'btn btn-ghost') => el('button', { type: 'button', className: cls, textContent: t(`버튼/${key}`), onclick });
 const empty = (key) => el('p', { className: 'ad-empty', textContent: t(key) });
 const box = (title, ...kids) => el('div', { className: 'box' }, el('h2', { className: 'sec-title', textContent: t(title) }), ...kids);
-const say = (key) => { out.textContent = key ? t(`알림/${key}`) : ''; };
+const badgeCount = (n) => el('span', { className: 'ad-count', textContent: String(n) });
+const panelHead = (titleKey, countNode, action = null, extra = '') => el('header', { className: `ad-head${extra ? ` ${extra}` : ''}` },
+  el('div', { className: 'ad-head-left' }, el('h2', { className: 'ad-title', textContent: t(titleKey) }), countNode),
+  action);
+
+function say(key) {
+  clearTimeout(toastTimer);
+  if (!key) {
+    out.textContent = '';
+    delete out.dataset.tone;
+    return;
+  }
+  const err = ERR_KEYS.has(key);
+  out.dataset.tone = err ? 'err' : 'ok';
+  out.textContent = t(`알림/${key}`);
+  toastTimer = setTimeout(() => {
+    out.textContent = '';
+    delete out.dataset.tone;
+  }, err ? 6500 : 4200);
+}
+
 async function run(btn, fn, fail = '저장하지 못했을 때') {
   if (btn.disabled) return;
   btn.disabled = true;
   say('');
   try { await fn(); } catch (e) { console.warn(e.code ?? e.message); say(fail); } finally { btn.disabled = false; }
+}
+
+function setNavBadge(tabBtn, count) {
+  let b = tabBtn.querySelector('.nav-badge');
+  if (!count) { b?.remove(); return; }
+  if (!b) { b = el('span', { className: 'nav-badge' }); tabBtn.append(b); }
+  b.textContent = String(count);
 }
 
 /* 로그인 */
@@ -38,70 +82,153 @@ function onUser(u) {
   main.replaceChildren();
   const leave = button('로그아웃', () => store.logout());
   if (u.state === 'denied') {
-    side.replaceChildren(el('div', { className: 'box' }, el('p', { textContent: t('알림/권한이 없을 때') }), el('p', { textContent: u.email }), el('pre', { className: 'code', textContent: u.uid }), leave));
+    side.replaceChildren(el('div', { className: 'box ad-auth-box' }, el('p', { textContent: t('알림/권한이 없을 때') }), el('p', { className: 'ad-auth-mail', textContent: u.email }), el('pre', { className: 'code', textContent: u.uid }), el('div', { className: 'btn-row' }, leave)));
     return undefined;
   }
   const login = button('로그인', () => run(login, () => store.login(), '로그인하지 못했을 때'), 'btn btn-main');
-  side.replaceChildren(el('div', { className: 'box' }, el('p', { textContent: t('화면 위쪽/로그인 안내') }), login));
+  side.replaceChildren(el('div', { className: 'box ad-auth-box' }, el('p', { textContent: t('화면 위쪽/로그인 안내') }), el('div', { className: 'btn-row' }, login)));
   if (u.state === 'error') say('불러오지 못했을 때');
   return undefined;
 }
 
+let byKey = {}; // 메뉴 이름 → 단추
+// 메뉴에 새로 온 수를 보입니다. 제보와 신고는 한 메뉴에 더해 보입니다.
+const waits = { 제보: 0, 신고: 0 };
+function navBadge(key, n) {
+  if (key in waits) { waits[key] = n; setNavBadge(byKey.제보, waits.제보 + waits.신고); } else setNavBadge(byKey[key], n);
+}
+
 function showTabs(email) {
-  const tabs = [['협업 문의', contacts], ['이용 제한', bans], ['소식 검수', news], ['디자인', design]].map(([key, draw]) => {
-    const b = button(key, () => {
-      tabs.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-      say('');
-      side.replaceChildren();
-      main.replaceChildren(empty('알림/불러오는 중'));
-      const mine = turn = {};
-      draw(() => mine === turn).catch((e) => { console.warn(e.code ?? e.message); if (mine === turn) { main.replaceChildren(); say('불러오지 못했을 때'); } });
-    }, '');
+  const tabs = [['협업 문의', contacts], ['제보', tips], ['이용 제한', bans], ['소식 검수', news], ['디자인', design]].map(([key, draw]) => {
+    const ico = el('span', { className: 'nav-ico', innerHTML: ICONS[key] ?? '' });
+    const lbl = el('span', { className: 'nav-lbl', textContent: t(`버튼/${key}`) });
+    const b = el('button', {
+      type: 'button',
+      className: 'nav-tab',
+      onclick: () => {
+        tabs.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        say('');
+        side.replaceChildren();
+        main.replaceChildren(empty('알림/불러오는 중'));
+        const mine = turn = {};
+        draw(() => mine === turn).catch((e) => { console.warn(e.code ?? e.message); if (mine === turn) { main.replaceChildren(); say('불러오지 못했을 때'); } });
+      },
+    }, ico, lbl);
+    byKey[key] = b;
     return b;
   });
   const today = el('strong', { textContent: '…' });
   if (store) store.visits().then((n) => { today.textContent = n >= 10000 ? '10,000명 이상' : `${n.toLocaleString('ko-KR')}명`; }, (e) => { console.warn(e.code ?? e.message); today.textContent = '-'; });
-  const visits = store ? [el('div', { className: 'ad-visits' }, el('span', { textContent: t('화면 위쪽/오늘 방문자') }), today, el('small', { textContent: t('화면 위쪽/오늘 방문자 설명') }))] : [];
-  nav.replaceChildren(...visits, el('div', { className: 'seg' }, ...tabs), ...(email ? [el('div', { className: 'ad-who' }, el('span', { textContent: email }), button('로그아웃', () => store.logout()))] : []));
-  // 새 제보를 놓치지 않게 메뉴에 제보 수를 보입니다.
-  if (store) store.bans().then((xs) => { const n = xs.filter((x) => x.appeal).length; if (n) tabs[1].append(` (${n})`); }, () => {});
-  if (store) store.drafts().then((xs) => { if (xs.length) tabs[2].append(` (${xs.length})`); }, () => {});
-  tabs[!config && !local ? 3 : { '#bans': 1, '#news': 2 }[location.hash] ?? 0].click();
+  const visits = store ? [el('div', { className: 'ad-visits' },
+    el('div', { className: 'ad-visits-top' }, el('span', { textContent: t('화면 위쪽/오늘 방문자') }), today),
+    el('small', { textContent: t('화면 위쪽/오늘 방문자 설명') }))] : [];
+  const who = email ? [el('div', { className: 'ad-who' },
+    el('div', { className: 'ad-who-id' }, el('span', { className: 'ad-avatar', textContent: email[0]?.toUpperCase() || 'A', ariaHidden: 'true' }), el('span', { className: 'ad-who-mail', textContent: email })),
+    button('로그아웃', () => store.logout(), 'btn btn-ghost btn-sm'))] : [];
+  nav.replaceChildren(...visits, el('nav', { className: 'ad-nav-list', ariaLabel: t('화면 위쪽/큰 제목') }, ...tabs), ...who);
+  // 새 제보와 소식 초안을 놓치지 않게 메뉴에 수를 보입니다.
+  if (store) {
+    store.contacts.fresh().then((n) => navBadge('협업 문의', n), () => {});
+    store.tips.fresh().then((n) => navBadge('제보', n), () => {});
+    store.flagged().then((xs) => navBadge('신고', xs.length), () => {});
+    store.bans().then((xs) => navBadge('이용 제한', xs.filter((x) => x.appeal).length), () => {});
+    store.drafts().then((xs) => navBadge('소식 검수', xs.length), () => {});
+  }
+  byKey[!config && !local ? '디자인' : { '#tips': '제보', '#bans': '이용 제한', '#news': '소식 검수' }[location.hash] ?? '협업 문의'].click();
 }
 
-/* 협업 문의 */
-async function contacts(live) {
-  if (!store) return main.replaceChildren(empty('화면 위쪽/켜지 않았을 때'));
-  const [first, old] = await Promise.all([store.contacts(), store.old()]);
-  if (!live()) return undefined;
-  const list = el('div', { className: 'ad-list' });
-  const none = () => { if (!list.childElementCount) list.append(empty('알림/문의가 없을 때')); };
+/* 받은 글 목록: 협업 문의와 제보. 열면 확인한 것으로 표시하고, 처리 끝과 지우기를 누를 수 있습니다. head는 접힌 줄에, body는 펼친 칸에 보일 것입니다. */
+async function inbox(api, tab, { head, body, extra = () => null, none: noneKey }) {
+  const [first, old] = await Promise.all([api.list(), api.old()]);
+  const list = el('div', { className: 'ad-list' }), countNode = badgeCount(0);
+  const syncCount = () => {
+    const rows = [...list.querySelectorAll('.ad-row')];
+    countNode.textContent = String(rows.length);
+    navBadge(tab, rows.filter((r) => r.dataset.state === 'new').length);
+  };
+  const none = () => {
+    if (!list.querySelector('.ad-row')) list.replaceChildren(empty(noneKey));
+    syncCount();
+  };
   const row = (x) => {
     const badge = el('span', { className: 'ad-state' });
-    const show = () => { badge.textContent = t(`상태/${{ new: '새 문의', read: '확인함', done: '처리 끝' }[x.state]}`); badge.dataset.state = x.state; done.textContent = t(x.state === 'done' ? '버튼/다시 열기' : '버튼/처리 끝'); };
-    const set = async (state) => { await store.mark(x.id, state); x.state = state; show(); };
+    const show = () => {
+      badge.textContent = t(`상태/${{ new: '새 문의', read: '확인함', done: '처리 끝' }[x.state]}`);
+      badge.dataset.state = x.state;
+      node.dataset.state = x.state;
+      done.textContent = t(x.state === 'done' ? '버튼/다시 열기' : '버튼/처리 끝');
+      syncCount();
+    };
+    const set = async (state) => { await api.mark(x.id, state); x.state = state; show(); };
     const done = button('처리 끝', () => run(done, () => set(x.state === 'done' ? 'read' : 'done')));
-    const del = button('지우기', () => confirm(t('알림/지우기 확인')) && run(del, async () => { await store.remove(x.id); node.remove(); none(); }));
-    const line = (key, value) => (value ? [el('dt', { textContent: t(`칸 이름/${key}`) }), el('dd', { textContent: value })] : []);
-    const reply = el('a', { className: 'btn btn-main', textContent: t('버튼/답장'), href: `mailto:${encodeURIComponent(x.email)}?subject=${encodeURIComponent(t('협업 문의/답장 제목'))}` });
+    const del = button('지우기', () => confirm(t('알림/지우기 확인')) && run(del, async () => { await api.remove(x.id); node.remove(); none(); }), 'btn btn-danger');
     const node = el('details', { className: 'ad-row' },
-      el('summary', {}, badge, el('strong', { textContent: x.company || x.name }), el('span', { className: 'ad-type', textContent: x.type }), el('time', { dateTime: x.at.toISOString(), textContent: fmt.format(x.at) })),
-      el('dl', {}, ...line('이름', x.name), ...line('회사', x.company), ...line('이메일', x.email), ...line('전화번호', x.tel)),
-      el('p', { className: 'ad-body', textContent: x.message }),
-      el('div', { className: 'btn-row' }, reply, done, del));
+      el('summary', {}, badge, el('span', { className: 'ad-sum-title' }, ...head(x)), el('time', { dateTime: x.at.toISOString(), textContent: fmt.format(x.at) })),
+      el('div', { className: 'ad-row-in' }, ...body(x), el('div', { className: 'btn-row' }, extra(x), done, del)));
     node.ontoggle = () => { if (node.open && x.state === 'new') set('read').catch(() => say('저장하지 못했을 때')); };
     show();
     return node;
   };
   let next = first.next;
-  const more = button('더 보기', () => run(more, async () => { const got = await store.contacts(next); next = got.next; list.append(...got.items.map(row)); more.hidden = !next; }, '불러오지 못했을 때'));
+  const more = button('더 보기', () => run(more, async () => { const got = await api.list(next); next = got.next; list.append(...got.items.map(row)); more.hidden = !next; syncCount(); }, '불러오지 못했을 때'), 'btn btn-ghost ad-more');
   more.hidden = !next;
   list.append(...first.items.map(row));
   none();
-  // 처리방침에 적은 대로 처리한 지 1년이 지난 문의를 지웁니다.
-  const clear = button('오래된 문의 지우기', () => confirm(t('알림/오래된 문의 지우기 확인')) && run(clear, async () => { await store.clearOld(); await contacts(live); }));
-  side.replaceChildren(...(config ? [] : [el('div', { className: 'box' }, el('p', { textContent: t('화면 위쪽/견본 안내') }))]), ...(old ? [el('div', { className: 'box' }, el('p', { textContent: t('알림/오래된 문의가 있을 때') }), clear)] : []));
-  main.replaceChildren(el('div', { className: 'ad-contacts' }, list, more));
+  // 처리방침에 적은 대로 처리한 지 1년이 지난 글을 지웁니다.
+  const clear = button('오래된 문의 지우기', () => confirm(t('알림/오래된 문의 지우기 확인')) && run(clear, async () => { await api.clearOld(); byKey[tab].click(); }), 'btn btn-danger');
+  return { list, more, countNode, side: [
+    ...(config ? [] : [el('div', { className: 'box box-demo' }, el('p', { textContent: t('화면 위쪽/견본 안내') }))]),
+    ...(old ? [el('div', { className: 'box box-warn' }, el('p', { textContent: t('알림/오래된 문의가 있을 때') }), el('div', { className: 'btn-row' }, clear))] : [])] };
+}
+
+/* 협업 문의 */
+async function contacts(live) {
+  if (!store) return main.replaceChildren(empty('화면 위쪽/켜지 않았을 때'));
+  const line = (key, value) => (value ? [el('div', { className: 'ad-kv' }, el('dt', { textContent: t(`칸 이름/${key}`) }), el('dd', { textContent: value }))] : []);
+  const got = await inbox(store.contacts, '협업 문의', {
+    none: '알림/문의가 없을 때',
+    head: (x) => [el('strong', { textContent: x.company || x.name }), ...(x.type ? [el('span', { className: 'ad-type', textContent: x.type })] : [])],
+    body: (x) => [el('dl', { className: 'ad-dl' }, ...line('이름', x.name), ...line('회사', x.company), ...line('이메일', x.email), ...line('전화번호', x.tel)), el('p', { className: 'ad-body', textContent: x.message })],
+    extra: (x) => el('a', { className: 'btn btn-main', textContent: t('버튼/답장'), href: `mailto:${encodeURIComponent(x.email)}?subject=${encodeURIComponent(t('협업 문의/답장 제목'))}` }),
+  });
+  if (!live()) return undefined;
+  side.replaceChildren(...got.side);
+  main.replaceChildren(el('div', { className: 'ad-contacts' }, panelHead('버튼/협업 문의', got.countNode), got.list, got.more));
+  return undefined;
+}
+
+/* 제보와 신고: 제보하기 양식으로 온 글과, 게시판에서 신고된 글과 댓글을 봅니다. */
+async function tips(live) {
+  if (!store) return main.replaceChildren(empty('화면 위쪽/켜지 않았을 때'));
+  const [got, xs] = await Promise.all([inbox(store.tips, '제보', {
+    none: '알림/제보가 없을 때',
+    head: (x) => [el('strong', { textContent: x.note.split('\n')[0].slice(0, 60) }), el('span', { className: 'ad-type', textContent: x.topic })],
+    body: (x) => [el('p', { className: 'ad-body', textContent: x.note }), ...(/^https?:\/\//.test(x.link) ? [el('div', { className: 'ad-links' }, el('a', { href: x.link, target: '_blank', rel: 'noopener noreferrer nofollow', textContent: x.link }))] : [])],
+  }), store.flagged()]);
+  if (!live()) return undefined;
+  const list = el('div', { className: 'ad-list' }), countNode = badgeCount(0);
+  const sync = () => {
+    const n = list.querySelectorAll('.ad-flag').length;
+    countNode.textContent = String(n);
+    navBadge('신고', n);
+    if (!n) list.replaceChildren(empty('알림/신고된 글이 없을 때'));
+  };
+  list.append(...xs.map((x) => {
+    const state = el('span', { className: 'ad-state', dataset: { state: 'perm' }, textContent: t('상태/숨김'), hidden: !x.hidden });
+    const clear = button('신고 지우기', () => confirm(t('알림/신고 지우기 확인')) && run(clear, async () => { await store.clearFlag(x); node.remove(); sync(); say('신고를 지운 뒤'); }));
+    const hide = button('숨기기', () => confirm(t('알림/숨기기 확인')) && run(hide, async () => { await store.hide(x); state.hidden = false; hide.hidden = open.hidden = true; say('글을 숨긴 뒤'); }), 'btn btn-danger');
+    const open = el('a', { className: 'btn btn-ghost', href: `community.html?post=${x.col === 'posts' ? x.id : x.parent}`, target: '_blank', rel: 'noopener', textContent: t('버튼/글 보기') });
+    hide.hidden = open.hidden = x.hidden;
+    const node = el('div', { className: 'ad-row ad-ban ad-flag' },
+      el('div', { className: 'ad-ban-head' }, el('strong', { textContent: x.title || x.body.split('\n')[0].slice(0, 60) }), el('div', { className: 'ad-ban-pills' }, state, el('span', { className: 'ad-state', dataset: { state: 'new' }, textContent: `${t('칸 이름/신고 수')} ${x.reports}` }), el('span', { className: 'ad-type', textContent: t(`칸 이름/${x.col === 'posts' ? '글' : '댓글'}`) }))),
+      el('p', { className: 'ad-key-at', textContent: `${x.name} · ${fmt.format(x.at)}` }),
+      el('p', { className: 'ad-body', textContent: x.body }),
+      el('div', { className: 'btn-row' }, open, clear, hide));
+    return node;
+  }));
+  sync();
+  side.replaceChildren(el('div', { className: 'box' }, el('p', { textContent: t('화면 위쪽/제보 안내') })), ...got.side);
+  main.replaceChildren(el('div', { className: 'ad-contacts' }, panelHead('칸 이름/받은 제보', got.countNode), got.list, got.more, panelHead('칸 이름/신고된 글', countNode, null, 'ad-head-sub'), list));
   return undefined;
 }
 
@@ -111,69 +238,183 @@ async function bans(live) {
   const [xs, gone] = await Promise.all([store.bans(), store.lefts()]);
   if (!live()) return undefined;
   const list = el('div', { className: 'ad-list' });
-  const none = () => { if (!list.childElementCount) list.append(empty('알림/제한한 사람이 없을 때')); };
+  const countNode = badgeCount(0);
+  const syncBans = () => {
+    const rows = [...list.querySelectorAll('.ad-ban')];
+    countNode.textContent = String(rows.length);
+    navBadge('이용 제한', rows.filter((r) => r.classList.contains('has-appeal')).length);
+  };
+  const none = () => {
+    if (!list.querySelector('.ad-ban')) list.replaceChildren(empty('알림/제한한 사람이 없을 때'));
+    syncBans();
+  };
   list.append(...xs.sort((a, b) => !!b.appeal - !!a.appeal).map((x) => {
     const free = button('제한 풀기', () => confirm(`${x.name || x.key}\n${t('알림/제한 풀기 확인')}`) && run(free, async () => { await store.unban(x.key); node.remove(); none(); say('제한을 푼 뒤'); }));
-    const line = (key, value) => [el('dt', { textContent: t(`칸 이름/${key}`) }), el('dd', { textContent: value })];
-    const node = el('div', { className: 'ad-row ad-ban' },
-      el('strong', { textContent: x.name || x.key }),
-      el('dl', {}, ...line('제한한 때', fmt.format(x.at)), ...line('제한 끝', x.until ? fmt.format(x.until) : t('칸 이름/영구 제한')), ...line('제보', x.appeal ? fmt.format(x.appealAt) : t('칸 이름/제보 없음'))),
-      x.appeal ? el('p', { className: 'ad-body', textContent: x.appeal }) : null,
+    const line = (key, value) => el('div', { className: 'ad-kv' }, el('dt', { textContent: t(`칸 이름/${key}`) }), el('dd', { textContent: value }));
+    const pills = [
+      x.appeal ? el('span', { className: 'ad-state', dataset: { state: 'new' }, textContent: t('칸 이름/제보') }) : null,
+      !x.until ? el('span', { className: 'ad-state', dataset: { state: 'perm' }, textContent: t('칸 이름/영구 제한') }) : null,
+    ].filter(Boolean);
+    const node = el('div', { className: `ad-row ad-ban${x.appeal ? ' has-appeal' : ''}` },
+      el('div', { className: 'ad-ban-head' }, el('strong', { textContent: x.name || x.key }), pills.length ? el('div', { className: 'ad-ban-pills' }, ...pills) : null),
+      el('dl', { className: 'ad-dl' }, line('제한한 때', fmt.format(x.at)), line('제한 끝', x.until ? fmt.format(x.until) : t('칸 이름/영구 제한')), line('제보', x.appeal ? fmt.format(x.appealAt) : t('칸 이름/제보 없음'))),
+      x.appeal ? el('p', { className: 'ad-body ad-appeal-body', textContent: x.appeal }) : null,
       el('div', { className: 'btn-row' }, free));
     return node;
   }));
   none();
   // 악성 글을 쓰고 탈퇴한 사람
   const left = gone.filter((x) => !xs.some((y) => y.key === x.key)).map((x) => {
-    const black = button('블랙 등록', () => confirm(`${x.name || x.key}\n${t('알림/블랙 확인')}`) && run(black, async () => { await store.black(x); await bans(live); say('블랙으로 등록한 뒤'); }));
-    return el('div', { className: 'ad-row ad-ban' }, el('strong', { textContent: x.name || x.key }), el('dl', {}, el('dt', { textContent: t('칸 이름/탈퇴한 때') }), el('dd', { textContent: fmt.format(x.at) })), el('div', { className: 'btn-row' }, black));
+    const black = button('블랙 등록', () => confirm(`${x.name || x.key}\n${t('알림/블랙 확인')}`) && run(black, async () => { await store.black(x); await bans(live); say('블랙으로 등록한 뒤'); }), 'btn btn-danger');
+    return el('div', { className: 'ad-row ad-ban ad-left-row' },
+      el('div', { className: 'ad-ban-head' }, el('strong', { textContent: x.name || x.key }), el('span', { className: 'ad-type', textContent: `${t('칸 이름/탈퇴한 때')} · ${fmt.format(x.at)}` })),
+      el('div', { className: 'btn-row' }, black));
   });
   side.replaceChildren(el('div', { className: 'box' }, el('p', { textContent: t('화면 위쪽/이용 제한 안내') })));
-  main.replaceChildren(el('div', { className: 'ad-contacts' }, el('h2', { className: 'sec-title', textContent: t('버튼/이용 제한') }), list,
-    el('h2', { className: 'sec-title ad-left', textContent: t('칸 이름/최근 탈퇴') }), ...(left.length ? left : [empty('알림/탈퇴한 사람이 없을 때')])));
+  main.replaceChildren(el('div', { className: 'ad-contacts' },
+    panelHead('버튼/이용 제한', countNode),
+    list,
+    panelHead('칸 이름/최근 탈퇴', badgeCount(left.length), null, 'ad-head-sub'),
+    el('div', { className: 'ad-list' }, ...(left.length ? left : [empty('알림/탈퇴한 사람이 없을 때')]))));
   return undefined;
+}
+
+/* 소식 불러오기: 초안을 만드는 PC에 요청합니다. 만드는 중이거나 PC에서 꺼 두었으면 요청할 수 없습니다. */
+function callBox(live, arrived) {
+  const state = el('p', { className: 'ad-pc', role: 'status' }), last = el('p', { className: 'ad-key-at' });
+  let was = '';
+  const show = (pc) => {
+    state.dataset.state = pc.state;
+    state.textContent = t(`알림/요청 ${pc.state}`);
+    last.textContent = pc.doneAt ? `${t('칸 이름/마지막 불러오기')}: ${fmt.format(pc.doneAt)} · ${pc.n < 0 ? t('칸 이름/불러오지 못함') : `${pc.n}개`}` : '';
+    if (['asked', 'busy'].includes(was) && pc.state === 'ready') arrived(pc.n);
+    was = pc.state;
+  };
+  const look = async () => { const pc = await store.desk.pc(); show(pc); return pc; };
+  const ask = button('소식 불러오기', () => run(ask, async () => {
+    // 누른 순간의 상태를 다시 봅니다.
+    const pc = await look();
+    if (pc.state !== 'ready') return say(`요청 ${pc.state}`);
+    if (!confirm(t('알림/소식 불러오기 확인'))) return undefined;
+    await store.desk.ask();
+    await look();
+    return say('소식을 요청한 뒤');
+  }), 'btn btn-main');
+  state.textContent = t('알림/불러오는 중');
+  look().catch((e) => { console.warn(e.code ?? e.message); state.textContent = t('알림/불러오지 못했을 때'); });
+  const timer = setInterval(() => { if (!live()) clearInterval(timer); else if (!document.hidden) look().catch(() => {}); }, 20000);
+  return box('칸 이름/소식 불러오기', el('p', { textContent: t('화면 위쪽/소식 불러오기 안내') }), state, last, el('div', { className: 'btn-row' }, ask));
+}
+
+/* 소식의 앨범 표지: 초안에 온 것을 보고, 빼거나 다른 앨범을 찾아 바꿉니다. */
+function coverBox(now) {
+  let cover = now ?? null;
+  const shown = el('div', { className: 'ad-cover' }), found = el('div', { className: 'ad-covers' });
+  const pic = (x) => el('img', { src: x.img, alt: '', width: 120, height: 120, loading: 'lazy', referrerPolicy: 'no-referrer' });
+  const draw = () => shown.replaceChildren(...(cover ? [pic(cover), el('div', {}, el('a', { href: cover.link, target: '_blank', rel: 'noopener noreferrer', textContent: cover.name }), button('앨범 빼기', () => { cover = null; draw(); }, 'btn btn-ghost btn-sm'))] : [el('p', { className: 'ad-key-at', textContent: t('알림/앨범을 넣지 않았을 때') })]));
+  const word = el('input', { type: 'search', maxLength: 100, placeholder: t('칸 이름/앨범 찾기 예시'), ariaLabel: t('칸 이름/앨범 찾기 예시') });
+  const go = button('앨범 찾기', () => word.value.trim() && run(go, async () => {
+    const xs = await covers(word.value.trim());
+    found.replaceChildren(...xs.map((x) => el('button', { type: 'button', title: x.name, onclick: async () => { found.replaceChildren(); cover = await korean(x); draw(); } }, pic(x), el('span', { textContent: x.name }))));
+    if (!xs.length) say('앨범을 찾지 못했을 때');
+  }, '앨범을 찾지 못했을 때'));
+  word.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); go.click(); } };
+  draw();
+  return { get: () => cover, node: el('div', { className: 'ad-field' }, el('span', { textContent: t('칸 이름/앨범 표지') }), shown, el('div', { className: 'ad-cover-find' }, word, go), found) };
 }
 
 /* 아티스트 소식: AI가 쓴 초안(scripts/news.mjs)을 확인하고 고쳐서 올립니다. 직접 쓸 수도 있습니다. */
 async function news(live) {
   if (!store) return main.replaceChildren(empty('화면 위쪽/켜지 않았을 때'));
-  const [xs, key] = await Promise.all([store.drafts(), store.newsKey()]);
+  const [xs, key, booked] = await Promise.all([store.drafts(), store.newsKey(), store.booked()]);
   if (!live()) return undefined;
   const list = el('div', { className: 'ad-list' });
-  const none = () => { if (!list.childElementCount) list.append(empty('알림/소식 초안이 없을 때')); };
-  const field = (name, input) => el('label', { className: 'ad-field' }, el('span', { textContent: t(`칸 이름/${name}`) }), input);
+  const countNode = badgeCount(0);
+  const syncDrafts = () => {
+    const n = list.querySelectorAll('.ad-draft').length;
+    countNode.textContent = String(n);
+    navBadge('소식 검수', n);
+  };
+  const none = () => {
+    if (!list.querySelector('.ad-draft')) list.replaceChildren(empty('알림/소식 초안이 없을 때'));
+    syncDrafts();
+  };
+  const field = (name, input, cls = '') => el('label', { className: `ad-field${cls ? ` ${cls}` : ''}` }, el('span', { textContent: t(`칸 이름/${name}`) }), input);
   const row = (x) => {
-    const title = el('input', { maxLength: 60, required: true, value: x?.title ?? '' }), body = el('textarea', { rows: 9, maxLength: 1000, required: true, value: x?.body ?? '' });
+    const title = el('input', { maxLength: 60, required: true, value: x?.title ?? '' }), body = el('textarea', { rows: 8, maxLength: 1000, required: true, value: x?.body ?? '' });
     const tag = el('select', {}, ...tags.map((v) => el('option', { textContent: v, selected: v === (x?.tag ?? '정보') })));
     const sources = el('textarea', { rows: 2, required: true, placeholder: 'https://', value: (x?.sources ?? []).join('\n') });
     const ok = el('button', { className: 'btn btn-main', textContent: t('버튼/소식 올리기') });
-    const drop = button('소식 버리기', () => (x ? confirm(t('알림/소식 버리기 확인')) && run(drop, async () => { await store.dropDraft(x); node.remove(); none(); say('소식을 버린 뒤'); }) : node.remove()));
+    // 예약 시각은 어느 나라에서 열어도 한국 시간으로 적습니다.
+    const pic = coverBox(x?.cover);
+    const when = el('input', { type: 'datetime-local' }), book = button('소식 예약', () => { when.required = true; if (node.reportValidity()) send(book, Date.parse(`${when.value}:00+09:00`)); when.required = false; });
+    const drop = button('소식 버리기', () => (x?.id ? confirm(t('알림/소식 버리기 확인')) && run(drop, async () => { await store.dropDraft(x); node.remove(); none(); say('소식을 버린 뒤'); }) : (node.remove(), none())), 'btn btn-danger');
     const open = (x?.sources ?? []).filter((u) => /^https?:\/\//.test(u)).map((href) => el('a', { href, target: '_blank', rel: 'noopener noreferrer', textContent: href }));
-    const node = el('form', { className: 'ad-row ad-draft' }, x ? el('time', { dateTime: x.at.toISOString(), textContent: fmt.format(x.at) }) : null,
-      field('소식 제목', title), field('소식 내용', body), field('소식 말머리', tag), open.length ? el('p', { className: 'ad-links' }, ...open) : null, field('소식 출처', sources), el('div', { className: 'btn-row' }, ok, drop));
-    node.onsubmit = (e) => {
-      e.preventDefault();
-      const v = { title: title.value.trim(), body: body.value.trim(), tag: tag.value, sources: sources.value.split(/\s+/).filter(Boolean) };
+    const node = el('form', { className: 'ad-row ad-draft' },
+      x ? el('div', { className: 'ad-draft-top' }, el('time', { dateTime: x.at.toISOString(), textContent: fmt.format(x.at) })) : null,
+      el('div', { className: 'ad-field-row' }, field('소식 말머리', tag, 'ad-field-tag'), field('소식 제목', title, 'ad-field-title')),
+      field('소식 내용', body),
+      open.length ? el('div', { className: 'ad-links' }, ...open) : null,
+      field('소식 출처', sources),
+      pic.node,
+      field('예약 시각', when, 'ad-field-when'),
+      el('div', { className: 'btn-row' }, ok, book, drop));
+    if (x?.id) node.dataset.id = x.id;
+    // at이 있으면 그 시각에 올라가게 예약합니다.
+    const send = (btn, at) => {
+      const v = { title: title.value.trim(), body: body.value.trim(), tag: tag.value, sources: sources.value.split(/\s+/).filter(Boolean), cover: pic.get() };
       if (!v.title || !v.body) return undefined;
       if (!v.sources.length || v.sources.length > 3 || !v.sources.every((u) => URL.canParse(u) && /^https?:\/\/.+/.test(u) && u.length <= 500)) return say('소식 출처가 잘못됐을 때');
       if (problem(`${v.title} ${v.body}`, words)) return say('소식에 쓸 수 없는 내용이 있을 때');
-      return confirm(t('알림/소식 올리기 확인')) && run(ok, async () => {
-        try { await store.publish(v, x); } catch (err) { if (err.message === 'noName') return say('별명이 없을 때'); throw err; }
+      if (at !== undefined && !(at > Date.now() + 6e4 && at < Date.now() + 30 * 864e5)) return say('예약 시각이 잘못됐을 때');
+      return confirm(at ? `${fmt.format(at)}\n${t('알림/소식 예약 확인')}` : t('알림/소식 올리기 확인')) && run(btn, async () => {
+        try { await store.publish(v, x, at); } catch (err) { if (err.message === 'noName') return say('별명이 없을 때'); throw err; }
         node.remove();
         none();
-        return say('소식을 올린 뒤');
+        if (at) await drawBooked(await store.booked());
+        return say(at ? '소식을 예약한 뒤' : '소식을 올린 뒤');
       });
     };
+    node.onsubmit = (e) => { e.preventDefault(); send(ok); };
     return node;
   };
-  const write = button('소식 직접 쓰기', () => { list.querySelector('.ad-empty')?.remove(); const node = row(null); list.prepend(node); node.querySelector('input').focus(); });
+  const write = button('소식 직접 쓰기', () => { list.querySelector('.ad-empty')?.remove(); const node = row(null); list.prepend(node); syncDrafts(); node.querySelector('input').focus(); }, 'btn btn-main');
   list.append(...xs.map(row));
   none();
+  const bookList = el('div', { className: 'ad-list' }), bookCount = badgeCount(0);
+  const drawBooked = (all) => {
+    bookCount.textContent = String(all.length);
+    bookList.replaceChildren(...(all.length ? all.map((x) => {
+      const undo = button('예약 취소', () => confirm(t('알림/예약 취소 확인')) && run(undo, async () => {
+        if (x.at <= new Date()) { await drawBooked(await store.booked()); return say('이미 올라간 예약일 때'); }
+        const back = await store.unbook(x);
+        await drawBooked(await store.booked());
+        list.querySelector('.ad-empty')?.remove();
+        list.prepend(row(back));
+        syncDrafts();
+        return say('예약을 취소한 뒤');
+      }));
+      return el('details', { className: 'ad-row ad-booked' },
+        el('summary', {}, el('time', { dateTime: x.at.toISOString(), textContent: fmt.format(x.at) }), el('span', { className: 'ad-sum-title' }, el('strong', { textContent: x.title }))),
+        el('div', { className: 'ad-row-in' }, el('p', { className: 'ad-body', textContent: x.body }), el('div', { className: 'btn-row' }, undo)));
+    }) : [empty('알림/예약한 소식이 없을 때')]));
+  };
+  drawBooked(booked);
+  // 요청한 초안이 오면 고치던 글은 두고 새것만 더합니다.
+  const arrived = async (n) => {
+    if (n < 0) return say('소식을 불러오지 못했을 때');
+    const has = new Set([...list.querySelectorAll('.ad-draft')].map((r) => r.dataset.id)), fresh = (await store.drafts()).filter((x) => !has.has(x.id));
+    if (!live()) return undefined;
+    if (fresh.length) { list.querySelector('.ad-empty')?.remove(); list.prepend(...fresh.map(row)); syncDrafts(); }
+    return say(fresh.length ? '새 초안이 온 뒤' : '새 소식이 없을 때');
+  };
   const make = button(key ? '열쇠 다시 만들기' : '열쇠 만들기', () => (!key || confirm(t('알림/열쇠를 바꿀 때 확인'))) && run(make, async () => { await store.makeNewsKey(); if (live()) await news(live); say('열쇠를 만든 뒤'); }));
   const copy = key && button('열쇠 복사', () => navigator.clipboard.writeText(key.key).then(() => say('열쇠를 복사한 뒤'), () => say('복사하지 못했을 때')), 'btn btn-main');
-  side.replaceChildren(el('div', { className: 'box' }, el('p', { textContent: t('화면 위쪽/소식 안내') }), write),
-    box('칸 이름/소식 자동화', el('p', { textContent: t('화면 위쪽/소식 자동화 안내') }), key ? el('p', { textContent: `${t('칸 이름/열쇠를 만든 때')}: ${fmt.format(key.at)}` }) : null, el('div', { className: 'btn-row' }, copy, make)));
-  main.replaceChildren(el('div', { className: 'ad-contacts' }, list));
+  side.replaceChildren(
+    el('div', { className: 'box' }, el('p', { textContent: t('화면 위쪽/소식 안내') })),
+    callBox(live, (n) => arrived(n).catch(() => say('불러오지 못했을 때'))),
+    box('칸 이름/소식 자동화', el('p', { textContent: t('화면 위쪽/소식 자동화 안내') }), key ? el('p', { className: 'ad-key-at', textContent: `${t('칸 이름/열쇠를 만든 때')}: ${fmt.format(key.at)}` }) : null, el('div', { className: 'btn-row' }, copy, make)));
+  main.replaceChildren(el('div', { className: 'ad-contacts' }, panelHead('버튼/소식 검수', countNode, write), list, panelHead('칸 이름/예약한 소식', bookCount, null, 'ad-head-sub'), bookList));
   return undefined;
 }
 
@@ -217,14 +458,16 @@ async function design(live) {
     return b;
   }));
   const picks = ['size', 'back', 'texture', 'theme'].map((k) => el('select', { name: k, onchange: (e) => { d[k] = e.target.value; draw(); } }, ...opts(k, OPTIONS[k]).map(([value, textContent]) => el('option', { value, textContent }))));
-  const state = el('p');
+  const state = el('p', { className: 'ad-design-state' });
   const reset = button('기본 디자인', () => { d = { ...DEFAULT }; draw(); if (config) say('기본 디자인을 불러온 뒤'); });
   const act = config ? online() : offline();
   function draw() {
     [...swatches.children].forEach((x) => { x.ariaPressed = String(x.value === d.accent); });
     picks.forEach((x) => { x.value = d[x.name]; });
     document.documentElement.style.setProperty('--accent', d.accent === 'ink' ? '#4a5168' : ACCENTS[d.accent]);
-    state.textContent = t(same() ? '알림/바꾼 것이 없을 때' : '알림/적용하지 않은 것이 있을 때');
+    const dirty = !same();
+    state.dataset.dirty = String(dirty);
+    state.textContent = t(dirty ? '알림/적용하지 않은 것이 있을 때' : '알림/바꾼 것이 없을 때');
     say('');
     act.draw();
     show();
@@ -241,7 +484,8 @@ async function design(live) {
     const git = el('a', { className: 'btn btn-ghost', href: 'https://github.com/CrazioChae/yeeul-jpop/edit/main/channel.config.json', target: '_blank', rel: 'noopener', textContent: t('버튼/GitHub 열기') });
     return { kids: [state, el('div', { className: 'btn-row' }, here, reset), el('p', { textContent: t('디자인/직접 적용 안내') }), code, el('div', { className: 'btn-row' }, copy, git)], draw: () => { code.textContent = `"theme": ${JSON.stringify(d, null, 2)}`; } };
   }
-  side.replaceChildren(el('div', {}, el('h2', { className: 'sec-title', textContent: t('디자인/색 제목') }), swatches),
+  side.replaceChildren(
+    el('div', { className: 'ad-sec' }, el('h2', { className: 'sec-title', textContent: t('디자인/색 제목') }), swatches),
     box('디자인/모양 제목', ...picks.map((x) => el('label', { className: 'ad-pick' }, el('span', { textContent: t(`칸 이름/${x.name}`) }), x))),
     box('디자인/적용 제목', ...act.kids));
   draw();

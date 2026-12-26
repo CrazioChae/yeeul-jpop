@@ -29,16 +29,7 @@ const body = (v) => [
 // 관리자만 읽을 수 있는 곳에 저장합니다. 막는 규칙은 firebase/firestore.rules에 있습니다.
 async function save({ website, ...v }) {
   if (website) return true; // 사람에게 보이지 않는 칸을 채운 자동 프로그램
-  const { firestore } = await import('./design.js');
-  const base = firestore(TXT.db), root = base.slice(base.indexOf('projects/'));
-  const id = [...crypto.getRandomValues(new Uint8Array(20))].map((n) => 'abcdefghijkmnpqrstuvwxyz23456789'[n % 32]).join('');
-  const time = (fieldPath) => [{ fieldPath, setToServerValue: 'REQUEST_TIME' }];
-  const fields = Object.fromEntries(Object.entries({ ...v, state: 'new' }).map(([k, stringValue]) => [k, { stringValue }]));
-  const res = await fetch(`${base}:commit?key=${TXT.db.apiKey}`, { method: 'POST', body: JSON.stringify({ writes: [
-    { update: { name: `${root}/contacts/${id}`, fields }, updateTransforms: time('createdAt'), currentDocument: { exists: false } },
-    { update: { name: `${root}/gate/contact`, fields: {} }, updateTransforms: time('at') },
-  ] }), signal: AbortSignal.timeout(30000) });
-  return res.ok;
+  return (await import('./send.js')).sendForm(TXT.db, 'contacts', 'contact', v);
 }
 
 async function post(v) {

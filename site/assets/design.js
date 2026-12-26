@@ -22,13 +22,12 @@ export async function readDesign(config) {
   return sanitize(JSON.parse((await res.json()).fields.json.stringValue));
 }
 
-// 관리자로 로그인한 기기에서는 모든 화면 왼쪽 위에 관리자 페이지로 가는 줄을 보입니다. 권한은 Firebase가 따로 확인합니다.
+// 관리자로 로그인한 기기인지 적어 둡니다. 방문자로 세지 않고, 별명을 정하기 전에도 왼쪽 메뉴에 관리자 페이지를 보입니다. 권한은 Firebase가 따로 확인합니다.
 const ADMIN = 'yeeul-admin';
 export function markAdmin(on) {
   try { if (on) localStorage.setItem(ADMIN, '1'); else localStorage.removeItem(ADMIN); } catch { /* 저장소를 막아 둔 브라우저 */ }
-  const go = document.querySelector('#admin-go');
-  if (go) go.hidden = !on;
 }
+export const adminMark = () => { try { return !!localStorage.getItem(ADMIN); } catch { return false; } };
 
 // 하루 방문자 수. 한국 날짜마다 숫자 하나만 저장하고, 누가 무엇을 봤는지는 남기지 않습니다.
 export const dayNo = (ms = Date.now()) => String(Math.floor((ms + 324e5) / 864e5));

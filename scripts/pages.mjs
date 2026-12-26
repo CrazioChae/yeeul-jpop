@@ -56,31 +56,29 @@ const boardTexts = {
   words: b.text('안내/막을 단어').split(',').map((w) => w.trim()).filter(Boolean),
   t: Object.fromEntries(['안내/동의', ...b.keys('버튼'), ...b.keys('칸 이름'), ...b.keys('알림')].map((x) => [x, b.text(x)])),
 };
-// 회원 등급과 왼쪽 메뉴. 모든 화면에 들어갑니다.
-const grades = [...h.text('등급/단계').matchAll(/([^:,]+?)\s*:\s*출석\s*(\d+)일\s*글\s*(\d+)개/g)].map(([, name, days, posts]) => ({ name: name.trim(), days: Number(days), posts: Number(posts) }));
-if (grades.length !== h.text('등급/단계').split(',').length || grades.length > 9 || grades[0].days || grades[0].posts || grades.some((x, i) => i && (x.days < grades[i - 1].days || x.posts < grades[i - 1].posts || x.posts > 100))) throw new Error('문구/14-회원.md: "단계"는 "등급 이름: 출석 3일 글 1개"처럼 쉼표로 나눠 낮은 등급부터 9개까지 적어 주세요. 첫 등급은 0일 0개이고, 글은 100개까지입니다.');
+// 회원 등급과 왼쪽 메뉴. 모든 화면에 들어갑니다. 출석 일수만으로 등급이 오릅니다.
+const grades = [...h.text('등급/단계').matchAll(/([^:,]+?)\s*:\s*출석\s*(\d+)일(?:\s*글\s*\d+개)?/g)].map(([, name, days]) => ({ name: name.trim(), days: Number(days) }));
+if (grades.length !== h.text('등급/단계').split(',').length || grades.length > 9 || grades[0].days || grades.some((x, i) => i && x.days < grades[i - 1].days)) throw new Error('문구/14-회원.md: "단계"는 "등급 이름: 출석 3일"처럼 쉼표로 나눠 낮은 등급부터 9개까지 적어 주세요. 첫 등급은 0일입니다.');
 const memberTexts = { config: boardConfig, grades, t: Object.fromEntries([...h.keys('메뉴'), ...h.keys('회원')].map((x) => [x, h.text(x)])) };
-const sideButton = boardOn ? `<button class="side-open" id="side-open" type="button" aria-label="${h.plain('메뉴/메뉴 열기')}" aria-haspopup="dialog" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
+const sideButton = boardOn ? `<button class="side-open" id="side-open" type="button" aria-label="${h.plain('메뉴/메뉴 열기')}" aria-haspopup="dialog" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M5 19.5a7 7 0 0 1 14 0"/></svg></button>
     ` : '';
 const sideHtml = boardOn ? `<dialog class="side" id="side" aria-label="${h.plain('메뉴/회원 제목')}">
   <div class="side-in">
     <div class="side-head"><h2>${h('메뉴/회원 제목')}</h2><button type="button" class="side-x" id="side-close" aria-label="${h.plain('메뉴/메뉴 닫기')}">✕</button></div>
     <div class="side-me" id="side-me"></div>
-    <nav class="side-nav" aria-label="${h.plain('메뉴/둘러보기 제목')}"><h3>${h('메뉴/둘러보기 제목')}</h3><a class="side-link" href="community.html#talk">${b('안내/사용자 게시판 이름')}</a><a class="side-link" href="community.html#youtube">${b('안내/유튜브 커뮤니티 이름')}</a><a class="side-link" href="community.html#news">${b('안내/아티스트 소식 이름')}</a></nav>
   </div>
 </dialog>
 <script type="application/json" id="member-text">${JSON.stringify(memberTexts).replace(/</g, '\\u003c')}</script>
 <script type="module" src="assets/side.js"></script>
 ` : '';
-const boardHtml = `<ul class="bd-list bd-hidden-list" id="board-hidden" hidden></ul>
-        <ul class="bd-news" id="board-news-list" aria-label="${b.plain('버튼/내 글의 댓글')}" hidden></ul>
+const boardHtml = `<ul class="bd-news" id="board-news-list" aria-label="${b.plain('버튼/내 글의 댓글')}" hidden></ul>
         <section id="board" class="bd-panel" aria-label="${b.plain('버튼/글 올리기')}" hidden>
           <p class="bd-demo" id="board-demo" hidden>${b('알림/미리보기 안내')}</p>
           <div id="board-view"></div>
-          <details class="bd-rules"><summary>${b('안내/운영 규칙 제목')}</summary>${b.block('안내/운영 규칙')}</details>
+          <details class="bd-rules" id="board-rules"><summary>${b('안내/운영 규칙 제목')}</summary>${b.block('안내/운영 규칙')}</details>
           <template id="board-privacy">${b('안내/개인정보 안내')}</template>
         </section>
-        <div class="bd-toast" id="board-out" role="status" aria-live="polite" hidden></div>
+        <ul class="bd-list bd-hidden-list" id="board-hidden" hidden></ul>
         <p class="bd-empty" id="board-fail" hidden>${b('알림/회원 글을 불러오지 못했을 때')}</p>`;
 
 const escText = (s) => s.replace(/[&<>"]/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[x]);
@@ -138,17 +136,20 @@ const noticeHtml = `<section class="stage stage-compact" id="notice">
 
 const postsHtml = `<section id="posts" aria-label="${m.plain('화면 위쪽/큰 제목')}">
       <div class="tool cb">${boardOn ? `
-        <div class="cb-tabs" id="cb-tabs" role="group" aria-label="${b.plain('안내/게시판 고르기')}" data-board hidden>${[['user', '사용자 게시판 이름'], ['channel', '유튜브 커뮤니티 이름'], ['news', '아티스트 소식 이름']].map(([id, k]) => `<button type="button" data-tab="${id}" aria-pressed="${id === 'user'}">${b(`안내/${k}`)}</button>`).join('')}</div>` : ''}
-        <div class="cb-head">
+        <div class="cb-tabs" id="cb-tabs" role="group" aria-label="${b.plain('안내/게시판 고르기')}" data-board hidden>${[['user', '사용자 게시판 이름'], ['news', '아티스트 소식 이름'], ['channel', '유튜브 커뮤니티 이름']].map(([id, k]) => `<button type="button" data-tab="${id}" aria-pressed="${id === 'user'}">${b(`안내/${k}`)}</button>`).join('')}</div>` : ''}
+        <div class="cb-guide">
           <p${boardOn ? ' data-noboard' : ''}>${m('커뮤니티 게시판/설명')}</p>${boardOn ? `
           <p data-for="channel" data-guide hidden>${b('안내/유튜브 커뮤니티 설명')}</p>
           <p data-for="news" hidden>${b('안내/아티스트 소식 설명')}</p>
           <p data-for="user" data-guide hidden>${b('안내/사용자 게시판 설명')}</p>` : ''}
-          <div class="btn-row">
-            <button class="btn btn-accent btn-sm" type="button" id="cb-write" aria-expanded="false" aria-controls="cb-form">${m('커뮤니티 게시판/글쓰기 버튼')}</button>
-            ${ext(YT + '/community', m('커뮤니티 게시판/전체 보기 버튼'), 'btn btn-ghost btn-sm').replace('<a ', '<a data-for="channel" ')}${boardOn ? `
+        </div>
+        <div class="cb-bar">
+          <div class="cb-tags" id="cb-tags" role="group" aria-label="${m.plain('글쓰기/말머리 칸 이름')}">${[['', tagAll], ...TAGS.map((x) => [x, x])].map(([val, label], i) => `<button type="button" data-tag="${escText(val)}" aria-pressed="${i === 0}"${val && !usedTags.has(val) ? ' hidden' : ''}>${escText(label)}</button>`).join('')}${boardOn ? `<span class="cb-tag-div" id="board-hidden-div" hidden aria-hidden="true"></span><button type="button" class="cb-tag-hidden" id="board-hidden-tab" aria-pressed="false" hidden>${b('버튼/숨긴 글 보기')}</button>` : ''}</div>
+          <div class="cb-actions">${boardOn ? `
             <button class="btn btn-ghost btn-sm bd-news-btn" type="button" id="board-news" aria-expanded="false" aria-controls="board-news-list" hidden></button>
             <a class="btn btn-accent btn-sm" id="board-news-go" href="admin.html#news" hidden>${b('버튼/소식 쓰기')}</a>` : ''}
+            <button class="btn btn-accent btn-sm" type="button" id="cb-write" aria-expanded="false" aria-controls="cb-form" data-open-label="${m.plain('커뮤니티 게시판/글쓰기 버튼')}" data-close-label="${m.plain('공지사항/닫기 버튼')}">${m('커뮤니티 게시판/글쓰기 버튼')}</button>
+            ${ext(YT + '/community', m('커뮤니티 게시판/전체 보기 버튼'), 'btn btn-ghost btn-sm').replace('<a ', '<a data-for="channel" ')}
           </div>
         </div>
         <form id="cb-form" hidden>
@@ -161,17 +162,16 @@ const postsHtml = `<section id="posts" aria-label="${m.plain('화면 위쪽/큰 
         </form>${boardOn ? `
         ${boardHtml}
         <p class="bd-solo" id="board-solo" hidden><a class="btn btn-ghost btn-sm" href="community.html">${b('버튼/전체 글 보기')}</a></p>` : ''}
-        <div class="cb-bar">
-          <div class="cb-tags" id="cb-tags" role="group" aria-label="${m.plain('글쓰기/말머리 칸 이름')}">${[['', tagAll], ...TAGS.map((x) => [x, x])].map(([val, label], i) => `<button type="button" data-tag="${escText(val)}" aria-pressed="${i === 0}"${val && !usedTags.has(val) ? ' hidden' : ''}>${escText(label)}</button>`).join('')}</div>
-          <input id="cb-q" type="search" autocomplete="off" aria-label="${m.plain('커뮤니티 게시판/검색 칸 안내')}" placeholder="${m.plain('커뮤니티 게시판/검색 칸 안내')}">
-        </div>
         ${boardOn ? `<section class="bd-hot" id="board-hot" hidden><h3>${b('안내/인기 글 이름')}</h3><ol></ol></section>
         ` : ''}${boardOn ? '<noscript><style>.cb-list[data-wait] { display: block; }</style></noscript>' : ''}<div class="cb-list"${boardOn ? ' data-wait' : ''}>
         ${ytPosts.map(postRow).join('\n        ')}
         </div>
         <p class="bd-empty" id="cb-empty" hidden>${m('커뮤니티 게시판/글이 없을 때')}</p>
         <div class="btn-row cb-more"><button type="button" class="btn btn-ghost btn-sm" id="cb-more" hidden>${b('버튼/더 보기')}</button></div>
-        <nav class="cb-pages" id="cb-pages" aria-label="게시글 쪽 이동" data-prev="${m.plain('커뮤니티 게시판/이전 쪽 버튼')}" data-next="${m.plain('커뮤니티 게시판/다음 쪽 버튼')}" hidden></nav>
+        <div class="cb-foot" id="cb-foot">
+          <nav class="cb-pages" id="cb-pages" aria-label="게시글 쪽 이동" data-prev="${m.plain('커뮤니티 게시판/이전 쪽 버튼')}" data-next="${m.plain('커뮤니티 게시판/다음 쪽 버튼')}" hidden></nav>
+          <input id="cb-q" class="cb-search" type="search" autocomplete="off" aria-label="${m.plain('커뮤니티 게시판/검색 칸 안내')}" placeholder="${m.plain('커뮤니티 게시판/검색 칸 안내')}">
+        </div>
       </div>
     </section>`;
 
@@ -217,13 +217,17 @@ const reportFormHtml = `<div class="tool"><form id="rform">
     ${REPORT_TOPICS.map((t) => `<option value="${t}">${t}</option>`).join('\n    ')}
   </select>
 </label>
-<label><span>${c('제보 양식/주소 칸 이름')} <small>${c('제보 양식/주소 칸 설명')}</small></span><input id="rlink" type="url" autocomplete="off" placeholder="https://"></label>
-<label><span>${c('제보 양식/내용 칸 이름')}</span><textarea id="rnote" rows="4" required placeholder="${c.plain('제보 양식/내용 칸 예시')}"></textarea></label>
-<div class="btn-row"><button class="btn btn-accent">${c('제보 양식/메일 보내기 버튼')}</button><button class="btn btn-ghost" type="button" id="rcopy">${c('제보 양식/복사 버튼')}</button></div>
+<label><span>${c('제보 양식/주소 칸 이름')} <small>${c('제보 양식/주소 칸 설명')}</small></span><input id="rlink" type="url" autocomplete="off" maxlength="500" placeholder="https://"></label>
+<label><span>${c('제보 양식/내용 칸 이름')}</span><textarea id="rnote" rows="4" maxlength="1000" required placeholder="${c.plain('제보 양식/내용 칸 예시')}"></textarea></label>
+<div class="btn-row"><button class="btn btn-accent" id="rsend">${c(fbConfig ? '제보 양식/보내기 버튼' : '제보 양식/메일 보내기 버튼')}</button><button class="btn btn-ghost" type="button" id="rcopy" hidden>${c('제보 양식/복사 버튼')}</button></div>
 </form><div class="out" id="rout" role="status"></div></div>`;
 
 const reportTexts = {
   mail: MAIL,
+  db: fbConfig,
+  mailButton: c.text('제보 양식/메일 보내기 버튼'),
+  sent: c.text('제보 양식/보낸 뒤 안내'),
+  failed: c.text('제보 양식/보내지 못했을 때'),
   opened: c.text('제보 양식/메일 앱을 연 뒤 안내'),
   copied: c.text('제보 양식/복사한 뒤 안내'),
 };
@@ -317,8 +321,7 @@ ${themeInit}
 </head>
 <body data-tab="${tab}">
 <a class="skip" href="#main">본문으로 건너뛰기</a>
-${fbConfig ? `<a class="admin-go" id="admin-go" href="admin.html" hidden>${ad('버튼/관리자 페이지로')}</a>
-` : ''}<header class="topbar">
+<header class="topbar">
   <div class="wrap topbar-inner">
     ${sideButton}<a class="brand" href="./">
       <img class="brand-mark" src="${AVATAR}" alt="" width="34" height="34">
@@ -523,11 +526,11 @@ if (boardOn) page({
   <div class="wrap">
     <div class="tool me" id="me-view"></div>
     <template id="board-privacy">${b('안내/개인정보 안내')}</template>
-    <div class="bd-toast" id="board-out" role="status" aria-live="polite" hidden></div>
   </div>
 </section>`,
-  texts: { board: { words: boardTexts.words, t: boardTexts.t } },
-  head: '\n<meta name="robots" content="noindex">\n<link rel="stylesheet" href="assets/board.css">',
+  texts: { board: { words: boardTexts.words, t: { ...boardTexts.t, ...Object.fromEntries(h.keys('관리자').map((x) => [x, h.text(x)])) } } },
+  // 아이폰은 홈 화면에 추가한 화면에서만 알림을 받을 수 있어 me.webmanifest를 둡니다.
+  head: '\n<meta name="robots" content="noindex">\n<link rel="manifest" href="me.webmanifest">\n<link rel="apple-touch-icon" href="assets/icon-192.png">\n<link rel="stylesheet" href="assets/board.css">',
   script: '<script type="module" src="assets/me.js"></script>',
 });
 
@@ -665,11 +668,7 @@ ${tearDown()}
 ${tearUp()}
 <section class="paper-bg tab-body">
   <div class="wrap">
-    <div class="hub-card">
-      <h3>${a('공식 계정/제목')}</h3>
-      ${a.block('공식 계정/목록')}
-      <p class="hub-note">${a('공식 계정/안내')}</p>
-    </div>
+    <p class="about-official-strip"><strong>${a('공식 계정/제목')}</strong> · ${a('공식 계정/안내')}</p>
 
     <div class="hub-block">
       <div class="hub-head">
@@ -704,41 +703,18 @@ ${tearUp()}
       </ul>
     </div>
 
-    <div class="hub-block">
-      <div class="hub-head">
-        <h2>${a('빠른 제보/제목')}</h2>
-        <p>${a('빠른 제보/설명')}</p>
-      </div>
-      <div class="quick-grid">
-        <button class="quick-card" type="button" data-pick="${REPORT_TOPICS[0]}">
-          <span class="qc-ico" aria-hidden="true">🎵</span>
-          <strong>${a('빠른 제보/카드 1 제목')}</strong>
-          <small>${a('빠른 제보/카드 1 설명')}</small>
-        </button>
-        <button class="quick-card" type="button" data-pick="${REPORT_TOPICS[1]}">
-          <span class="qc-ico" aria-hidden="true">🎤</span>
-          <strong>${a('빠른 제보/카드 2 제목')}</strong>
-          <small>${a('빠른 제보/카드 2 설명')}</small>
-        </button>
-        <button class="quick-card" type="button" data-pick="${REPORT_TOPICS[2]}">
-          <span class="qc-ico" aria-hidden="true">✏️</span>
-          <strong>${a('빠른 제보/카드 3 제목')}</strong>
-          <small>${a('빠른 제보/카드 3 설명')}</small>
-        </button>
-        <button class="quick-card" type="button" data-pick="${REPORT_TOPICS[3]}">
-          <span class="qc-ico" aria-hidden="true">🚨</span>
-          <strong>${a('빠른 제보/카드 4 제목')}</strong>
-          <small>${a('빠른 제보/카드 4 설명')}</small>
-        </button>
-      </div>
-    </div>
-
     <section class="hub-block" id="report">
       <div class="hub-head">
         <h2>${a('제보하기/제목')}</h2>
         <p>${a('제보하기/설명')}</p>
       </div>
-      ${reportFormHtml}
+      ${reportFormHtml.replace('<form id="rform">', `<form id="rform">
+<div class="quick-pills" role="group" aria-label="${c.plain('제보 양식/주제 칸 이름')}">
+  <button class="quick-pill" type="button" data-pick="${REPORT_TOPICS[0]}">🎵 ${a('빠른 제보/카드 1 제목')}</button>
+  <button class="quick-pill" type="button" data-pick="${REPORT_TOPICS[1]}">🎤 ${a('빠른 제보/카드 2 제목')}</button>
+  <button class="quick-pill" type="button" data-pick="${REPORT_TOPICS[2]}">✏️ ${a('빠른 제보/카드 3 제목')}</button>
+  <button class="quick-pill" type="button" data-pick="${REPORT_TOPICS[3]}">🚨 ${a('빠른 제보/카드 4 제목')}</button>
+</div>`)}
     </section>
   </div>
 </section>`,
@@ -885,7 +861,7 @@ ${contactOn ? `${co.body()}\n\n` : ''}${fbConfig ? `${ad.body()}\n\n` : ''}${boa
 });
 
 /* 관리자 페이지. 메뉴에 넣지 않고 검색에도 나오지 않게 합니다. 협업 문의는 로그인한 관리자에게만 Firebase가 보내 줍니다. */
-const adTexts = { config: fbConfig, theme, tags: boardTags, words: boardTexts.words, t: Object.fromEntries(['화면 위쪽/로그인 안내', '화면 위쪽/오늘 방문자', '화면 위쪽/오늘 방문자 설명', '화면 위쪽/이용 제한 안내', '화면 위쪽/소식 안내', '화면 위쪽/소식 자동화 안내', '화면 위쪽/켜지 않았을 때', '화면 위쪽/견본 안내', ...['버튼', '상태', '협업 문의', '디자인', '칸 이름', '고르기', '알림'].flatMap((x) => ad.keys(x))].map((x) => [x, ad.text(x)])) };
+const adTexts = { config: fbConfig, theme, tags: boardTags, words: boardTexts.words, t: Object.fromEntries(['화면 위쪽/로그인 안내', '화면 위쪽/오늘 방문자', '화면 위쪽/오늘 방문자 설명', '화면 위쪽/제보 안내', '화면 위쪽/이용 제한 안내', '화면 위쪽/소식 안내', '화면 위쪽/소식 불러오기 안내', '화면 위쪽/소식 자동화 안내', '화면 위쪽/켜지 않았을 때', '화면 위쪽/견본 안내', ...['버튼', '상태', '협업 문의', '디자인', '칸 이름', '고르기', '알림'].flatMap((x) => ad.keys(x))].map((x) => [x, ad.text(x)])) };
 pages.push(['admin.html', `<!doctype html>
 <html lang="ko" data-theme="dark">
 <head>
@@ -902,16 +878,18 @@ pages.push(['admin.html', `<!doctype html>
 </head>
 <body>
 <aside class="side">
-  <div>
+  <div class="side-brand">
     <div class="head"><h1>${ad('화면 위쪽/큰 제목')}</h1><span class="badge">${ad('화면 위쪽/작은 영문 제목')}</span></div>
     <p class="desc">${ad('화면 위쪽/소개 글')}</p>
   </div>
   <div id="ad-nav"></div>
   <div id="ad-side"></div>
-  <p class="status" id="ad-out" role="status"></p>
-  <div class="btn-row"><a class="btn btn-ghost" href="./">${ad('화면 위쪽/돌아가기')}</a></div>
+  <div class="side-foot">
+    <a class="btn btn-ghost side-back" href="./">${ad('화면 위쪽/돌아가기')}</a>
+  </div>
 </aside>
 <main class="main" id="ad-main"></main>
+<p class="status" id="ad-out" role="status" aria-live="polite"></p>
 <script type="application/json" id="page-text">${JSON.stringify(adTexts).replace(/</g, '\\u003c')}</script>
 <script type="module" src="assets/admin.js"></script>
 </body>

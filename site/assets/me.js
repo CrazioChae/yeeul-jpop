@@ -1,13 +1,13 @@
-// 내 정보 화면. 등급과 출석, 내가 쓴 글과 댓글, 받은 댓글을 보고 별명을 바꿉니다. 글은 문구/14-회원.md에서 옵니다.
-import { gate, leaveButton, level, signOut, start, store, watch } from './account.js';
+// 내 정보 화면. 출석 등급, 내가 쓴 글과 댓글, 받은 댓글을 보고 별명을 바꿉니다. 글은 문구/14-회원.md에서 옵니다.
+import { gate, leaveButton, signOut, start, store, watch } from './account.js';
 import { $, badge, button, el, endFmt, fmt, grades, levelOf, okName, run, say, t } from './ui.js';
 const view = $('#me-view');
 const RENAME = 30 * 864e5; // 별명을 다시 바꿀 수 있는 간격. firestore.rules와 같아야 합니다.
 const dayFmt = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium' });
 const count = (n) => (n >= 100 ? '100개 이상' : `${n}개`);
 
-function gradeCard(me, posts) {
-  const lv = levelOf(me.days, posts), next = grades[lv];
+function gradeCard(me) {
+  const lv = levelOf(me.days), next = grades[lv];
   // 지난번보다 오르면 한 번 축하합니다.
   try {
     const was = Number(localStorage.getItem('yeeul-lv'));
@@ -17,9 +17,13 @@ function gradeCard(me, posts) {
   const bar = (label, now, max, unit) => el('label', { className: 'me-bar' }, el('span', { textContent: `${label} ${Math.min(now, max)}/${max}${unit}` }), el('progress', { value: Math.min(now, max), max }));
   return el('div', { className: 'me-grade' },
     next ? el('p', {}, `${t('회원/다음 등급까지')} · `, el('strong', { textContent: `Lv.${lv + 1} ${next.name}` })) : el('p', { textContent: t('회원/가장 높은 등급일 때') }),
-    ...(next ? [bar(t('회원/출석 일수'), me.days, next.days, '일'), bar(t('회원/쓴 글'), posts, next.posts, '개')] : []),
+    ...(next ? [bar(t('회원/출석 일수'), me.days, next.days, '일')] : []),
     el('details', {}, el('summary', { textContent: t('회원/등급 안내 제목') }), el('p', { className: 'bd-note', textContent: t('회원/등급 안내') }),
-      el('ol', { className: 'me-grades' }, ...grades.map((g, i) => { const li = el('li', {}, badge(i + 1), ` 출석 ${g.days}일 · 글 ${g.posts}개`); if (i + 1 === lv) li.setAttribute('aria-current', 'true'); return li; }))));
+      el('ol', { className: 'me-grades' }, ...grades.map((g, i) => {
+        const li = el('li', {}, badge(i + 1), el('span', { textContent: `${t('회원/출석 일수')} ${g.days}일` }));
+        if (i + 1 === lv) li.setAttribute('aria-current', 'true');
+        return li;
+      }))));
 }
 
 // 글과 댓글 목록. 눌러서 그 글로 갑니다.
@@ -73,20 +77,18 @@ function renameForm(me) {
 }
 
 async function drawMe(me) {
-  const card = el('div', { className: 'me-card' }), rank = el('span');
+  const card = el('div', { className: 'me-card' }), lv = levelOf(me.days);
   const stat = (key, value) => el('div', {}, el('dt', { textContent: t(key) }), el('dd', {}, value));
   const posts = el('span', { textContent: '…' });
   card.append(
-    el('div', { className: 'me-top' }, el('span', { className: 'me-ava', textContent: [...me.name][0], ariaHidden: 'true' }), el('div', {}, el('h2', { textContent: me.name }), rank, me.admin ? el('span', { className: 'hub-badge', textContent: t('알림/운영자 표시') }) : null)),
-    el('dl', { className: 'me-stats' }, stat('회원/가입일', dayFmt.format(me.joined)), stat('회원/출석 일수', `${me.days}일`), stat('회원/쓴 글', posts)));
-  view.replaceChildren(card, lists(), renameForm(me),
+    el('div', { className: 'me-top' }, el('span', { className: 'me-ava', textContent: [...me.name][0], ariaHidden: 'true' }), el('div', {}, el('h2', { textContent: me.name }), badge(lv), me.admin ? el('span', { className: 'hub-badge', textContent: t('알림/운영자 표시') }) : null)),
+    el('dl', { className: 'me-stats' }, stat('회원/가입일', dayFmt.format(me.joined)), stat('회원/출석 일수', `${me.days}일`), stat('회원/쓴 글', posts)),
+    gradeCard(me));
+  const admin = el('div', { hidden: true });
+  if (me.admin) import('./me-admin.js').then((m) => m.settings()).then((node) => { admin.replaceWith(node); }, (e) => console.warn(e.code ?? e.message));
+  view.replaceChildren(card, admin, lists(), renameForm(me),
     el('details', { className: 'me-more' }, el('summary', { textContent: t('회원/계정 관리') }), el('div', { className: 'btn-row' }, button(t('버튼/로그아웃'), signOut), leaveButton())));
-  try {
-    const got = await level();
-    posts.textContent = count(got.posts);
-    rank.replaceChildren(badge(got.lv));
-    card.append(gradeCard(me, got.posts));
-  } catch (e) { console.warn(e.code ?? e.message); posts.textContent = '-'; }
+  store.count('posts').then((n) => { posts.textContent = count(n); }, (e) => { console.warn(e.code ?? e.message); posts.textContent = '-'; });
 }
 
 watch((u) => {

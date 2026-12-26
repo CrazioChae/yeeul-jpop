@@ -37,14 +37,25 @@ service cloud.firestore {
       return !('sources' in d) || (d.sources is list && d.sources.size() >= 1 && d.sources.size() <= 3
         && okLink(d.sources[0]) && (d.sources.size() < 2 || okLink(d.sources[1])) && (d.sources.size() < 3 || okLink(d.sources[2])));
     }
+    // 소식의 앨범 표지: Apple이 주는 이미지 주소와 그 앨범의 Apple Music 링크만. cover.js와 같아야 합니다.
+    function okCover(d) {
+      return !('cover' in d) || (d.cover is map && d.cover.keys().hasOnly(['img', 'link', 'name']) && len(d.cover.name, 150)
+        && len(d.cover.img, 400) && d.cover.img.matches('^https://is[0-9]-ssl[.]mzstatic[.]com/image/thumb/[^ ?#"]+$')
+        && len(d.cover.link, 600) && d.cover.link.matches('^https://music[.]apple[.]com/[a-z]{2}/album/[^ "]+$'));
+    }
     // 재미로 보는 등급 표시. 권한과는 관계가 없습니다.
     function okLevel(d) { return !('lv' in d) || (d.lv is int && d.lv >= 1 && d.lv <= 9); }
 
     // 글과 댓글에 공통: 본인 별명, 처음에는 신고 0건, 20초에 하나
     function validNew(d) {
       return d.uid == me() && d.name == user().name && user().key == myKey() && d.staff == admin() && okLevel(d)
-        && d.createdAt == request.time && d.hidden == false && d.reports == 0
+        && d.hidden == false && d.reports == 0
         && getAfter(/databases/$(db)/documents/users/$(me())).data.lastAt == request.time;
+    }
+    // 소식 예약: 관리자가 승인한 소식을 31일 안의 정한 시각으로 저장합니다. 글 번호의 시각도 같아야 하고, 그때가 되면 목록(board-read.js)에 나옵니다.
+    function booked(id, d) {
+      return admin() && d.get('board', '') == 'news' && d.createdAt is timestamp && d.createdAt > request.time && d.createdAt < request.time + duration.value(31, 'd')
+        && 9999999999999 - int(id[0:13]) == d.createdAt.toMillis();
     }
     // 숨기지 않은 글은 로그인하지 않아도 봅니다. 숨긴 글은 쓴 사람과 관리자만 봅니다.
     function canRead() { return resource.data.hidden == false || (google() && (resource.data.uid == me() || admin())); }
@@ -59,12 +70,12 @@ service cloud.firestore {
         && !exists(/databases/$(db)/documents/reports/$(col + '_' + id + '_' + me()))
         && existsAfter(/databases/$(db)/documents/reports/$(col + '_' + id + '_' + me()));
     }
-    // 좋아요: 남의 글에 한 사람이 한 번. 좋아요 기록(likes)을 만들거나 지울 때만 숫자가 1씩 바뀝니다. hot은 인기 글을 찾는 표시이고, 3은 board.js의 HOT과 같아야 합니다.
+    // 좋아요: 한 사람이 글마다 한 번. 자기 글에도 누를 수 있습니다. 좋아요 기록(likes)을 만들거나 지울 때만 숫자가 1씩 바뀝니다. hot은 인기 글을 찾는 표시이고, 3은 board.js의 HOT과 같아야 합니다.
     function isLike(id) {
       let like = /databases/$(db)/documents/likes/$(id + '_' + me());
       let was = resource.data.get('likes', 0);
       return google() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'hot'])
-        && ((request.resource.data.likes == was + 1 && request.resource.data.hot == (was + 1 >= 3) && resource.data.uid != me() && resource.data.hidden == false && member() && !exists(like) && existsAfter(like))
+        && ((request.resource.data.likes == was + 1 && request.resource.data.hot == (was + 1 >= 3) && resource.data.hidden == false && member() && !exists(like) && existsAfter(like))
           || (request.resource.data.likes == was - 1 && request.resource.data.hot in [was - 1 >= 3, resource.data.hot] && exists(like) && !existsAfter(like)));
     }
     // 글 고정: 관리자만
@@ -84,14 +95,16 @@ service cloud.firestore {
     function isModeration() { return admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reports', 'hidden']); }
 
     match /posts/{id} {
-      allow get: if canRead();
+      // 예약한 소식은 정한 시각 전에는 관리자만 엽니다.
+      allow get: if canRead() && (resource.data.createdAt <= request.time || admin());
       allow list: if canList();
-      allow create: if member() && id.matches('^[0-9]{13}[A-Za-z0-9]{8}$') && near(9999999999999 - int(id[0:13]))
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'staff', 'board', 'title', 'tag', 'video', 'photos', 'thumb', 'body', 'createdAt', 'hidden', 'reports', 'lv', 'sources', 'ai'])
-        // 유튜브 커뮤니티(channel)와 아티스트 소식(news)에는 관리자만 씁니다. 출처와 AI 표시는 소식에만 붙입니다.
+      allow create: if member() && id.matches('^[0-9]{13}[A-Za-z0-9]{8}$')
+        && ((near(9999999999999 - int(id[0:13])) && request.resource.data.createdAt == request.time) || booked(id, request.resource.data))
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'staff', 'board', 'title', 'tag', 'video', 'photos', 'thumb', 'body', 'createdAt', 'hidden', 'reports', 'lv', 'sources', 'cover', 'ai'])
+        // 유튜브 커뮤니티(channel)와 아티스트 소식(news)에는 관리자만 씁니다. 출처와 앨범 표지는 소식에만 붙입니다. ai는 예전 화면이 적던 값입니다.
         && (request.resource.data.board == 'user' || (request.resource.data.board in ['channel', 'news'] && admin()))
-        && (request.resource.data.board == 'news' || !request.resource.data.keys().hasAny(['sources', 'ai']))
-        && okSources(request.resource.data) && (!('ai' in request.resource.data) || request.resource.data.ai is bool)
+        && (request.resource.data.board == 'news' || !request.resource.data.keys().hasAny(['sources', 'cover', 'ai']))
+        && okSources(request.resource.data) && okCover(request.resource.data) && (!('ai' in request.resource.data) || request.resource.data.ai is bool)
         && len(request.resource.data.tag, 10) && (!('video' in request.resource.data) || (request.resource.data.video is string && request.resource.data.video.matches('^[A-Za-z0-9_-]{11}$')))
         && (!('photos' in request.resource.data) || (request.resource.data.photos is int && request.resource.data.photos >= 1 && request.resource.data.photos <= 3))
         // 목록에 보이는 작은 사진
@@ -138,7 +151,7 @@ service cloud.firestore {
         && (!('to' in request.resource.data) || (request.resource.data.to is list && request.resource.data.to.size() >= 1 && request.resource.data.to.size() <= 2
           && request.resource.data.to.hasOnly([get(/databases/$(db)/documents/posts/$(request.resource.data.parent)).data.uid,
             'replyTo' in request.resource.data ? get(/databases/$(db)/documents/comments/$(request.resource.data.replyTo)).data.uid : me()])))
-        && len(request.resource.data.body, 300) && validNew(request.resource.data)
+        && len(request.resource.data.body, 300) && validNew(request.resource.data) && request.resource.data.createdAt == request.time
         && get(/databases/$(db)/documents/posts/$(request.resource.data.parent)).data.hidden == false;
       allow update: if isModeration() || isReport('comments', id) || isRename();
       // 탈퇴할 때 남의 댓글에 남은 내 번호를 지웁니다.
@@ -230,8 +243,21 @@ service cloud.firestore {
         && request.resource.data.state in ['new', 'read', 'done']
         && (request.resource.data.state == 'done' ? request.resource.data.doneAt == request.time : !('doneAt' in request.resource.data));
     }
-    match /gate/contact {
-      allow create, update: if request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time
+    // 제보: 누구나 보낼 수 있고 관리자만 봅니다. 협업 문의처럼 전체에서 20초에 하나만 받습니다.
+    match /tips/{id} {
+      allow read, delete: if admin();
+      allow create: if request.resource.data.keys().hasOnly(['topic', 'link', 'note', 'state', 'createdAt'])
+        && len(request.resource.data.topic, 30) && len(request.resource.data.note, 1000)
+        && request.resource.data.link is string && (request.resource.data.link == '' || okLink(request.resource.data.link))
+        && request.resource.data.state == 'new' && request.resource.data.createdAt == request.time
+        && getAfter(/databases/$(db)/documents/gate/tip).data.at == request.time;
+      allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'doneAt'])
+        && request.resource.data.state in ['new', 'read', 'done']
+        && (request.resource.data.state == 'done' ? request.resource.data.doneAt == request.time : !('doneAt' in request.resource.data));
+    }
+    // 마지막으로 문의(contact)와 제보(tip)를 받은 때
+    match /gate/{name} {
+      allow create, update: if name in ['contact', 'tip'] && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time
         && (resource == null || resource.data.at < request.time - duration.value(20, 's'));
     }
 
@@ -242,22 +268,56 @@ service cloud.firestore {
         && len(request.resource.data.json, 1000) && len(request.resource.data.prev, 1000);
     }
 
-    // 아티스트 소식 초안을 받을 때 쓰는 열쇠. 관리자 페이지에서 만들고 GitHub의 NEWS_KEY에 넣습니다.
+    // 아티스트 소식 초안을 받을 때 쓰는 열쇠. 관리자 페이지에서 만들고 초안을 쓰는 PC에 넣습니다.
     match /settings/news {
       allow get: if admin();
       allow create, update: if admin() && request.resource.data.keys().hasOnly(['key', 'at']) && request.resource.data.at == request.time && request.resource.data.key.matches('^[0-9a-f]{64}$');
+    }
+
+    // 초안을 쓰는 PC(scripts/news-watch.mjs)의 상태. PC가 열쇠로 서명해 5분마다 적고 관리자만 봅니다.
+    // ready 요청을 받음, busy 만드는 중, off PC에서 꺼 둠. ask는 PC가 마지막으로 처리한 요청의 시각입니다.
+    match /settings/newsState {
+      allow get: if admin();
+      allow create, update: if request.resource.data.keys().hasOnly(['state', 'ask', 'pub', 'n', 'doneAt', 't', 'at', 'sig'])
+        && request.resource.data.state in ['ready', 'busy', 'off'] && request.resource.data.ask is timestamp && request.resource.data.doneAt is timestamp
+        && request.resource.data.n is int && request.resource.data.pub is string && request.resource.data.pub.size() <= 100
+        // 예전 상태를 다시 보내지 못하게 PC의 시각도 함께 서명합니다.
+        && request.resource.data.t is int && request.resource.data.t > request.time.toMillis() - 300000 && request.resource.data.t < request.time.toMillis() + 300000
+        && (resource == null || request.resource.data.t > resource.data.t) && request.resource.data.at == request.time
+        && exists(/databases/$(db)/documents/settings/news)
+        && request.resource.data.sig == hashing.sha256(get(/databases/$(db)/documents/settings/news).data.key + '|state|' + request.resource.data.state + '|' + string(request.resource.data.n) + '|' + string(request.resource.data.t) + '|' + string(request.resource.data.ask.toMillis()) + '|' + string(request.resource.data.doneAt.toMillis()) + '|' + request.resource.data.pub).toHexString().lower();
+    }
+    // 소식 불러오기 요청. 시각만 적습니다. PC가 켜져 있고 쉬는 중이 아니며, 앞의 요청이 끝났을 때만 받습니다.
+    match /settings/newsAsk {
+      function pc() { return get(/databases/$(db)/documents/settings/newsState).data; }
+      allow get: if true;
+      allow create, update: if admin() && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time
+        && pc().state == 'ready' && pc().at > request.time - duration.value(12, 'm') && (resource == null || resource.data.at.toMillis() <= pc().ask.toMillis());
+    }
+
+    // 초안이 오면 알림을 받을 관리자의 브라우저. PC만 풀 수 있게 열쇠로 잠근 글자만 저장합니다(desk.js, scripts/push.mjs).
+    match /pushes/{id} {
+      allow list: if request.query.limit <= 50;
+      allow create, update: if admin() && id.matches('^[0-9a-f]{32}$') && request.resource.data.keys().hasOnly(['box', 'at'])
+        && len(request.resource.data.box, 2000) && request.resource.data.at == request.time;
+      allow delete: if admin();
     }
 
     // 아티스트 소식 초안(scripts/news.mjs). 관리자만 보고, 검수해서 소식으로 올립니다. 문서 번호는 출처 주소로 만들어 같은 기사는 한 번만 받습니다.
     // 자동화는 로그인하지 않으므로, 열쇠로 만든 서명(sig)이 맞을 때만 받습니다. 열쇠 자체는 보내지 않습니다.
     match /drafts/{id} {
       allow read: if admin() && (request.query.limit == null || request.query.limit <= 100);
-      allow create: if id.matches('^[0-9a-f]{32}$') && request.resource.data.keys().hasOnly(['title', 'body', 'tag', 'sources', 'state', 'sig', 'createdAt'])
-        && len(request.resource.data.title, 60) && len(request.resource.data.body, 1000) && len(request.resource.data.tag, 10) && 'sources' in request.resource.data && okSources(request.resource.data)
+      allow create: if id.matches('^[0-9a-f]{32}$') && request.resource.data.keys().hasOnly(['title', 'body', 'tag', 'sources', 'cover', 'state', 'sig', 'createdAt'])
+        && len(request.resource.data.title, 60) && len(request.resource.data.body, 1000) && len(request.resource.data.tag, 10) && 'sources' in request.resource.data && okSources(request.resource.data) && okCover(request.resource.data)
         && request.resource.data.state == 'new' && request.resource.data.createdAt == request.time
         && exists(/databases/$(db)/documents/settings/news)
         && request.resource.data.sig == hashing.sha256(get(/databases/$(db)/documents/settings/news).data.key + '|' + id + '|' + request.resource.data.title + '|' + request.resource.data.body).toHexString().lower();
-      allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'doneAt']) && request.resource.data.state in ['posted', 'dropped'] && request.resource.data.doneAt == request.time;
+      allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'doneAt', 'post']) && request.resource.data.state in ['posted', 'dropped'] && request.resource.data.doneAt == request.time
+        && (!('post' in request.resource.data) || len(request.resource.data.post, 21));
+      // 예약을 취소하면 고친 내용으로 다시 검수 목록에 놓습니다.
+      allow update: if admin() && 'post' in resource.data && request.resource.data.state == 'new'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'body', 'tag', 'sources', 'cover', 'state', 'doneAt', 'post']) && !request.resource.data.keys().hasAny(['doneAt', 'post'])
+        && len(request.resource.data.title, 60) && len(request.resource.data.body, 1000) && len(request.resource.data.tag, 10) && 'sources' in request.resource.data && okSources(request.resource.data) && okCover(request.resource.data);
       allow delete: if admin();
     }
 

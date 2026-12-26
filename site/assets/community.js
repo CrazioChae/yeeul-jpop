@@ -7,9 +7,9 @@ const { community: TXT = {}, board: BOARD } = JSON.parse($('#page-text')?.textCo
 export const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 export const boardOn = !!BOARD && (!!BOARD.config || local);
 const PAGE = 5;
-const listEl = $('.cb-list'), empty = $('#cb-empty'), moreBtn = $('#cb-more'), pages = $('#cb-pages');
-const chips = [...document.querySelectorAll('#cb-tags button')];
-const tabs = [...document.querySelectorAll('#cb-tabs button')], HASH = { user: '', channel: '#youtube', news: '#news' };
+const listEl = $('.cb-list'), empty = $('#cb-empty'), moreBtn = $('#cb-more'), pages = $('#cb-pages'), footEl = $('#cb-foot');
+const chips = [...document.querySelectorAll('#cb-tags button[data-tag]')];
+const tabs = [...document.querySelectorAll('#cb-tabs button')], HASH = { user: '', news: '#news', channel: '#youtube' };
 const groups = { channel: [...document.querySelectorAll('.cb-row')], user: [], news: [] };
 const fromHash = () => Object.keys(HASH).find((k) => HASH[k] === location.hash) ?? 'user';
 let rows = groups.channel, tag = '', page = 1;
@@ -18,7 +18,7 @@ const videoNo = new URLSearchParams(location.search).get('video');
 export const postNo = new URLSearchParams(location.search).get('post')?.match(/^[0-9]{13}[A-Za-z0-9]{8}$/)?.[0] ?? '';
 // 지금 보는 게시판. 사용자 게시판이 먼저이고, 주소 끝이 #youtube이면 유튜브 커뮤니티를, #news이면 아티스트 소식을 엽니다.
 // shown은 목록을 그린 뒤 지금 보이는 줄로 부릅니다.
-export const board = { now: !boardOn ? 'channel' : videoNo || postNo ? 'user' : fromHash(), onchange: null, shown: null, signed: false };
+export const board = { now: !boardOn ? 'channel' : videoNo || postNo ? 'user' : fromHash(), onchange: null, shown: null, signed: false, hiddenMode: false, onExitHidden: null };
 // 저장소에서 불러오는 게시판. next는 다음 묶음을 불러오는 함수, oldest는 지금까지 불러온 가장 오래된 글의 시각입니다.
 const makeFeed = (none) => ({ next: null, oldest: '', none, posts: [], pinned: [], hots: [] });
 export const feeds = { user: makeFeed('알림/글이 없을 때'), news: makeFeed('알림/소식이 없을 때') };
@@ -43,6 +43,14 @@ export function makeRow({ key, id, tag: name, title, who, date, body, pics, thum
 }
 
 function draw() {
+  if (board.hiddenMode) {
+    listEl.hidden = empty.hidden = moreBtn.hidden = true;
+    if (footEl) footEl.hidden = true;
+    board.shown?.([], false);
+    return;
+  }
+  listEl.hidden = false;
+  if (footEl) footEl.hidden = !!postNo;
   const q = $('#cb-q').value.trim().toLowerCase(), feed = feeds[board.now], mine = !!feed;
   const hit = rows.filter((r) => (!tag || r.dataset.tag === tag) && (!q || r.textContent.toLowerCase().includes(q)));
   const last = Math.max(1, Math.ceil(hit.length / PAGE));
@@ -91,7 +99,13 @@ export function reveal(id) {
 }
 // 유튜브에서 지운 사진은 깨진 그림 대신 숨깁니다.
 const guard = (root) => root.querySelectorAll('img').forEach((i) => { i.onerror = () => i.remove(); if (i.complete && !i.naturalWidth && i.currentSrc) i.remove(); });
-const press = () => chips.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.tag === tag)));
+const press = () => chips.forEach((x) => x.setAttribute('aria-pressed', String(!board.hiddenMode && x.dataset.tag === tag)));
+export function setHiddenMode(on) {
+  board.hiddenMode = !!on;
+  if (on) openPanel(false);
+  press();
+  draw();
+}
 const reset = () => { page = 1; tag = ''; $('#cb-q').value = ''; press(); };
 // 게시판의 글을 바꿔 넣고, 지금 보는 게시판이면 다시 그립니다.
 export function put(name, nodes, { first = false } = {}) {
@@ -113,6 +127,7 @@ export const showTabs = () => {
 };
 export function openBoard(name) {
   board.now = name;
+  if (board.hiddenMode) { board.hiddenMode = false; board.onExitHidden?.(); }
   history.replaceState(null, '', location.pathname + HASH[name]);
   openPanel(false);
   showTabs();
@@ -125,7 +140,7 @@ addEventListener('hashchange', () => { const name = fromHash(); if (boardOn && !
 tabs.forEach((b) => { b.onclick = () => { if (b.dataset.tab !== board.now) openBoard(b.dataset.tab); }; });
 guard(listEl);
 $('#cb-q').oninput = () => { page = 1; draw(); };
-chips.forEach((b) => { b.onclick = () => { tag = b.dataset.tag; page = 1; press(); draw(); }; });
+chips.forEach((b) => { b.onclick = () => { if (board.hiddenMode) { board.hiddenMode = false; board.onExitHidden?.(); } tag = b.dataset.tag; page = 1; press(); draw(); }; });
 moreBtn.onclick = () => feeds[board.now]?.next?.();
 delete listEl.dataset.wait;
 if (boardOn) { showTabs(); arrange(); } else draw();
@@ -161,8 +176,14 @@ const form = $('#cb-form'), write = $('#cb-write'), out = $('#cb-out'), go = $('
 const panel = boardOn ? $('#board') : form;
 export const focusIn = () => panel.querySelector(boardOn ? '#board-view :is(input, textarea, select)' : '#cb-body')?.focus({ preventScroll: true });
 export function openPanel(on = true) {
+  if (on && board.hiddenMode) { board.hiddenMode = false; board.onExitHidden?.(); press(); draw(); }
   panel.hidden = !on;
   write.setAttribute('aria-expanded', String(on));
+  if (write.dataset.openLabel) {
+    write.textContent = on ? write.dataset.closeLabel : write.dataset.openLabel;
+    write.classList.toggle('btn-accent', !on);
+    write.classList.toggle('btn-ghost', on);
+  }
   if (!on) return;
   focusIn();
   panel.scrollIntoView({ block: 'nearest' });

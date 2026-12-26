@@ -9,6 +9,10 @@
     "dev": "node scripts/serve.mjs",
     "test": "node --test",
     "sync": "node scripts/send.mjs sync",
-    "send": "node scripts/send.mjs send"
+    "send": "node scripts/send.mjs send",
+    "news": "node scripts/news.mjs",
+    "news:on": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/news-on.ps1",
+    "news:off": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/news-on.ps1 -Off",
+    "news:pause": "node scripts/news-pause.mjs"
   }
 }

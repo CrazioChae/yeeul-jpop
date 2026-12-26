@@ -7,7 +7,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../site', import.meta.url));
-const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.ics': 'text/calendar' };
+const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.ics': 'text/calendar' };
 let timer;
 const build = () => execFile(process.execPath, [fileURLToPath(new URL('pages.mjs', import.meta.url))], (_, out, err) => console.log(`${out}${err}`.trim()));
 watch(new URL('../문구/', import.meta.url), () => { clearTimeout(timer); timer = setTimeout(build, 300); });

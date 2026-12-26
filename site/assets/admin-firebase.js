@@ -1,6 +1,7 @@
 // 관리자 페이지 저장소(Firebase). 볼 수 있는 사람은 firebase/firestore.rules가 정합니다.
 const CDN = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
 
+import { desk } from './desk.js';
 import { dayNo } from './design.js';
 
 export async function connect(config, onUser) {
@@ -12,9 +13,24 @@ export async function connect(config, onUser) {
   auth.languageCode = 'ko';
   const provider = new A.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
-  const col = F.collection(db, 'contacts'), ref = (id) => F.doc(db, 'contacts', id), design = F.doc(db, 'settings', 'design');
+  const design = F.doc(db, 'settings', 'design');
   const PAGE = 30, YEAR = 365 * 864e5;
-  const old = () => F.query(col, F.where('doneAt', '<', F.Timestamp.fromMillis(Date.now() - YEAR)), F.limit(100));
+  // 받은 글: 협업 문의(contacts)와 제보(tips)
+  const inbox = (name) => {
+    const col = F.collection(db, name), ref = (id) => F.doc(db, name, id);
+    const old = () => F.query(col, F.where('doneAt', '<', F.Timestamp.fromMillis(Date.now() - YEAR)), F.limit(100));
+    return {
+      async list(after) {
+        const { docs } = await F.getDocs(F.query(col, F.orderBy('createdAt', 'desc'), ...(after ? [F.startAfter(after)] : []), F.limit(PAGE)));
+        return { items: docs.map((d) => ({ id: d.id, ...d.data(), at: d.data().createdAt.toDate() })), next: docs.length === PAGE ? docs.at(-1) : null };
+      },
+      fresh: async () => (await F.getDocs(F.query(col, F.where('state', '==', 'new'), F.limit(100)))).size,
+      mark: (id, state) => F.updateDoc(ref(id), { state, doneAt: state === 'done' ? F.serverTimestamp() : F.deleteField() }),
+      remove: (id) => F.deleteDoc(ref(id)),
+      old: async () => (await F.getDocs(old())).size,
+      async clearOld() { const b = F.writeBatch(db); (await F.getDocs(old())).forEach((d) => b.delete(d.ref)); await b.commit(); },
+    };
+  };
 
   // 처리방침에 적은 대로 7일이 지난 탈퇴 기록을 지웁니다.
   const clean = async () => { const b = F.writeBatch(db); (await F.getDocs(F.query(F.collection(db, 'left'), F.where('at', '<', F.Timestamp.fromMillis(Date.now() - 7 * 864e5)), F.limit(100)))).forEach((d) => b.delete(d.ref)); await b.commit(); };
@@ -31,10 +47,14 @@ export async function connect(config, onUser) {
     login: () => A.signInWithPopup(auth, provider),
     logout: () => A.signOut(auth),
     visits: async () => (await F.getDocFromServer(F.doc(db, 'visits', dayNo()))).data()?.n ?? 0,
-    async contacts(after) {
-      const { docs } = await F.getDocs(F.query(col, F.orderBy('createdAt', 'desc'), ...(after ? [F.startAfter(after)] : []), F.limit(PAGE)));
-      return { items: docs.map((d) => ({ id: d.id, ...d.data(), at: d.data().createdAt.toDate() })), next: docs.length === PAGE ? docs.at(-1) : null };
-    },
+    contacts: inbox('contacts'),
+    tips: inbox('tips'),
+    // 신고된 글과 댓글. 신고가 많은 것부터 보입니다.
+    flagged: async () => (await Promise.all(['posts', 'comments'].map((name) => F.getDocs(F.query(F.collection(db, name), F.where('reports', '>', 0), F.orderBy('reports', 'desc'), F.limit(50))))))
+      .flatMap(({ docs }, i) => docs.map((d) => ({ id: d.id, col: ['posts', 'comments'][i], ...d.data(), at: d.data().createdAt.toDate() }))).sort((a, b) => b.reports - a.reports || b.at - a.at),
+    // 신고를 지우고 다시 보이게 하거나, 바로 숨깁니다.
+    clearFlag: (x) => F.updateDoc(F.doc(db, x.col, x.id), { hidden: false, reports: 0 }),
+    hide: (x) => F.updateDoc(F.doc(db, x.col, x.id), { hidden: true }),
     // 이용 제한 목록. 기간이 지난 기록은 이때 지웁니다.
     async bans() {
       const list = [];
@@ -54,25 +74,34 @@ export async function connect(config, onUser) {
     unban: (key) => F.deleteDoc(F.doc(db, 'bans', key)),
     // 아티스트 소식 초안. 새것부터 보입니다.
     drafts: async () => (await F.getDocs(F.query(F.collection(db, 'drafts'), F.where('state', '==', 'new'), F.limit(100)))).docs.map((d) => ({ id: d.id, ...d.data(), at: d.data().createdAt.toDate() })).sort((a, b) => b.at - a.at),
+    desk: desk(F, db),
     // 소식을 게시판에 올립니다. draft가 없으면 직접 쓴 소식입니다. 글의 모양은 board-firebase.js의 add와 같아야 합니다.
-    async publish({ title, body, tag, sources }, draft) {
+    // when이 있으면 예약입니다. 글 번호와 쓴 시각을 그때로 적어 두면, 그 시각부터 목록에 나옵니다(board-read.js).
+    async publish({ title, body, tag, sources, cover }, draft, when) {
       const uid = auth.currentUser.uid, user = await F.getDoc(F.doc(db, 'users', uid)), now = F.serverTimestamp();
       if (!user.exists()) throw new Error('noName');
-      const id = `${String(9999999999999 - Date.now()).padStart(13, '0')}${[...crypto.getRandomValues(new Uint8Array(8))].map((n) => 'abcdefghijkmnpqrstuvwxyz23456789'[n % 32]).join('')}`;
+      const id = `${String(9999999999999 - (when ?? Date.now())).padStart(13, '0')}${[...crypto.getRandomValues(new Uint8Array(8))].map((n) => 'abcdefghijkmnpqrstuvwxyz23456789'[n % 32]).join('')}`;
       const batch = F.writeBatch(db);
-      batch.set(F.doc(db, 'posts', id), { uid, name: user.data().name, staff: true, board: 'news', title, tag, body, sources, ai: !!draft, createdAt: now, hidden: false, reports: 0 });
+      batch.set(F.doc(db, 'posts', id), { uid, name: user.data().name, staff: true, board: 'news', title, tag, body, sources, ...(cover && { cover }), createdAt: when ? F.Timestamp.fromMillis(when) : now, hidden: false, reports: 0 });
       batch.update(user.ref, { lastAt: now });
-      if (draft) batch.update(F.doc(db, 'drafts', draft.id), { state: 'posted', doneAt: now });
+      if (draft?.id) batch.update(F.doc(db, 'drafts', draft.id), { state: 'posted', doneAt: now, ...(when && { post: id }) });
       await batch.commit();
+    },
+    // 예약한 소식. 먼저 올라갈 것부터 보입니다.
+    booked: async () => (await F.getDocs(F.query(F.collection(db, 'posts'), F.where('hidden', '==', false), F.where('board', '==', 'news'), F.orderBy(F.documentId()), F.endAt(String(9999999999999 - Date.now()).padStart(13, '0')), F.limit(100)))).docs.map((d) => ({ id: d.id, ...d.data(), at: d.data().createdAt.toDate() })).reverse(),
+    // 예약을 취소하고 다시 검수할 수 있게 초안으로 돌려놓습니다. 직접 쓴 소식은 초안이 없어 화면에만 남습니다.
+    async unbook(x) {
+      const [draft] = (await F.getDocs(F.query(F.collection(db, 'drafts'), F.where('post', '==', x.id), F.limit(1)))).docs, batch = F.writeBatch(db);
+      batch.delete(F.doc(db, 'posts', x.id));
+      const back = { title: x.title, body: x.body, tag: x.tag, sources: x.sources, cover: x.cover ?? null };
+      if (draft) batch.update(draft.ref, { ...back, cover: x.cover ?? F.deleteField(), state: 'new', doneAt: F.deleteField(), post: F.deleteField() });
+      await batch.commit();
+      return draft ? { id: draft.id, ...draft.data(), ...back, at: draft.data().createdAt.toDate() } : back;
     },
     dropDraft: (x) => F.updateDoc(F.doc(db, 'drafts', x.id), { state: 'dropped', doneAt: F.serverTimestamp() }),
     // 초안 자동화 열쇠
     async newsKey() { const d = (await F.getDocFromServer(F.doc(db, 'settings', 'news'))).data(); return d ? { key: d.key, at: d.at.toDate() } : null; },
     async makeNewsKey() { const key = [...crypto.getRandomValues(new Uint8Array(32))].map((n) => n.toString(16).padStart(2, '0')).join(''); await F.setDoc(F.doc(db, 'settings', 'news'), { key, at: F.serverTimestamp() }); },
-    mark: (id, state) => F.updateDoc(ref(id), { state, doneAt: state === 'done' ? F.serverTimestamp() : F.deleteField() }),
-    remove: (id) => F.deleteDoc(ref(id)),
-    old: async () => (await F.getDocs(old())).size,
-    async clearOld() { const b = F.writeBatch(db); (await F.getDocs(old())).forEach((d) => b.delete(d.ref)); await b.commit(); },
     async design() { const d = (await F.getDocFromServer(design)).data(); return { now: d && JSON.parse(d.json), prev: d?.prev ? JSON.parse(d.prev) : null }; },
     saveDesign: (now, prev) => F.setDoc(design, { json: JSON.stringify(now), prev: JSON.stringify(prev), at: F.serverTimestamp() }),
   };

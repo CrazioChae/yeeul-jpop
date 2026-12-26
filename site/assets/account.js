@@ -1,6 +1,6 @@
 // 회원 로그인과 가입 화면. 커뮤니티(board.js), 내 정보(me.js), 왼쪽 메뉴(side.js)가 로그인 하나를 함께 씁니다.
 import { dayNo, markAdmin } from './design.js';
-import { $, button, config, el, endFmt, flag, levelOf, okName, run, say, t } from './ui.js';
+import { $, ask, button, config, el, endFmt, flag, levelOf, okName, run, say, t } from './ui.js';
 
 export let store = null, me = null;
 let opening, last = null;
@@ -12,7 +12,8 @@ function onUser(u) {
   const was = me;
   last = u;
   me = u.state === 'in' ? u.me : null;
-  if (config && u.state !== 'error') markAdmin(!!me?.admin);
+  // 별명을 정하기 전(new)에는 관리자인지 아직 모르므로 그대로 둡니다.
+  if (config && u.state !== 'error' && u.state !== 'new') markAdmin(!!me?.admin);
   if (config && (u.state === 'in' || u.state === 'new')) flag(true);
   if (u.state === 'left') flag(false);
   // 출석은 로그인할 때 저장소가 셉니다. 오늘은 다른 화면에서 다시 세지 않습니다.
@@ -25,12 +26,11 @@ export function open() {
     .then((m) => m.connect(config, onUser)).then((s) => { store = s; return s; })
     .catch((e) => { opening = null; throw e; });
 }
-// 지금 등급. 글 수는 숨기지 않은 내 글만 셉니다.
+// 지금 등급. 출석 일수만으로 계산합니다.
 export async function level() {
-  const posts = await store.count('posts');
-  return { posts, lv: levelOf(me.days, posts) };
+  return { lv: levelOf(me?.days ?? 0) };
 }
-export async function signOut() { flag(false); say(''); await store.logout(); }
+export async function signOut() { flag(false); await store.logout(); say('회원/로그아웃한 뒤'); }
 
 function showOut(view) {
   const login = el('button', { type: 'button', className: 'btn btn-accent', textContent: t('버튼/로그인'), disabled: true });
@@ -42,7 +42,7 @@ function showOut(view) {
     if (!agree.checked) return;
     try { await open(); login.disabled = !agree.checked; } catch { agree.checked = false; say('알림/불러오지 못했을 때'); }
   };
-  login.onclick = () => run(login, async () => { await store.login(); flag(true); }, '알림/로그인하지 못했을 때');
+  login.onclick = () => run(login, async () => { await store.login(); flag(true); say('회원/로그인한 뒤'); }, '알림/로그인하지 못했을 때');
   view.replaceChildren(el('div', { className: 'bd-gate' },
     el('p', { className: 'bd-note', innerHTML: $('#board-privacy').innerHTML }),
     el('label', { className: 'bd-check' }, agree, el('span', { textContent: t('안내/동의') })),
@@ -72,7 +72,7 @@ function showBanned(view, u) {
     const body = el('textarea', { rows: 4, maxLength: 500, required: true });
     const ok = el('button', { className: 'btn btn-accent btn-sm', textContent: t('버튼/제보 보내기') });
     const form = el('form', { className: 'bd-form bd-appeal' }, el('label', {}, el('span', { textContent: t('칸 이름/제보') }), body), el('p', { className: 'bd-note', textContent: t('알림/제보 안내') }), el('div', { className: 'btn-row' }, ok));
-    form.onsubmit = (e) => { e.preventDefault(); if (body.value.trim() && confirm(t('알림/제보 확인'))) run(ok, async () => { await store.appeal(body.value.trim()); u.sent = true; showBanned(view, u); }, '알림/제보를 보내지 못했을 때'); };
+    form.onsubmit = async (e) => { e.preventDefault(); if (body.value.trim() && await ask(t('알림/제보 확인'), t('버튼/제보 보내기'))) run(ok, async () => { await store.appeal(body.value.trim()); u.sent = true; showBanned(view, u); say('알림/제보를 보낸 뒤'); }, '알림/제보를 보내지 못했을 때'); };
     kids.push(form);
   }
   view.replaceChildren(...kids, el('div', { className: 'btn-row' }, button(t('버튼/로그아웃'), signOut), u.joined ? leaveButton() : null));
@@ -81,7 +81,7 @@ function showBanned(view, u) {
 // 이용이 제한된 사람도 자기 정보를 지울 수 있습니다. 제한은 Google 계정에 붙어 있어 탈퇴해도 남습니다.
 export const gone = { after: null }; // 탈퇴한 뒤 화면을 다시 그리는 함수
 export function leaveButton() {
-  const leave = button(t('버튼/탈퇴'), () => confirm(t('알림/탈퇴 확인')) && run(leave, async () => { await store.leave(); flag(false); await gone.after?.(); say('알림/탈퇴한 뒤'); }), 'bd-link');
+  const leave = button(t('버튼/탈퇴'), async () => await ask(t('알림/탈퇴 확인'), t('버튼/탈퇴')) && run(leave, async () => { await store.leave(); flag(false); await gone.after?.(); say('알림/탈퇴한 뒤'); }), 'bd-link');
   return leave;
 }
 

@@ -1,3 +1,5 @@
+import { sendForm } from './send.js';
+import { toast } from './ui.js';
 const $ = (s) => document.querySelector(s);
 // 화면에 나오는 글은 문구/*.md에서 옵니다. 여기서 고쳐도 바뀌지 않습니다.
 const TXT = JSON.parse($('#page-text')?.textContent ?? '{}');
@@ -46,28 +48,39 @@ if (rform) {
     `내용:\r\n${$('#rnote').value.trim()}`,
   ].filter(Boolean).join('\r\n');
 
-  rform.onsubmit = (e) => {
+  const out = $('#rout'), send = $('#rsend'), rcopy = $('#rcopy');
+  let mail = !TXT.db;
+  // 관리자 페이지로 보낼 수 없을 때는 메일 앱을 엽니다.
+  const useMail = () => { mail = true; send.textContent = TXT.mailButton; rcopy.hidden = false; };
+  if (mail) useMail();
+  rform.onsubmit = async (e) => {
     e.preventDefault();
-    location.href = `mailto:${MAIL}?subject=${encodeURIComponent(subject())}&body=${encodeURIComponent(body())}`;
-    $('#rout').textContent = TXT.opened;
+    const note = $('#rnote').value.trim();
+    if (!note) return;
+    if (mail) {
+      location.href = `mailto:${MAIL}?subject=${encodeURIComponent(subject())}&body=${encodeURIComponent(body())}`;
+      toast(TXT.opened);
+      return;
+    }
+    if (send.disabled) return;
+    send.disabled = true;
+    const ok = await sendForm(TXT.db, 'tips', 'tip', { topic: topicValue(), link: $('#rlink').value.trim(), note }).catch(() => false);
+    send.disabled = false;
+    if (ok) { rform.reset(); syncPicks(); toast(TXT.sent); } else { useMail(); toast(TXT.failed, { err: true }); }
   };
-
-  const rcopy = $('#rcopy');
-  if (rcopy) {
-    rcopy.onclick = async () => {
-      if (!rform.reportValidity()) return;
-      const text = `받는 사람: ${MAIL}\r\n제목: ${subject()}\r\n\r\n${body()}`;
-      try {
-        await navigator.clipboard.writeText(text);
-        $('#rout').textContent = TXT.copied;
-      } catch {
-        $('#rout').textContent = text;
-      }
-    };
-  }
+  rcopy.onclick = async () => {
+    if (!rform.reportValidity()) return;
+    const text = `받는 사람: ${MAIL}\r\n제목: ${subject()}\r\n\r\n${body()}`;
+    try { await navigator.clipboard.writeText(text); toast(TXT.copied); } catch { out.textContent = text; }
+  };
 
   // about.html?topic=2#report로 들어오면 두 번째 주제를 미리 고르고 양식으로 갑니다.
   const topicNo = Number(new URLSearchParams(location.search).get('topic'));
+  const picks = [...document.querySelectorAll('[data-pick]')];
+  const syncPicks = () => {
+    const val = $('#rtopic')?.value ?? '';
+    picks.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pick === val)));
+  };
   if (topicNo >= 1 && $('#rtopic')?.options[topicNo]) {
     $('#rtopic').selectedIndex = topicNo;
     if (location.hash === '#report') {
@@ -77,12 +90,14 @@ if (rform) {
       addEventListener('load', () => setTimeout(() => { $('#report').scrollIntoView(); root.style.scrollBehavior = ''; }));
     }
   }
+  syncPicks();
+  $('#rtopic')?.addEventListener('change', syncPicks);
 
-  document.querySelectorAll('[data-pick]').forEach((btn) => {
+  picks.forEach((btn) => {
     btn.addEventListener('click', () => {
       const sel = $('#rtopic');
       if (sel) sel.value = btn.dataset.pick;
-      $('#report')?.scrollIntoView({ behavior: 'smooth' });
+      syncPicks();
       $('#rnote')?.focus({ preventScroll: true });
     });
   });

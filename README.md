@@ -26,6 +26,10 @@ GitHub Actions([.github/workflows/site.yml](.github/workflows/site.yml))가 30�
 
 방문자가 켜는 브라우저 알림은 새 영상과 라이브 시작을 알립니다. 홈페이지를 탭에 열어 둔 동안에만 오고, 새 영상은 홈페이지에 자동 등록된 뒤에 옵니다. 닫아 두어도 받는 알림은 YouTube 구독 알림으로 안내합니다.
 
+## 아티스트 소식 초안
+
+관리자 PC의 HERMES(QWEN4)가 매일 아침 소식 초안을 써서 관리자 페이지의 "소식 검수"에 넣습니다. 관리자가 올려야 방문자에게 보입니다. 켜는 방법은 [firebase/README.md](firebase/README.md)의 "아티스트 소식 자동화 켜기"에 있습니다.
+
 ## 인터넷에 공개하기
 
 1. GitHub에 **공개** 저장소를 만들고 `main` 브랜치로 올립니다. 무료 계정의 GitHub Pages는 공개 저장소가 필요합니다.

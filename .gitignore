@@ -2,6 +2,8 @@ node_modules/
 .env
 *.log
 .news-seen.json
+.news-off
+.news-work/
 /.claude/
 
 # 채널주에게만 전달하는 문서. 공개 저장소에 올리지 않습니다.

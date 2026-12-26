@@ -175,6 +175,8 @@ export async function connect(config, onUser) {
     },
     // 내 글과 내 댓글에 달린 새 댓글. 댓글 번호가 시각순이라 확인한 때 뒤의 것만 읽습니다. 쓴 사람의 시계가 늦을 수 있어 1시간 앞부터 봅니다.
     news: async () => (await rows('comments', ...toMe(), F.where(F.documentId(), '>', String(me.seen - 36e5).padStart(13, '0')), F.orderBy(F.documentId()), F.limit(50))).filter((x) => x.at > me.seen),
+    // 관리자 설정에서만 씁니다.
+    desk: async () => (await import('./desk.js')).desk(F, db),
     // 최근에 온 댓글과 그 글의 제목. 지웠거나 숨긴 글은 뺍니다.
     async inbox() {
       const xs = await titled(await rows('comments', ...toMe(), F.orderBy(F.documentId(), 'desc'), F.limit(20)));
