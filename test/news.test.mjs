@@ -19,7 +19,8 @@ test('기사 페이지가 정한 칸을 벗어나거나 안쪽 주소를 가리�
   for (const u of ['http://127.0.0.1:8080/x', 'http://192.168.0.1/', 'http://localhost/a', 'http://[::1]/', 'http://2130706433/', 'https://router.local/']) assert.equal(usable(u), false, u);
   const opt = { tags: ['정보'], year: 2026, source: 'evil-ticket.com Mr.Children No.1' }, count = (body) => faults({ title: '제목', body, tag: '정보' }, opt).length;
   for (const body of ['예매는 evil-ticket.com에서', '예매는 www.evil-ticket.com']) assert.ok(count(body) > 0, body);
-  assert.equal(count('Mr.Children의 No.1 곡'), 0);
+  for (const body of ['예매는 bit.ly/abc', '예매는 evil.online']) assert.ok(faults({ title: '제목', body, tag: '정보' }, { ...opt, source: body }).length > 0, body);
+  for (const body of ['Mr.Children의 No.1 곡', 'feat.ME:I', 'feat.IO', 'feat.JP THE WAVY', 'will.i.am']) assert.equal(faults({ title: '제목', body, tag: '정보' }, { ...opt, source: body }).length, 0, body);
 });
 
 test('검색에서 실제로 읽은 글만 출처로 본다', () => {

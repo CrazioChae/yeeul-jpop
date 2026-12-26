@@ -76,7 +76,11 @@ export async function connect(config, onUser) {
       if (me && !user.data().key) await F.updateDoc(user.ref, { key });
       // 별명을 겹치지 않게 하기 전에 가입한 사람은 이때 별명을 맡아 둡니다.
       if (me) F.getDoc(nameRef(me.name)).then((d) => d.exists() || F.setDoc(d.ref, { uid: u.uid })).catch(() => {});
-      if (!me && !ban.exists()) {
+      // 기간이 지난 제한은 저장소가 이미 풀었으므로 기록만 지웁니다.
+      const stop = ban.exists() && (ban.data().until?.toDate() ?? 'ever');
+      const banned = stop === 'ever' || stop > new Date();
+      if (stop && !banned) await F.deleteDoc(ban.ref).catch(() => {});
+      if (!me && !banned) {
         // 탈퇴한 때(left)와 가입한 때(joins). 둘 가운데 늦은 때부터 셉니다.
         const past = (await Promise.all(['left', 'joins'].map((col) => F.getDoc(ref(col, key))))).filter((d) => d.exists());
         const until = new Date(Math.max(0, ...past.map((d) => d.data().at.toMillis() + WAIT)));
@@ -89,10 +93,6 @@ export async function connect(config, onUser) {
         }
         await Promise.all(past.map((d) => F.deleteDoc(d.ref)));
       }
-      // 기간이 지난 제한은 저장소가 이미 풀었으므로 기록만 지웁니다.
-      const stop = ban.exists() && (ban.data().until?.toDate() ?? 'ever');
-      const banned = stop === 'ever' || stop > new Date();
-      if (stop && !banned) F.deleteDoc(ban.ref).catch(() => {});
       if (me && !banned) me.days = await attend(u.uid, user.data(), me.admin);
       onUser(banned ? { state: 'banned', until: stop === 'ever' ? null : stop, sent: 'appeal' in ban.data(), joined: user.exists() } : me ? { state: 'in', me } : { state: 'new' });
     } catch { onUser({ state: 'error' }); }

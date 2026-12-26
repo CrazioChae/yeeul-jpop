@@ -34,7 +34,16 @@ async function mend(xs, from, before, { count, rows }) {
 export async function sync(api, old, { full = !old, now = Date.now() } = {}) {
   const post = pick(POST), comment = pick(COMMENT), shown = { hidden: false };
   // 마지막으로 읽은 뒤에 고친 글(edited)이나 쓴 글(made). 색인(firebase/firestore.indexes.json)이 없으면 전체를 다시 읽을 때 반영됩니다.
-  const later = async (col, key) => (full ? [] : api.rows(col, shown, { [key]: new Date(Date.parse(old.at) - 6e4), limit: 100 }).catch((e) => { if (e.message !== 'board 400') throw e; console.warn(`바뀐 글을 찾는 색인이 없습니다: ${col} ${key}`); return []; }));
+  const later = async (col, key) => {
+    const got = new Map();
+    if (!full) for (let from = Date.parse(old.at) - 6e4; ;) {
+      const xs = await api.rows(col, shown, { [key]: new Date(from), ...(key === 'made' && { until: new Date(now + 6e4) }), limit: 100 }).catch((e) => { if (e.message !== 'board 400') throw e; console.warn(`바뀐 글을 찾는 색인이 없습니다: ${col} ${key}`); return []; }), n = got.size;
+      for (const x of xs) got.set(x.id, x);
+      if (xs.length < 100 || got.size === n) break;
+      from = xs.at(-1)[key === 'made' ? 'at' : 'editedAt'] - 1; // 같은 때에 쓴 것을 빠뜨리지 않게 조금 겹쳐 읽습니다.
+    }
+    return [...got.values()];
+  };
   const [edits, posted, said] = await Promise.all([later('posts', 'edited'), later('posts', 'made'), later('comments', 'made')]).then(([a, b, c]) => [a.map(post), b.map(post), c.map(comment)]);
   const list = async (board) => {
     const where = { ...shown, board }, known = full ? [] : old.posts.filter((x) => x.board === board);
@@ -107,7 +116,7 @@ async function main(mode) {
   const refresh = process.env.BOARD_SYNC_TOKEN;
   const token = refresh ? await robotToken(firebase, refresh).then((x) => { console.log('동기화 계정으로 읽습니다.'); return x; }, (e) => { console.warn(`동기화 계정으로 로그인하지 못했습니다: ${e.message}`); return null; }) : null;
   const api = rest(firebase, () => token);
-  if (mode === '--photos') return photos(api, site);
+  if (mode === '--photos') return photos(api, site, await read('board'), new URL('board/', DATA));
 
   const check = mode === '--check';
   // 지금 홈페이지에 있는 목록. 처음이거나 홈페이지가 응답하지 않으면 없는 것으로 보고 저장소에서 모두 읽습니다.
@@ -126,22 +135,20 @@ async function main(mode) {
   return console.log(`글 ${now.posts.length}개, 댓글 ${now.comments.length}개. ${changed ? '바뀐 것이 있습니다.' : '바뀐 것이 없습니다.'}`);
 }
 
-// 사진은 바뀌지 않으므로 홈페이지에 있던 것을 그대로 쓰고, 없는 것만 저장소에서 읽습니다.
-async function photos(api, site) {
-  // 지웠다가 같은 번호로 다시 쓴 글이면 사진도 다시 읽습니다.
-  const was = new Map((await site('board.json').then((res) => res?.json()).catch(() => null))?.posts?.map((x) => [x.id, x.at]));
-  const { posts, pins } = await read('board'), dir = new URL('board/', DATA), many = [...new Map([...posts, ...pins].map((x) => [x.id, x])).values()].filter((x) => x.photos);
+// 사진은 바뀌지 않으므로 홈페이지에 있던 것을 그대로 쓰고, 없는 것만 저장소에서 읽습니다. 지난 배포에 같은 번호와 같은 때로 있던 글의 사진만 그대로 씁니다.
+// 보일 수 없는 사진 자리에는 빈 파일을 둡니다. 비워 두지 않으면 배포할 때마다 저장소에서 다시 읽습니다. 화면은 빈 사진을 지웁니다(board.js).
+export async function photos(api, site, { posts, pins }, dir) {
+  const last = await site('board.json').then((res) => res?.json()).catch(() => null), was = new Map([...last?.posts ?? [], ...last?.pins ?? []].map((x) => [x.id, x.at]));
+  const many = [...new Map([...posts, ...pins].map((x) => [x.id, x])).values()].filter((x) => x.photos);
   await mkdir(dir, { recursive: true });
   let fresh = 0;
-  while (many.length) {
-    await Promise.all(many.splice(0, 8).map(async (x) => {
-      const names = Array.from({ length: x.photos }, (_, i) => `${x.id}_${i}.jpg`);
-      const again = was.has(x.id) && was.get(x.id) !== x.at, had = again ? names.map(() => null) : await Promise.all(names.map((name) => site(`board/${name}`).then(async (res) => res && Buffer.from(await res.arrayBuffer()), () => null)));
-      const got = had.every(Boolean) ? had : (await api.photos(x).catch((e) => { console.warn(`사진을 읽지 못했습니다: ${e.message}`); return []; })).map((data, i) => { if (data && !had[i]) fresh++; return had[i] ?? (data && Buffer.from(data, 'base64')); });
-      // 보일 수 없는 사진 자리에는 빈 파일을 둡니다. 비워 두지 않으면 배포할 때마다 저장소에서 다시 읽습니다. 화면은 빈 사진을 지웁니다(board.js).
-      await Promise.all(got.map((data, i) => writeFile(new URL(names[i], dir), data && okPhoto(data, LARGE) ? data : '')));
-    }));
-  }
+  const keep = async (x, name) => {
+    const had = was.has(x.id) && was.get(x.id) === x.at && await site(`board/${name}.jpg`).then(async (res) => res && Buffer.from(await res.arrayBuffer()), () => null);
+    // 읽지 못한 사진은 파일을 만들지 않고 다음 배포에서 다시 읽습니다.
+    const data = had || await api.photo(name).then((v) => { if (v) fresh++; return Buffer.from(v ?? '', 'base64'); }, (e) => { console.warn(`사진을 읽지 못했습니다: ${e.message}`); return null; });
+    if (data) await writeFile(new URL(`${name}.jpg`, dir), okPhoto(data, LARGE) ? data : '');
+  };
+  while (many.length) await Promise.all(many.splice(0, 8).flatMap((x) => Array.from({ length: x.photos }, (_, i) => keep(x, `${x.id}_${i}`))));
   console.log(`새 사진 ${fresh}장을 저장했습니다.`);
 }
 

@@ -27,7 +27,7 @@ const DOUBT = /wikipedia\.org|youtube\.com|[/.]x\.com|twitter\.com|instagram\.co
 /* 말 다듬기와 확인 */
 export const sameUrl = (u) => u.replace(/^http:/, 'https:').replace(/#.*$/, '').replace(/[?&]utm_[^&]*/g, '').replace(/\/+(?=\?|$)/, '');
 const hostIn = (u, list) => { const h = new URL(u).hostname; return list.some((d) => h === d || h.endsWith(`.${d}`)); };
-// 이 PC와 집 안의 기기를 가리키는 주소. 기삿거리가 될 수 없습니다.
+// 이 PC와 집 안의 기기를 가리키는 주소, 숫자로만 된 주소. 이름이 있는 사이트만 기삿거리로 씁니다.
 const inner = (u) => { const h = new URL(u).hostname; return !h.includes('.') || /^[\d.]+$|\.(local|localhost|internal|lan|home|arpa)\.?$/.test(h); };
 export const usable = (u) => URL.canParse(u) && /^https?:/.test(u) && u.length <= 500 && !inner(u) && !hostIn(u, BLOCKED) && !DOUBT.test(u);
 // 다른 사이트에 실린 오리콘 기사와 오리콘 집계. 알릴 소식이 오리콘 이야기이거나, 글 안에 오리콘 기사라는 표시가 있으면 뺍니다.
@@ -77,7 +77,7 @@ export function faults(x, { source, tags, words = [], year, spell = [] }) {
   if (n.length) out.push(`원문에 없는 숫자: ${n.join(', ')}`);
   const s = known.flatMap((v) => v.wrong.filter((w) => all.includes(w)).map((w) => `${w} → ${v.right}`));
   if (s.length) out.push(`틀린 표기: ${s.join(', ')}`);
-  if (/https?:|www\.|[a-z\d-]\.(com|net|org|info|biz|jp|kr|io|me|ly|gg|xyz|shop|site|store|link|top)(?![a-z\d])|\*\*|^#+ /im.test(all)) out.push('주소와 마크다운 기호를 빼야 합니다.');
+  if (/https?:|www\.|(?<!\b(?:feat|ft))\.(?<=[a-z\d-]\.)(?:(?:com|net|org|info|biz|jp|kr|xyz|shop|site|store|online)(?![a-z\d])|[a-z]{2,}\/)|\*\*|^#+ /im.test(all)) out.push('주소와 마크다운 기호를 빼야 합니다.');
   const w = words.filter((v) => v && all.includes(v));
   if (w.length) out.push(`쓸 수 없는 단어: ${w.join(', ')}`);
   if (/오리콘|oricon/i.test(all)) out.push('오리콘 순위와 집계 숫자를 빼야 합니다.');
