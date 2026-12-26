@@ -31,7 +31,9 @@ await raw(async (db) => {
 const dayNow = Math.floor((Date.now() + 324e5) / 864e5);
 const userOf = async (uid) => { let x; await raw(async (db) => { x = (await F.getDoc(F.doc(db, 'users', uid))).data(); }); return x ?? {}; };
 const userMark = async (uid, lastId, x = {}) => { const u = await userOf(uid); return { lastAt: now(), lastId, wDay: dayNow, wN: u.wDay === dayNow ? u.wN + 1 : 1, ...(lastId.startsWith('posts_') && { postAt: now() }), ...x }; };
-const likeMark = async (uid, likeId, x = {}) => { const u = await userOf(uid); return { likeAt: now(), likeId, lDay: dayNow, lN: u.lDay === dayNow ? u.lN + 1 : 1, ...x }; };
+const likeMark = async (uid, likeId, x = {}) => { const u = await userOf(uid); const today = u.lDay === dayNow; return { likeAt: now(), likeId, lDay: dayNow, lN: today ? u.lN + 1 : 1, lIds: [...(today && u.lIds) || [], likeId], ...x }; };
+// 어제 좋아요를 누른 것으로 바꿉니다.
+const likedYesterday = (uid) => raw((db) => F.updateDoc(F.doc(db, 'users', uid), { lDay: dayNow - 1 }));
 const write = async (uid, x = {}, { id, stamp = true, provider, more = {} } = {}) => {
   const db = as(uid, provider), b = F.writeBatch(db), col = x.parent ? 'comments' : 'posts';
   id ??= x.parent ? cid() : pid();
@@ -291,10 +293,10 @@ await no('남의 글 지우기', F.deleteDoc(F.doc(as('bob'), 'posts', p1)));
   await yes('내 좋아요 보기', F.getDoc(F.doc(as('lik'), 'likes', `${p}_lik`))); await yes('안 누른 글의 내 좋아요 보기', F.getDoc(F.doc(as('cat'), 'likes', `${p}_cat`))); await no('남의 좋아요 보기', F.getDoc(F.doc(as('cat'), 'likes', `${p}_lik`)));
   const mine = (uid, who) => F.getDocs(F.query(F.collection(as(uid), 'likes'), F.where('uid', '==', who), F.limit(20)));
   await yes('내 좋아요 목록', mine('lik', 'lik')); await no('남의 좋아요 목록', mine('cat', 'lik'));
-  await yes('좋아요 취소', like('lik', p, -1)); await yes('다시 좋아요', like('lik', p, 1));
+  await yes('좋아요 취소', like('lik', p, -1)); await no('취소하고 같은 날 다시 좋아요', like('lik', p, 1)); await likedYesterday('lik'); await yes('다음 날 다시 좋아요', like('lik', p, 1));
   await raw((db) => F.updateDoc(F.doc(db, 'posts', p), { hidden: true })); await yes('숨긴 글의 좋아요도 취소', like('lik', p, -1)); await raw((db) => F.updateDoc(F.doc(db, 'posts', p), { hidden: false }));
   await yes('좋아요', like('lik', q, 1)); await raw((db) => F.deleteDoc(F.doc(db, 'posts', q))); await no('지운 글의 남의 기록', F.deleteDoc(F.doc(as('cat'), 'likes', `${q}_lik`))); await yes('지운 글의 내 기록', F.deleteDoc(F.doc(as('lik'), 'likes', `${q}_lik`)));
-  await raw((db) => F.updateDoc(F.doc(db, 'posts', p), { likes: 2, hot: false })); await no('세 번째인데 인기 표시 없음', like('cat', p, 1)); await yes('세 번째부터 인기', like('cat', p, 1, { hot: true })); await no('취소인데 남의 표시로', like('cat', p, -1, { hot: 'x' })); await yes('취소는 표시를 그대로 둬도 됨', like('cat', p, -1, { hot: null }));
+  await raw((db) => F.updateDoc(F.doc(db, 'posts', p), { likes: 2, hot: false })); await no('세 번째인데 인기 표시 없음', like('cat', p, 1)); await yes('세 번째부터 인기', like('cat', p, 1, { hot: true })); await no('취소인데 남의 표시로', like('cat', p, -1, { hot: 'x' })); await yes('취소는 표시를 그대로 둬도 됨', like('cat', p, -1, { hot: null })); await likedYesterday('cat');
   await raw((db) => F.updateDoc(F.doc(db, 'posts', p), { likes: 0, hot: false })); await no('인기 표시를 거짓으로', like('cat', p, 1, { hot: true }));
   await yes('인기 글 목록', F.getDocs(F.query(F.collection(as('bob'), 'posts'), F.where('hidden', '==', false), F.where('hot', '==', true), F.limit(20))));
   const pin = (uid, x) => F.updateDoc(F.doc(as(uid), 'posts', p), x);
@@ -676,7 +678,13 @@ await yes('탈퇴할 때 글 10개와 사진 30장 한꺼번에 지우기', clea
   // 좋아요
   const heart = async (u, id, on = true, x = {}) => { const db = as(u), b = F.writeBatch(db), l = F.doc(db, 'likes', `${id}_${u}`); if (on) b.set(l, { uid: u, createdAt: now() }); else b.delete(l); b.update(F.doc(db, 'posts', id), { likes: F.increment(on ? 1 : -1), hot: false }); if (on && x) b.update(F.doc(db, 'users', u), await likeMark(u, id, x)); return b.commit(); };
   await no('횟수를 적지 않은 좋아요', heart('fl4', p, true, null)); await no('다른 글을 적은 좋아요', heart('fl4', p, true, { likeId: pid() }));
-  await raw((db) => F.updateDoc(F.doc(db, 'users', 'fl4'), { lDay: dayNow, lN: 99 })); await yes('백 번째 좋아요', heart('fl4', p)); await yes('거두기는 세지 않음', heart('fl4', p, false)); await no('백한 번째 좋아요', heart('fl4', p));
+  const more = [pid(), pid()]; for (const id of more) await raw((db) => put(db, 'posts', id, { ...postRow('fl3'), createdAt: old() }));
+  const lastLikes = (x) => raw((db) => F.updateDoc(F.doc(db, 'users', 'fl4'), { lDay: dayNow, ...x })), others = Array.from({ length: 9 }, () => pid());
+  await lastLikes({ lN: 9, lIds: others }); await yes('열 번째 좋아요', heart('fl4', p)); await yes('거두기는 세지 않음', heart('fl4', p, false)); await no('열한 번째 좋아요', heart('fl4', more[0]));
+  await lastLikes({ lN: 3, lIds: [p] }); await no('오늘 누른 글에 다시', heart('fl4', p)); await no('누른 글을 적지 않기', heart('fl4', more[0], true, { lIds: F.deleteField() })); await no('누른 글 목록 비우기', heart('fl4', more[0], true, { lIds: [more[0]] })); await no('오늘 누른 글을 빼고 다시', heart('fl4', p, true, { lIds: [p] })); await no('다른 글로 적기', heart('fl4', more[0], true, { lIds: [p, more[1]] })); await no('목록만 비우기', F.updateDoc(F.doc(as('fl4'), 'users', 'fl4'), { lIds: [] }));
+  await yes('다른 글에는 누름', heart('fl4', more[0])); await no('횟수를 그대로 두기', heart('fl4', more[1], true, { lN: 4 }));
+  await likedYesterday('fl4'); await no('어제 목록을 이어 적기', heart('fl4', more[1], true, { lIds: [p, more[0], more[1]] })); await yes('다음 날에는 다시 누름', heart('fl4', p));
+  await lastLikes({ lN: 2, lIds: F.deleteField() }); await yes('목록을 두기 전에 오늘 누른 사람', heart('fl4', more[1]));
   // 새 댓글 확인
   const seen = () => F.updateDoc(F.doc(as('fl5'), 'users', 'fl5'), { seenAt: now() });
   await yes('확인한 때', seen()); await no('바로 다시 확인', seen()); await raw((db) => F.updateDoc(F.doc(db, 'users', 'fl5'), { seenAt: ago(301e3) })); await yes('5분 뒤 확인', seen());
@@ -711,7 +719,7 @@ await yes('탈퇴할 때 글 10개와 사진 30장 한꺼번에 지우기', clea
     await set({ postAt: ago(59 * 6e4) }); await no('59분 뒤 글', write('gap')); await set({ postAt: ago(61 * 6e4) }); await no('글 시각을 적지 않은 글', write('gap', {}, more({ postAt: ago(61 * 6e4) }))); await no('글 시각을 예전으로 적은 글', write('gap', {}, more({ postAt: ago(5 * 36e5) }))); await yes('61분 뒤 글', write('gap'));
     for (let i = 0; i < 3; i++) await yes(`관리자 이어서 글 ${i + 1}`, write('boss')); await yes('관리자 이어서 댓글', write('boss', { parent: p })); await yes('관리자 이어서 댓글 2', write('boss', { parent: p }));
     const full = { wDay: dayNow, wN: 500, lDay: dayNow, lN: 100, rDay: dayNow, rN: 10, nameAt: now(), seenAt: now(), postAt: now(), lastAt: now() }, mark = (x) => raw((db) => F.updateDoc(F.doc(db, 'users', 'boss'), x)), target = pid();
-    await raw((db) => put(db, 'posts', target, { ...postRow('gap'), createdAt: old() })); await mark(full); await yes('관리자 글 500개 뒤에도 글', write('boss')); await mark(full); await yes('관리자 좋아요 100번 뒤에도 좋아요', heart('boss', target)); await yes('관리자 신고 10번 뒤에도 신고', report('boss', 'posts', target, 1, false, true, { valid: null }));
+    await raw((db) => put(db, 'posts', target, { ...postRow('gap'), createdAt: old() })); await mark(full); await yes('관리자 글 500개 뒤에도 글', write('boss')); await mark(full); await yes('관리자 좋아요 100번 뒤에도 좋아요', heart('boss', target)); await yes('관리자 좋아요 취소', heart('boss', target, false)); await yes('관리자는 같은 날 다시', heart('boss', target, true, { lIds: F.deleteField() })); await yes('관리자 신고 10번 뒤에도 신고', report('boss', 'posts', target, 1, false, true, { valid: null }));
     await yes('관리자 바로 다시 확인', F.updateDoc(F.doc(as('boss'), 'users', 'boss'), { seenAt: now() }));
     for (const name of ['예을이', '예을이다', 'boss']) { const was = (await userOf('boss')).name, db = as('boss'), b = F.writeBatch(db); b.update(F.doc(db, 'users', 'boss'), { name, nameAt: now() }); b.set(F.doc(db, 'names', name), { uid: 'boss' }); if ((await F.getDoc(F.doc(db, 'names', was))).exists()) b.delete(F.doc(db, 'names', was)); await yes(`관리자 이어서 별명 ${name}`, b.commit()); }
   }

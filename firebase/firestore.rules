@@ -98,7 +98,7 @@ service cloud.firestore {
         && !exists(/databases/$(db)/documents/reports/$(col + '_' + id + '_' + me()))
         && existsAfter(/databases/$(db)/documents/reports/$(col + '_' + id + '_' + me()));
     }
-    // 좋아요: 한 사람이 글마다 한 번, 하루 100번까지. 자기 글에도 누를 수 있습니다. 좋아요 기록(likes)을 만들거나 지울 때만 숫자가 1씩 바뀝니다. hot은 인기 글을 찾는 표시이고, 3은 board.js의 HOT과 같아야 합니다.
+    // 좋아요: 한 사람이 글마다 한 번, 하루 10번까지. 취소했다가 같은 날 다시 누를 수 없습니다(users의 lIds). 자기 글에도 누를 수 있습니다. 좋아요 기록(likes)을 만들거나 지울 때만 숫자가 1씩 바뀝니다. hot은 인기 글을 찾는 표시이고, 3은 board.js의 HOT과 같아야 합니다.
     function isLike(id) {
       let like = /databases/$(db)/documents/likes/$(id + '_' + me());
       let was = resource.data.get('likes', 0);
@@ -209,9 +209,11 @@ service cloud.firestore {
           : !('postAt' in request.resource.data.diff(resource.data).affectedKeys()))
         && request.resource.data.lastAt == request.time && request.resource.data.lastId is string && request.resource.data.lastId.size() <= 40
         && (admin() || (resource.data.lastAt < request.time - duration.value(20, 's') && counted('wDay', 'wN', resource.data.joinedAt > request.time - duration.value(1, 'd') ? 20 : 60)));
-      // 좋아요: 하루 100번까지. 거두는 것은 세지 않습니다.
-      allow update: if member() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeAt', 'likeId', 'lDay', 'lN'])
-        && request.resource.data.likeAt == request.time && request.resource.data.likeId is string && request.resource.data.likeId.size() == 21 && (admin() || counted('lDay', 'lN', 100));
+      // 좋아요: 하루 10번까지, 같은 글에는 하루에 한 번. 거두는 것은 세지 않습니다. lIds는 오늘 누른 글이고, 날이 바뀌면 새로 적습니다.
+      function likedToday() { return resource.data.get('lDay', 0) == request.resource.data.lDay ? resource.data.get('lIds', []) : []; }
+      allow update: if member() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeAt', 'likeId', 'lDay', 'lN', 'lIds'])
+        && request.resource.data.likeAt == request.time && request.resource.data.likeId is string && request.resource.data.likeId.size() == 21
+        && (admin() || (counted('lDay', 'lN', 10) && !(request.resource.data.likeId in likedToday()) && request.resource.data.lIds == likedToday().concat([request.resource.data.likeId])));
       // 신고: 하루 10번까지
       allow update: if member() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reportAt', 'reportId', 'rDay', 'rN'])
         && request.resource.data.reportAt == request.time && request.resource.data.reportId is string && request.resource.data.reportId.size() <= 100 && (admin() || counted('rDay', 'rN', 10));

@@ -416,18 +416,22 @@ function renderThread(x, ctx, depth = 0, path = []) {
 }
 
 // 좋아요 단추. 내 글에도, 글마다 한 번 누를 수 있고, 다시 누르면 취소합니다. 로그인하지 않았으면 로그인 칸을 엽니다.
+// 같은 글에는 하루에 한 번만 누를 수 있어, 취소는 잠깐 뒤에 저장합니다. 그 안에 다시 누르면 없던 일이 됩니다. 연달아 눌러도 저장소를 쓰지 않습니다.
+const UNDO = 1500;
 function likeButton(x, redraw) {
   const num = el('span');
   const b = el('button', { type: 'button', className: 'bd-like' }, icon('heart'), el('span', { textContent: t('버튼/좋아요') }), num);
   const draw = () => { num.textContent = x.likes ? String(x.likes) : ''; b.setAttribute('aria-pressed', String(!!x.liked)); redraw(); };
+  const show = (liked, likes) => { Object.assign(x, { liked, likes }); draw(); drawHot(); };
   b.onclick = () => {
     if (!me) return openPanel();
-    const on = !x.liked;
-    return run(b, async () => {
-      Object.assign(x, { likes: await store.like(x, on), liked: on });
-      draw();
-      drawHot();
-    });
+    if (x.undo) { clearTimeout(x.undo); x.undo = 0; return show(true, x.likes + 1); }
+    if (!x.liked) return run(b, async () => show(true, await store.like(x, true)));
+    show(false, x.likes - 1);
+    x.undo = setTimeout(() => {
+      x.undo = 0;
+      run(b, async () => { try { show(false, await store.like(x, false)); } catch (e) { show(true, x.likes + 1); throw e; } });
+    }, UNDO);
   };
   draw();
   return { button: b, check: async () => { if (me && x.liked === undefined) { x.liked = await store.liked(x); draw(); } } };
@@ -698,7 +702,7 @@ function onUser(u, was) {
   $('#board-news-go').hidden = board.now !== 'news' || !me?.admin;
   if (!me) { hiddenBox.hidden = newsBtn.hidden = newsBox.hidden = true; if (rulesEl) delete rulesEl.dataset.inline; }
   const all = Object.values(feeds);
-  if (was?.uid !== me?.uid) all.forEach((f) => [...f.pinned, ...f.posts].forEach((x) => { delete x.liked; }));
+  if (was?.uid !== me?.uid) all.forEach((f) => [...f.pinned, ...f.posts].forEach((x) => { clearTimeout(x.undo); delete x.undo; delete x.liked; }));
   if (!!was !== !!me) for (const name of Object.keys(feeds)) if (feeds[name].posts.length || feeds[name].pinned.length) show(name); // 단추가 달라지므로 다시 그립니다.
   if (u.state === 'in') {
     checkNews();

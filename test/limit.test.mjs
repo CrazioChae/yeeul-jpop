@@ -44,6 +44,18 @@ test('관리자는 간격과 하루 개수의 제한을 받지 않는다', async
   assert.equal(s.like(x, 'p', true).lN, 501);
   assert.equal(s.report(x, 'p', true).rN, 501);
 });
+test('좋아요는 같은 글에 하루에 한 번이고, 날이 바뀌면 새로 센다', () => {
+  const s = store({});
+  assert.deepEqual(s.like(undefined, 'a'), { likeAt: 'now', likeId: 'a', lDay: day, lN: 1, lIds: ['a'] });
+  assert.deepEqual(s.like({ lDay: day, lN: 1, lIds: ['a'] }, 'b').lIds, ['a', 'b']);
+  assert.throws(() => s.like({ lDay: day, lN: 1, lIds: ['a'] }, 'a'), /again/);
+  assert.deepEqual(s.like({ lDay: day - 1, lN: 10, lIds: ['a'] }, 'a'), { likeAt: 'now', likeId: 'a', lDay: day, lN: 1, lIds: ['a'] });
+  assert.throws(() => s.like({ lDay: day, lN: 10, lIds: [] }, 'a'), /daily/);
+  // lIds를 두기 전에 오늘 누른 사람
+  assert.deepEqual(s.like({ lDay: day, lN: 7 }, 'a'), { likeAt: 'now', likeId: 'a', lDay: day, lN: 8, lIds: ['a'] });
+  // 관리자는 다시 누를 수 있고, 누른 글을 적지 않습니다.
+  assert.equal('lIds' in s.like({ lDay: day, lN: 1, lIds: ['a'] }, 'a', true), false);
+});
 test('화면과 규칙의 하루 개수가 같다', async () => {
   const rules = await readFile(new URL('../firebase/firestore.rules', import.meta.url), 'utf8');
   assert.equal(POST_GAP, 36e5);

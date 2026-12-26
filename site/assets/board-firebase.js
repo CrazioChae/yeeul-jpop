@@ -18,6 +18,7 @@ export async function connect(config, onUser) {
 
   const WAIT = 7 * 864e5; // 탈퇴하거나 가입한 뒤 다시 가입할 수 없는 기간. firestore.rules와 같아야 합니다.
   let blocked = false;
+  let hearts = {}; // 회원 기록에 적힌 오늘의 좋아요(lDay, lN, lIds). 더 누를 수 없을 때 저장소를 읽지 않고 알려 줍니다.
   let me = null; // { uid, name, admin, seen, joined, days, nameAt, postAt, lvAt, mute }
   const ref = (col, id) => F.doc(db, col, id);
   const own = () => auth.currentUser.uid;
@@ -68,11 +69,13 @@ export async function connect(config, onUser) {
 
   A.onAuthStateChanged(auth, async (u) => {
     me = null;
+    hearts = {};
     if (!u) { if (blocked) { blocked = false; return undefined; } return onUser({ state: 'out' }); }
     try {
       const key = await keyOf(u);
       const [user, ban, admin] = await Promise.all([F.getDoc(ref('users', u.uid)), F.getDoc(ref('bans', key)), F.getDoc(ref('admins', u.uid))]);
       if (user.exists()) me = { uid: u.uid, name: user.data().name, admin: admin.exists(), seen: (user.data().seenAt ?? user.data().joinedAt)?.toMillis() ?? 0, joined: user.data().joinedAt.toDate(), nameAt: user.data().nameAt?.toDate() ?? null, postAt: user.data().postAt?.toDate() ?? null, days: user.data().days ?? 0, lvAt: user.data().lvAt?.toDate() ?? null, mute: user.data().mute ?? [] };
+      if (me) hearts = user.data();
       if (me && !user.data().key) await F.updateDoc(user.ref, { key });
       // 별명을 겹치지 않게 하기 전에 가입한 사람은 이때 별명을 맡아 둡니다.
       if (me) F.getDoc(nameRef(me.name)).then((d) => d.exists() || F.setDoc(d.ref, { uid: u.uid })).catch(() => {});
@@ -155,14 +158,16 @@ export async function connect(config, onUser) {
       const post = ref('posts', x.id), like = ref('likes', `${x.id}_${me.uid}`);
       // 여러 사람이 동시에 눌러도 숫자가 맞게, 지금 숫자를 읽고 바꿉니다. 바뀐 숫자를 돌려줍니다.
       const user = ref('users', me.uid);
+      if (on) limit.like(hearts, x.id, me.admin);
       return F.runTransaction(db, async (tx) => {
         const n = ((await tx.get(post)).data().likes ?? 0) + (on ? 1 : -1);
-        if (on) tx.update(user, limit.like((await tx.get(user)).data(), x.id, me.admin));
+        if (on) hearts = (await tx.get(user)).data();
+        if (on) tx.update(user, limit.like(hearts, x.id, me.admin));
         if (on) tx.set(like, { uid: me.uid, createdAt: now() }); else tx.delete(like);
         // likedAt은 글쓴이에게 알릴 때 씁니다. 자기 글에 누른 것은 알리지 않습니다.
         tx.update(post, { likes: n, hot: n >= 3, ...(on && x.uid !== me.uid && { likedAt: now() }) }); // 3은 board.js의 HOT, firestore.rules와 같아야 합니다.
         return n;
-      });
+      }).then((n) => { if (on) hearts = { ...hearts, ...limit.like(hearts, x.id, me.admin) }; return n; });
     },
     // 글을 고치는 것도 글쓰기처럼 20초에 한 번입니다.
     async edit(x, { title, body, tag, cover }) {
