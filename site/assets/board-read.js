@@ -46,5 +46,11 @@ export function reader(config) {
     // 사진은 글을 펼칠 때만 읽습니다.
     photos: async (x) => (await Promise.all(Array.from({ length: x.photos ?? 0 }, (_, i) => call(`/photos/${x.id}_${i}`)))).filter(Boolean).map((d) => `data:image/jpeg;base64,${d.fields.data.bytesValue}`),
     comments: (parent) => rows('comments', { parent: { stringValue: parent }, ...shown }, 100),
+    // 저장소가 멈췄을 때(무료 한도를 다 썼을 때) 보일 최근 글. 배포할 때 scripts/board.mjs가 만듭니다. 댓글은 없습니다.
+    async saved() {
+      const res = await fetch('data/board.json', { signal: AbortSignal.timeout(10000), cache: 'no-cache' });
+      if (!res.ok) throw new Error(`saved ${res.status}`);
+      return (await res.json()).map((x) => ({ ...x, col: 'posts', at: new Date(x.at), ...(x.editedAt && { editedAt: new Date(x.editedAt) }), saved: true }));
+    },
   };
 }

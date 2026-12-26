@@ -82,6 +82,8 @@ function draw() {
   empty.textContent = rows.length || !mine ? TXT.none : BOARD.t[feed.ready ? feed.none : '알림/불러오는 중'];
   const fail = $('#board-fail');
   if (fail) fail.hidden = !mine || !feed.failed;
+  const saved = $('#board-saved');
+  if (saved) saved.hidden = !mine || !feed.saved;
   pages.hidden = last < 2;
   const button = (label, to, props = {}) => el('button', { type: 'button', textContent: label, onclick: () => turn(to), ...props });
   // 번호는 지금 쪽을 가운데 두고 5개까지 보입니다.

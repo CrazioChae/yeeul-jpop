@@ -45,6 +45,8 @@ service cloud.firestore {
         && len(d.cover.img, 400) && d.cover.img.matches('^https://is[0-9]-ssl[.]mzstatic[.]com/image/thumb/[^ ?#"]+$')
         && len(d.cover.link, 600) && d.cover.link.matches('^https://music[.]apple[.]com/[a-z]{2}/album/[^ "]+$'));
     }
+    // 말머리: 회원은 정해진 것만 씁니다. "공지"처럼 운영자가 쓴 글로 보이는 말머리를 막습니다. 문구/3-커뮤니티.md의 "말머리"와 같아야 합니다.
+    function okTag(tag) { return len(tag, 10) && (tag in ['자유', '곡·영상', '공연', '질문', '정보'] || admin()); }
     // 재미로 보는 등급 표시. 권한과는 관계가 없습니다.
     function okLevel(d) { return !('lv' in d) || (d.lv is int && d.lv >= 1 && d.lv <= 9); }
 
@@ -70,12 +72,15 @@ service cloud.firestore {
     function canRead() { return resource.data.hidden == false || (google() && (resource.data.uid == me() || admin())); }
     // 한 번에 너무 많이 읽어 무료 한도를 다 쓰지 못하게 합니다.
     function canList() { return canRead() && request.query.limit <= 100; }
-    // 신고: 한 사람이 한 번, 숫자는 1씩만. 세 번째 신고에서 숨깁니다. 운영자 글은 숨기지 않습니다.
+    // 신고: 한 사람이 한 번, 숫자는 1씩만. valid는 가입하고 24시간이 지난 회원의 신고만 센 수이고, 세 번째에서 숨깁니다. 새 계정을 여러 개 만들어 남의 글을 숨기지 못하게 합니다. 운영자 글은 숨기지 않습니다.
     function isReport(col, id) {
+      let was = resource.data.get('valid', 0);
+      let valid = request.resource.data.get('valid', 0);
       return member() && resource.data.uid != me() && resource.data.hidden == false
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reports', 'hidden'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reports', 'hidden', 'valid'])
         && request.resource.data.reports == resource.data.reports + 1
-        && request.resource.data.hidden == (resource.data.reports + 1 >= 3 && !resource.data.staff)
+        && (valid == was || (valid == was + 1 && user().joinedAt < request.time - duration.value(1, 'd')))
+        && request.resource.data.hidden == (valid > was && valid >= 3 && !resource.data.staff)
         && !exists(/databases/$(db)/documents/reports/$(col + '_' + id + '_' + me()))
         && existsAfter(/databases/$(db)/documents/reports/$(col + '_' + id + '_' + me()));
     }
@@ -95,14 +100,14 @@ service cloud.firestore {
       return member() && resource.data.uid == me() && resource.data.hidden == false
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'body', 'tag', 'editedAt', 'cover'])
         && (!('cover' in request.resource.data.diff(resource.data).affectedKeys()) || (admin() && resource.data.board == 'news' && okCover(request.resource.data)))
-        && len(request.resource.data.title, 60) && len(request.resource.data.body, 1000) && len(request.resource.data.tag, 10)
+        && len(request.resource.data.title, 60) && len(request.resource.data.body, 1000) && okTag(request.resource.data.tag)
         && request.resource.data.editedAt == request.time && stamped('edit_' + id);
     }
     // 별명을 바꾼 뒤 예전 글과 댓글의 별명을 지금 별명으로 고칩니다.
     function isRename() { return google() && resource.data.uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']) && request.resource.data.name == user().name; }
     // 말머리 바로잡기: 관리자만
     function isRetag() { return admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tag']) && len(request.resource.data.tag, 10); }
-    function isModeration() { return admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reports', 'hidden']); }
+    function isModeration() { return admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reports', 'hidden', 'valid']); }
 
     match /posts/{id} {
       // 예약한 소식은 정한 시각 전에는 관리자만 엽니다.
@@ -115,7 +120,7 @@ service cloud.firestore {
         && (request.resource.data.board == 'user' || (request.resource.data.board in ['channel', 'news'] && admin()))
         && (request.resource.data.board == 'news' || !request.resource.data.keys().hasAny(['sources', 'cover', 'ai']))
         && okSources(request.resource.data) && okCover(request.resource.data) && (!('ai' in request.resource.data) || request.resource.data.ai is bool)
-        && len(request.resource.data.tag, 10) && (!('video' in request.resource.data) || (request.resource.data.video is string && request.resource.data.video.matches('^[A-Za-z0-9_-]{11}$')))
+        && okTag(request.resource.data.tag) && (!('video' in request.resource.data) || (request.resource.data.video is string && request.resource.data.video.matches('^[A-Za-z0-9_-]{11}$')))
         && (!('photos' in request.resource.data) || (request.resource.data.photos is int && request.resource.data.photos >= 1 && request.resource.data.photos <= 3))
         // 목록에 보이는 작은 사진
         && (!('thumb' in request.resource.data) || ('photos' in request.resource.data && request.resource.data.thumb is bytes && request.resource.data.thumb.size() > 0 && request.resource.data.thumb.size() <= 8000))
@@ -186,6 +191,9 @@ service cloud.firestore {
       // 좋아요: 하루 100번까지. 거두는 것은 세지 않습니다.
       allow update: if member() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeAt', 'likeId', 'lDay', 'lN'])
         && request.resource.data.likeAt == request.time && request.resource.data.likeId is string && request.resource.data.likeId.size() == 21 && counted('lDay', 'lN', 100);
+      // 신고: 하루 10번까지
+      allow update: if member() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reportAt', 'reportId', 'rDay', 'rN'])
+        && request.resource.data.reportAt == request.time && request.resource.data.reportId is string && request.resource.data.reportId.size() <= 100 && counted('rDay', 'rN', 10);
       // 출석: 하루에 한 번 1씩만 올립니다.
       allow update: if google() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['days', 'day'])
         && isToday(request.resource.data.day) && resource.data.get('day', 0) < request.resource.data.day && request.resource.data.days == resource.data.get('days', 0) + 1;
@@ -229,6 +237,8 @@ service cloud.firestore {
         && request.resource.data.col in ['posts', 'comments'] && request.resource.data.uid == me()
         && request.resource.data.createdAt == request.time
         && id == request.resource.data.col + '_' + request.resource.data.target + '_' + me()
+        // 한 번의 요청에 하나씩만 신고합니다.
+        && getAfter(/databases/$(db)/documents/users/$(me())).data.reportAt == request.time && getAfter(/databases/$(db)/documents/users/$(me())).data.reportId == id
         && getAfter(/databases/$(db)/documents/$(request.resource.data.col)/$(request.resource.data.target)).data.reports
           == get(/databases/$(db)/documents/$(request.resource.data.col)/$(request.resource.data.target)).data.reports + 1;
     }

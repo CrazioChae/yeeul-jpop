@@ -296,6 +296,7 @@ html[data-theme="dark"] .bd-ico-btn.is-danger:focus-visible { color: #fca5a5; }
   .bd-sub-replies { padding-left: 10px; }
 }
 .bd-empty { padding: 12px 0; font-size: var(--t-sm); color: var(--ink-soft); }
+.bd-saved { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--paper-line); border-left: 3px solid var(--accent); border-radius: 8px; }
 #cb-form { scroll-margin-block: 80px; }
 .bd-link[aria-expanded="true"] { color: var(--accent-text); }
 .bd-ban:not([hidden]) { display: inline-flex; align-items: center; gap: 6px; }

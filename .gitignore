@@ -4,6 +4,9 @@ node_modules/
 .news-seen.json
 .news-off
 .news-work/
+
+# 게시판이 멈췄을 때 보일 최근 글. 지운 글이 공개 기록에 남지 않게 배포할 때만 만듭니다.
+/site/data/board.json
 /.claude/
 
 # 채널주에게만 전달하는 문서. 공개 저장소에 올리지 않습니다.

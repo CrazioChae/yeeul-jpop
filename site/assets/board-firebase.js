@@ -1,5 +1,5 @@
 import { dayNo } from './design.js';
-import { limits } from './limit.js';
+import { limits, trusted } from './limit.js';
 import { sweeper } from './sweep.js';
 // 게시판 로그인과 저장(Firebase). 읽기는 board-read.js가 합니다. 이용자가 동의 칸을 누르거나 전에 로그인한 적이 있을 때만 불러옵니다.
 const CDN = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
@@ -187,13 +187,19 @@ export async function connect(config, onUser) {
     // 확인한 때는 5분에 한 번만 저장됩니다. 그 안에 다시 확인하면 저장소가 거절하므로 이 화면에서만 확인한 것으로 둡니다.
     async seen() { me.seen = Date.now(); await F.updateDoc(ref('users', me.uid), { seenAt: now() }).catch((e) => { if (e.code !== 'permission-denied') throw e; }); },
     async report(x) {
-      const batch = F.writeBatch(db);
-      batch.set(ref('reports', `${x.col}_${x.id}_${me.uid}`), { col: x.col, target: x.id, uid: me.uid, createdAt: now() });
-      const n = (await F.getDocFromServer(ref(x.col, x.id))).data().reports + 1;
-      batch.update(ref(x.col, x.id), { reports: n, hidden: n >= 3 && !x.staff });
-      await batch.commit();
+      const id = `${x.col}_${x.id}_${me.uid}`, target = ref(x.col, x.id), user = ref('users', me.uid);
+      const [was, mine] = (await Promise.all([target, user].map((r) => F.getDocFromServer(r)))).map((d) => d.data());
+      const stamp = limit.report(mine, id), reports = was.reports + 1;
+      const save = (to, more) => { const batch = F.writeBatch(db); batch.set(ref('reports', id), { col: x.col, target: x.id, uid: me.uid, createdAt: now() }); batch.update(target, { reports, ...to }); if (more) batch.update(user, more); return batch.commit(); };
+      // valid는 글을 숨기는 데 세는 신고입니다. 새 계정의 신고는 관리자에게만 보입니다.
+      const counts = trusted(mine.joinedAt.toMillis()), valid = (was.valid ?? 0) + (counts ? 1 : 0);
+      try { await save({ valid, hidden: counts && valid >= 3 && !x.staff }, stamp); } catch (e) {
+        // 새 규칙을 올리기 전에는 예전 모양으로 저장합니다. 새 규칙을 올린 뒤에는 지워도 됩니다.
+        if (e.code !== 'permission-denied') throw e;
+        await save({ hidden: reports >= 3 && !x.staff });
+      }
     },
-    restore: (x) => F.updateDoc(ref(x.col, x.id), { hidden: false, reports: 0 }),
+    restore: (x) => F.updateDoc(ref(x.col, x.id), { hidden: false, reports: 0, ...(x.valid && { valid: 0 }) }),
     // days가 0이면 영구 제한입니다. 이미 제한한 사람이면 새 기간으로 바꾸고, 전에 보낸 제보는 지워집니다.
     async ban(x, days) {
       const key = (await F.getDoc(ref('users', x.uid))).data()?.key;

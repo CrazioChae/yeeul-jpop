@@ -240,7 +240,7 @@ function iconAction(ico, label, onclick, cls = '') {
 
 // 신고, 삭제, 관리자 단추. 로그인하지 않으면 나오지 않습니다.
 function actions(x, refresh) {
-  if (!me) return [];
+  if (!me || x.saved) return [];
   const list = [];
   const link = (key, fn, why) => { const b = button(t(key), async () => (!why || await ask(t(why), t(key))) && fn(b), 'bd-link'); list.push(b); };
   const icoBtn = (ico, key, fn, why, cls = '') => { const b = iconAction(ico, t(key), async () => (!why || await ask(t(why), t(key))) && fn(b), cls); list.push(b); };
@@ -417,7 +417,7 @@ board.shown = (rows, plain) => {
   hotOn = plain;
   drawHot();
   rows.forEach(({ dataset: { id } }) => {
-    if (counts.has(id) || !drawn.has(id)) return;
+    if (counts.has(id) || !drawn.has(id) || drawn.get(id).saved) return;
     counts.set(id, 0);
     read.count(id).then((n) => { counts.set(id, n); drawn.get(id)?.(); }, (e) => { console.warn(e.message); });
   });
@@ -431,6 +431,7 @@ function postRow(x) {
     const n = counts.get(x.id);
     nums.replaceChildren(...[['heart', '버튼/좋아요', x.likes], ['talk', '칸 이름/댓글', n > 99 ? '99+' : n]].flatMap(([name, key, v]) => (v ? [el('span', {}, icon(name), hint(t(key)), String(v))] : [])));
   };
+  drawNums.saved = !!x.saved;
   drawn.set(x.id, drawNums);
   drawNums();
   const like = likeButton(x, drawNums), shareBtn = iconAction('share', t('버튼/공유'), () => share(x));
@@ -453,7 +454,7 @@ function postRow(x) {
     }
     comments.replaceChildren(...roots.map((c) => renderThread(c, { post: x, load, expandedSet, names, kids })));
   };
-  const reply = me ? composer({ parent: x.id, owner: x.uid, done: load }) : button(t('버튼/댓글 로그인'), () => openPanel());
+  const reply = x.saved ? null : me ? composer({ parent: x.id, owner: x.uid, done: load }) : button(t('버튼/댓글 로그인'), () => openPanel());
   // 고치는 동안에는 글과 단추 대신 고치는 칸을 보입니다.
   // 유튜브 링크는 영상으로 보입니다.
   const said = splitVideos(x.body), players = said.videos.length ? el('div', { className: 'bd-players' }) : null;
@@ -478,11 +479,11 @@ function postRow(x) {
   };
   const cover = x.cover ? el('figure', { className: 'bd-cover' }, el('img', { src: x.cover.img, alt: x.cover.name, width: 600, height: 600, loading: 'lazy', referrerPolicy: 'no-referrer', onerror: () => cover.remove() }),
     el('div', { className: 'bd-listen' }, ...musicLinks(x.cover).map(listen)), el('figcaption', { textContent: x.cover.name })) : null;
-  const editBtn = me?.uid === x.uid ? iconAction('edit', t('버튼/고치기'), startEdit) : null;
+  const editBtn = me && me.uid === x.uid ? iconAction('edit', t('버튼/고치기'), startEdit) : null;
   const node = makeRow({
     key: dayKey.format(x.at), id: x.id, tag: x.tag ?? '', title: x.title, pics: x.photos ? `${t('칸 이름/사진 이름')} ${x.photos}` : '', who: who(x), date: dayKey.format(x.at).slice(0, 10),
     pin: x.pin ? t('알림/고정 표시') : '', thumb: x.thumb && `data:image/jpeg;base64,${x.thumb}`, nums,
-    body: [cover, text, pics, players, video, sources, el('div', { className: 'bd-act' }, el('time', { className: 'bd-meta', dateTime: x.at.toISOString(), textContent: `${fmt.format(x.at)}${x.editedAt ? ` (${t('알림/고친 표시')})` : ''}` }), like.button, shareBtn, ...(editBtn ? [editBtn] : []), ...actions(x, async () => { const f = feeds[boardOf(x)]; for (const k of ['posts', 'pinned', 'hots']) f[k] = f[k].filter((y) => y.id !== x.id); show(boardOf(x)); })),
+    body: [cover, text, pics, players, video, sources, el('div', { className: 'bd-act' }, el('time', { className: 'bd-meta', dateTime: x.at.toISOString(), textContent: `${fmt.format(x.at)}${x.editedAt ? ` (${t('알림/고친 표시')})` : ''}` }), x.saved ? null : like.button, shareBtn, ...(editBtn ? [editBtn] : []), ...actions(x, async () => { const f = feeds[boardOf(x)]; for (const k of ['posts', 'pinned', 'hots']) f[k] = f[k].filter((y) => y.id !== x.id); show(boardOf(x)); })),
       el('div', { className: 'bd-replies' }, el('div', { className: 'bd-replies-head' }, el('h3', { textContent: t('버튼/댓글 보기') }), countBadge), comments, reply)],
   });
   // 채널 영상으로 쓴 글은 영상 그림을 목록에 보입니다.
@@ -496,6 +497,12 @@ function postRow(x) {
   box.addEventListener('toggle', async () => {
     if (!box.open || done) return;
     done = true;
+    // 저장해 둔 글에는 댓글이 없고, 사진은 목록에 쓰는 작은 것만 있습니다.
+    if (x.saved) {
+      if (pics) drawPhotos(pics, { photos: async () => (x.thumb ? [`data:image/jpeg;base64,${x.thumb}`] : []) }, x);
+      comments.replaceChildren(el('li', { className: 'bd-empty', textContent: t('알림/저장해 둔 글의 댓글') }));
+      return;
+    }
     comments.replaceChildren(el('li', { className: 'bd-empty', textContent: t('알림/불러오는 중') }));
     like.check().catch((e) => console.warn(e.code ?? e.message));
     if (pics) drawPhotos(pics, read, x).catch((e) => { console.warn(e.message); done = false; pics.textContent = t('알림/사진을 불러오지 못했을 때'); });
@@ -531,12 +538,18 @@ async function load(name, { append = false, first = false } = {}) {
     feed.last = got.last;
     feed.oldest = got.oldest ? dayKey.format(got.oldest) : '';
     feed.next = got.more ? () => load(name, { append: true }) : null;
-    feed.failed = false;
+    feed.failed = feed.saved = false;
   } catch (e) {
     // 게시판 글을 못 불러와도 유튜브 글은 그대로 볼 수 있습니다.
     console.warn(e.message);
     feed.next = null;
-    feed.failed = true;
+    // 처음부터 불러오지 못했으면 저장해 둔 최근 글을 보입니다. 이미 보이는 글이 있으면 그대로 둡니다.
+    const kept = feed.posts.length || feed.pinned.length ? [] : ((await read.saved?.().catch((err) => console.warn(err.message))) ?? []).filter((x) => (postNo ? x.id === postNo : boardOf(x) === name));
+    if (kept.length) {
+      kept.forEach((x) => { x.tag = tagNow[x.tag] ?? x.tag; });
+      Object.assign(feed, { posts: kept, pinned: postNo ? [] : kept.filter((x) => x.pin), saved: true });
+    }
+    feed.failed = !feed.saved;
   }
   feed.loading = false;
   const opening = postNo && !feed.ready;

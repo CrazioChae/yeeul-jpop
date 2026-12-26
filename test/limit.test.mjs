@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { DAILY, nth, writeMax } from '../site/assets/limit.js';
+import { DAILY, nth, trusted, writeMax } from '../site/assets/limit.js';
 
 test('하루 개수는 날이 바뀌면 1부터 다시 센다', () => {
   assert.equal(nth(undefined, 5, 'wDay', 'wN'), 1);
@@ -18,4 +18,15 @@ test('화면과 규칙의 하루 개수가 같다', async () => {
   const rules = await readFile(new URL('../firebase/firestore.rules', import.meta.url), 'utf8');
   assert.match(rules, new RegExp(`duration\\.value\\(1, 'd'\\) \\? ${DAILY.first} : ${DAILY.write}\\)`));
   assert.match(rules, new RegExp(`counted\\('lDay', 'lN', ${DAILY.like}\\)`));
+  assert.match(rules, new RegExp(`counted\\('rDay', 'rN', ${DAILY.report}\\)`));
+});
+test('가입하고 하루가 지난 회원의 신고만 숨기는 데 센다', () => {
+  const now = 1e12;
+  assert.equal(trusted(now - 864e5, now), false);
+  assert.equal(trusted(now - 25 * 36e5 - 1, now), true);
+});
+test('문구의 말머리와 규칙의 말머리가 같다', async () => {
+  const [rules, text] = await Promise.all(['../firebase/firestore.rules', '../문구/3-커뮤니티.md'].map((p) => readFile(new URL(p, import.meta.url), 'utf8')));
+  const tags = text.replace(/\r/g, '').match(/^### 말머리\n([^#]*)/m)[1].split('\n').find((x) => x && !x.startsWith('>')).split(',').slice(1).map((x) => x.trim());
+  assert.deepEqual([...rules.match(/tag in \[([^\]]+)\]/)[1].matchAll(/'([^']+)'/g)].map((x) => x[1]).sort(), tags.sort());
 });

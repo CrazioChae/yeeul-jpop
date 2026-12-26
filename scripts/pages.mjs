@@ -80,6 +80,7 @@ const boardHtml = `<ul class="bd-news" id="board-news-list" aria-label="${b.plai
         </section>
         <ul class="bd-list bd-hidden-list" id="board-hidden" hidden></ul>
         <p class="bd-empty" id="board-fail" hidden>${b('알림/회원 글을 불러오지 못했을 때')}</p>
+        <p class="bd-note bd-saved" id="board-saved" role="status" hidden>${b('알림/저장해 둔 글을 보일 때')}</p>
         <dialog class="live-dlg nt-dlg why-dlg" id="lyrics-why" aria-labelledby="lyrics-why-title">
           <div class="dlg-body">
             <h2 id="lyrics-why-title">${b('안내/가사 설명 제목')}</h2>

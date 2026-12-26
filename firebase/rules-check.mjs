@@ -35,16 +35,17 @@ const likeMark = async (uid, likeId, x = {}) => { const u = await userOf(uid); r
 const write = async (uid, x = {}, { id, stamp = true, provider, more = {} } = {}) => {
   const db = as(uid, provider), b = F.writeBatch(db), col = x.parent ? 'comments' : 'posts';
   id ??= x.parent ? cid() : pid();
-  const doc = { uid, name: uid, staff: uid === 'boss', ...(x.parent ? {} : { board: 'user', title: '제목', tag: '일상' }), body: '글', createdAt: now(), hidden: false, reports: 0, ...x };
+  const doc = { uid, name: uid, staff: uid === 'boss', ...(x.parent ? {} : { board: 'user', title: '제목', tag: '자유' }), body: '글', createdAt: now(), hidden: false, reports: 0, ...x };
   if (doc.board === undefined) delete doc.board;
   b.set(F.doc(db, col, id), doc);
   if (stamp) b.update(F.doc(db, 'users', uid), await userMark(uid, `${col}_${id}`, more));
   return b.commit();
 };
-const report = (uid, col, id, reports, hidden, doc = true) => {
-  const db = as(uid), b = F.writeBatch(db);
+const report = async (uid, col, id, reports, hidden, doc = true, { valid = reports, stamp = true, more = {} } = {}) => {
+  const db = as(uid), b = F.writeBatch(db), u = await userOf(uid);
+  if (stamp) b.update(F.doc(db, 'users', uid), { reportAt: now(), reportId: `${col}_${id}_${uid}`, rDay: dayNow, rN: u.rDay === dayNow ? u.rN + 1 : 1, ...more });
   if (doc) b.set(F.doc(db, 'reports', `${col}_${id}_${uid}`), { col, target: id, uid, createdAt: now() });
-  b.update(F.doc(db, col, id), { reports, hidden });
+  b.update(F.doc(db, col, id), { reports, hidden, ...(valid !== null && { valid }) });
   return b.commit();
 };
 const keyOf = (name) => name.replace(/[ _/]/g, '').toLowerCase();
@@ -160,6 +161,8 @@ await yes('운영자 숨긴 글 목록', Q(as('boss'), 'posts', F.where('hidden'
 await yes('내 글 목록', Q(as('ann'), 'posts', F.where('uid', '==', 'ann'), F.limit(10)));
 
 // 신고
+await no('방금 가입한 사람의 신고를 숨기는 데 세기', report('bob', 'posts', p1, 1, false));
+await raw(async (db) => { for (const u of ['ann', 'bob', 'cat', 'dan']) await F.updateDoc(F.doc(db, 'users', u), { joinedAt: F.Timestamp.fromMillis(Date.now() - 864e5 - 6e4) }); });
 await no('자기 글 신고', report('ann', 'posts', p1, 1, false));
 await no('기록 없는 신고', report('bob', 'posts', p1, 1, false, false));
 await no('한 번에 숨기기', report('bob', 'posts', p1, 1, true));
@@ -173,8 +176,8 @@ await no('숨긴 글 보기', F.getDoc(F.doc(as('bob'), 'posts', p1)));
 await no('로그인 없이 숨긴 글 보기', F.getDoc(F.doc(env.unauthenticatedContext().firestore(), 'posts', p1)));
 await yes('내 숨긴 글 보기', F.getDoc(F.doc(as('ann'), 'posts', p1)));
 await no('숨긴 글에 댓글', write('bob', { parent: p1 }));
-await no('직접 되살리기', F.updateDoc(F.doc(as('ann'), 'posts', p1), { hidden: false, reports: 0 }));
-await yes('운영자가 되살리기', F.updateDoc(F.doc(as('boss'), 'posts', p1), { hidden: false, reports: 0 }));
+await no('직접 되살리기', F.updateDoc(F.doc(as('ann'), 'posts', p1), { hidden: false, reports: 0, valid: 0 }));
+await yes('운영자가 되살리기', F.updateDoc(F.doc(as('boss'), 'posts', p1), { hidden: false, reports: 0, valid: 0 }));
 await no('운영자도 내용은 못 고침', F.updateDoc(F.doc(as('boss'), 'posts', p1), { body: 'x' }));
 await no('신고 기록 보기', Q(as('bob'), 'reports'));
 
@@ -225,7 +228,7 @@ await yes('풀린 뒤 가입', join_('dan', '댄이'));
 await no('남의 글 지우기', F.deleteDoc(F.doc(as('bob'), 'posts', p1)));
 // 좋아요, 고정, 작은 사진, 새 댓글 알림
 {
-  const base = { uid: 'own', name: 'own', staff: false, board: 'user', title: '제목', tag: '일상', body: '글', createdAt: old(), hidden: false, reports: 0 };
+  const base = { uid: 'own', name: 'own', staff: false, board: 'user', title: '제목', tag: '자유', body: '글', createdAt: old(), hidden: false, reports: 0 };
   await raw(async (db) => { for (const u of ['own', 'lik', 'lok']) await F.setDoc(F.doc(db, 'users', u), { name: u, key: leftId(u), joinedAt: old(), lastAt: old() }); });
   const seed = (col, id, x) => raw((db) => F.setDoc(F.doc(db, col, id), { ...base, ...x }));
   const p = pid(), h = pid(), q = pid(); await seed('posts', p, {}); await seed('posts', h, { hidden: true }); await seed('posts', q, {});
@@ -269,7 +272,7 @@ await no('남의 글 지우기', F.deleteDoc(F.doc(as('bob'), 'posts', p1)));
 // 글 고치기와 말머리 바로잡기
 {
   await raw(async (db) => { for (const u of ['edi', 'edo', 'edb']) await F.setDoc(F.doc(db, 'users', u), { name: u, key: leftId(u), joinedAt: old(), lastAt: old() }); await F.setDoc(F.doc(db, 'bans', leftId('edb')), { at: old(), name: 'edb' }); });
-  const p = pid(), h = pid(), base = { uid: 'edi', name: 'edi', staff: false, board: 'user', title: '제목', tag: '일상', body: '글', createdAt: old(), hidden: false, reports: 0 };
+  const p = pid(), h = pid(), base = { uid: 'edi', name: 'edi', staff: false, board: 'user', title: '제목', tag: '자유', body: '글', createdAt: old(), hidden: false, reports: 0 };
   await raw(async (db) => { await F.setDoc(F.doc(db, 'posts', p), base); await F.setDoc(F.doc(db, 'posts', h), { ...base, hidden: true, reports: 3 }); await F.setDoc(F.doc(db, 'posts', p.slice(0, 13) + 'banposta'), { ...base, uid: 'edb', name: 'edb' }); });
   const edit = async (uid, x = {}, { id = p, stamp = true, wait = true } = {}) => { if (wait && uid !== 'zed') await rest(uid); const db = as(uid), b = F.writeBatch(db); b.update(F.doc(db, 'posts', id), { title: '새 제목', body: '새 글', tag: '정보', editedAt: now(), ...x }); if (stamp) b.update(F.doc(db, 'users', uid), await userMark(uid, `edit_${id}`)); return b.commit(); };
   await yes('내 글 고치기', edit('edi')); await no('바로 또 고치기', edit('edi', {}, { wait: false })); await no('쓴 시각 표시 없이', edit('edi', {}, { stamp: false })); await no('남의 글 고치기', edit('edo')); await no('관리자도 남의 글 내용은 못 고침', edit('boss')); await no('숨긴 글 고치기', edit('edi', {}, { id: h })); await no('제한된 사람', edit('edb', {}, { id: p.slice(0, 13) + 'banposta' }));
@@ -281,7 +284,7 @@ await no('남의 글 지우기', F.deleteDoc(F.doc(as('bob'), 'posts', p1)));
 {
   await raw(async (db) => { for (const u of ['rep', 'rip']) await F.setDoc(F.doc(db, 'users', u), { name: u, key: leftId(u), joinedAt: old(), lastAt: old() }); });
   const seed = (col, id, x) => raw((db) => F.setDoc(F.doc(db, col, id), { uid: 'rip', name: 'rip', staff: false, body: '글', createdAt: old(), hidden: false, reports: 0, ...x }));
-  const q1 = pid(), q2 = pid(), r1 = cid(), r2 = cid(), r3 = cid(), base = { board: 'user', title: '제목', tag: '일상' };
+  const q1 = pid(), q2 = pid(), r1 = cid(), r2 = cid(), r3 = cid(), base = { board: 'user', title: '제목', tag: '자유' };
   await seed('posts', q1, base); await seed('posts', q2, base);
   await seed('comments', r1, { parent: q1 }); await seed('comments', r2, { parent: q2 }); await seed('comments', r3, { parent: q1, hidden: true });
   const to = async (replyTo, parent = q1) => { await rest('rep'); return write('rep', { parent, replyTo }); };
@@ -401,7 +404,7 @@ const bytes = (size) => F.Bytes.fromUint8Array(new Uint8Array(size).fill(7));
 const withPics = async (sizes, { id = pid(), count = sizes.length, x = {}, by = 'pic', at = (i) => i, post = true } = {}) => {
   await rest(by);
   const db = as(by), b = F.writeBatch(db);
-  if (post) b.set(F.doc(db, 'posts', id), { uid: by, name: by, staff: false, board: 'user', title: '제목', tag: '일상', body: '글', createdAt: now(), hidden: false, reports: 0, photos: count });
+  if (post) b.set(F.doc(db, 'posts', id), { uid: by, name: by, staff: false, board: 'user', title: '제목', tag: '자유', body: '글', createdAt: now(), hidden: false, reports: 0, photos: count });
   sizes.forEach((s, i) => b.set(F.doc(db, 'photos', `${id}_${at(i)}`), { uid: by, data: bytes(s), createdAt: now(), ...x }));
   b.update(F.doc(db, 'users', by), await userMark(by, `posts_${id}`));
   return b.commit();
@@ -561,7 +564,7 @@ await yes('탈퇴할 때 글 10개와 사진 30장 한꺼번에 지우기', clea
 {
   const DAY = 864e5, ago = (ms) => F.Timestamp.fromMillis(Date.now() - ms);
   const member = (u, joined = 30 * DAY, x = {}) => raw((db) => F.setDoc(F.doc(db, 'users', u), { name: u, key: leftId(u), joinedAt: ago(joined), lastAt: old(), ...x }));
-  const row = (u, x = {}) => ({ uid: u, name: u, staff: false, body: '도배', createdAt: now(), hidden: false, reports: 0, ...x }), postRow = (u) => row(u, { board: 'user', title: '도배', tag: '일상' });
+  const row = (u, x = {}) => ({ uid: u, name: u, staff: false, body: '도배', createdAt: now(), hidden: false, reports: 0, ...x }), postRow = (u) => row(u, { board: 'user', title: '도배', tag: '자유' });
   const put = (db, col, id, x) => F.setDoc(F.doc(db, col, id), x);
   for (const u of ['fl1', 'fl2', 'fl3', 'fl4', 'fl5']) await member(u);
   const p = pid(); await raw((db) => put(db, 'posts', p, { ...postRow('fl5'), createdAt: old() }));
@@ -604,6 +607,30 @@ await yes('탈퇴할 때 글 10개와 사진 30장 한꺼번에 지우기', clea
   await member('fl7', 30 * DAY, { wDay: dayNow, wN: 3 }); await raw((db) => put(db, 'bans', leftId('fl7'), { at: ago(9 * DAY), name: 'fl7', until: ago(1000) }));
   await yes('가장 무거운 글', (async () => { const db = as('fl7'), b = F.writeBatch(db), id = pid(); b.set(F.doc(db, 'posts', id), { ...postRow('fl7'), title: '가'.repeat(60), tag: '곡·영상', body: '가'.repeat(1000), video: 'nf1RDUN8rkg', photos: 3, thumb: bytes(8000), lv: 9 }); for (let i = 0; i < 3; i++) b.set(F.doc(db, 'photos', `${id}_${i}`), { uid: 'fl7', data: bytes(250000), createdAt: now() }); b.update(F.doc(db, 'users', 'fl7'), await userMark('fl7', `posts_${id}`)); return b.commit(); })());
   const c = cid(); await raw((db) => put(db, 'comments', c, row('fl1', { parent: p, createdAt: old() }))); await rest('fl7'); await yes('가장 무거운 답글', write('fl7', { parent: p, replyTo: c, to: ['fl5', 'fl1'], body: '가'.repeat(300), lv: 9 }));
+  // 신고 악용
+  for (const u of ['new1', 'new2', 'new3', 'new4']) await member(u, 23 * 36e5);
+  for (const u of ['old1', 'old2', 'old3', 'old4']) await member(u, 25 * 36e5);
+  const fresh = (x = {}) => { const id = pid(); return raw((db) => put(db, 'posts', id, { ...postRow('fl1'), createdAt: old(), ...x })).then(() => id); };
+  const v = await fresh();
+  for (const [i, u] of ['new1', 'new2', 'new3'].entries()) await yes(`새 계정 신고 ${i + 1}은 숨기지 않음`, report(u, 'posts', v, i + 1, false, true, { valid: i ? 0 : null }));
+  await no('새 계정이 숨기기', report('new4', 'posts', v, 4, true, true, { valid: 0 })); await no('새 계정이 세어 숨기기', report('new4', 'posts', v, 4, true, true, { valid: 3 }));
+  await yes('오래된 회원 1', report('old1', 'posts', v, 4, false, true, { valid: 1 })); await yes('오래된 회원 2', report('old2', 'posts', v, 5, false, true, { valid: 2 }));
+  await no('새 계정이 세 번째로 세기', report('new4', 'posts', v, 6, true, true, { valid: 3 })); await no('세 번째인데 숨기지 않음', report('old3', 'posts', v, 6, false, true, { valid: 3 }));
+  await yes('오래된 회원 3은 숨김', report('old3', 'posts', v, 6, true, true, { valid: 3 }));
+  const w = await fresh({ reports: 3, valid: 3 }); await yes('다시 보인 글은 새 계정 신고로 숨지 않음', report('new4', 'posts', w, 4, false, true, { valid: 3 }));
+  const st = await fresh({ staff: true, uid: 'boss', valid: 2, reports: 2 }); await yes('운영자 글은 숨기지 않음', report('old4', 'posts', st, 3, false));
+  const many2 = await Promise.all(Array.from({ length: 2 }, () => fresh()));
+  await no('한 번에 두 글 신고', (async () => { const db = as('old1'), b = F.writeBatch(db); many2.forEach((id) => { b.set(F.doc(db, 'reports', `posts_${id}_old1`), { col: 'posts', target: id, uid: 'old1', createdAt: now() }); b.update(F.doc(db, 'posts', id), { reports: 1, hidden: false, valid: 1 }); }); b.update(F.doc(db, 'users', 'old1'), { reportAt: now(), reportId: `posts_${many2[0]}_old1`, rDay: dayNow, rN: (await userOf('old1')).rN + 1 }); return b.commit(); })());
+  await no('횟수를 적지 않은 신고', report('old1', 'posts', many2[0], 1, false, true, { stamp: false })); await no('신고 횟수 되돌리기', report('old1', 'posts', many2[0], 1, false, true, { more: { rN: 1 } }));
+  await raw((db) => F.updateDoc(F.doc(db, 'users', 'old1'), { rDay: dayNow, rN: 9 })); await yes('열 번째 신고', report('old1', 'posts', many2[0], 1, false)); await no('열한 번째 신고', report('old1', 'posts', many2[1], 1, false));
+  const rc = cid(); await raw((db) => put(db, 'comments', rc, row('fl1', { parent: p, createdAt: old() }))); await yes('댓글 신고', report('old4', 'comments', rc, 1, false));
+  await no('valid를 넣어 글쓰기', write('old2', { valid: -5 }));
+  // 말머리
+  for (const tag of ['공지', '운영자', '이벤트', '일상', '자유 ']) { await rest('old2'); await no(`회원이 쓴 말머리 ${tag}`, write('old2', { tag })); }
+  for (const tag of ['자유', '곡·영상', '공연', '질문', '정보']) { await rest('old2'); await yes(`정한 말머리 ${tag}`, write('old2', { tag })); }
+  const tg = pid(); await raw((db) => put(db, 'posts', tg, { ...postRow('old3'), createdAt: old() }));
+  const retag = async (tag) => { await rest('old3'); const db = as('old3'), b = F.writeBatch(db); b.update(F.doc(db, 'posts', tg), { title: 'x', body: 'x', tag, editedAt: now() }); b.update(F.doc(db, 'users', 'old3'), await userMark('old3', `edit_${tg}`)); return b.commit(); };
+  await no('고치면서 공지로 바꾸기', retag('공지')); await yes('고치면서 질문으로 바꾸기', retag('질문')); await yes('관리자는 다른 말머리도 씀', write('boss', { tag: '공지' }));
   // 긴급 잠금
   const guard = (db) => F.doc(db, 'settings', 'guard'), mine = pid(); await raw((db) => put(db, 'posts', mine, { ...postRow('fl5'), createdAt: old() }));
   const signUp = (u) => { const db = as(u), b = F.writeBatch(db); b.set(F.doc(db, 'users', u), { name: u, key: leftId(u), joinedAt: now(), lastAt: now() }); b.set(F.doc(db, 'names', u), { uid: u }); return b.commit(); };
@@ -611,7 +638,7 @@ await yes('탈퇴할 때 글 10개와 사진 30장 한꺼번에 지우기', clea
   await yes('잠그기 전 가입', signUp('fl8')); await yes('관리자가 잠그기', F.setDoc(guard(as('boss')), { at: now() })); await yes('로그인 없이 잠금 보기', F.getDoc(guard(guest())));
   await rest('fl5'); await rest('fl7'); await no('잠근 동안 글', write('fl5')); await no('잠근 동안 댓글', write('fl5', { parent: p })); await no('잠근 동안 좋아요', heart('fl5', p)); await no('잠근 동안 가입', signUp('fl9'));
   await no('잠근 동안 고치기', (async () => { const db = as('fl5'), b = F.writeBatch(db); b.update(F.doc(db, 'posts', mine), { title: 'x', body: 'x', tag: '정보', editedAt: now() }); b.update(F.doc(db, 'users', 'fl5'), await userMark('fl5', `edit_${mine}`)); return b.commit(); })());
-  await no('잠근 동안 신고', (async () => { const db = as('fl7'), b = F.writeBatch(db); b.set(F.doc(db, 'reports', `posts_${mine}_fl7`), { col: 'posts', target: mine, uid: 'fl7', createdAt: now() }); b.update(F.doc(db, 'posts', mine), { reports: 1, hidden: false }); return b.commit(); })());
+  await no('잠근 동안 신고', (async () => { const db = as('fl7'), b = F.writeBatch(db); b.set(F.doc(db, 'reports', `posts_${mine}_fl7`), { col: 'posts', target: mine, uid: 'fl7', createdAt: now() }); b.update(F.doc(db, 'posts', mine), { reports: 1, hidden: false, valid: 1 }); b.update(F.doc(db, 'users', 'fl7'), { reportAt: now(), reportId: `posts_${mine}_fl7`, rDay: dayNow, rN: 1 }); return b.commit(); })());
   await yes('잠근 동안 읽기', F.getDoc(F.doc(guest(), 'posts', mine))); await yes('잠근 동안 자기 글 지우기', F.deleteDoc(F.doc(as('fl5'), 'posts', mine))); await yes('잠근 동안 관리자 글', write('boss'));
   await no('회원이 풀기', F.deleteDoc(guard(as('fl5')))); await yes('관리자가 풀기', F.deleteDoc(guard(as('boss')))); await yes('푼 뒤 글', write('fl5')); await yes('푼 뒤 가입', signUp('fl9'));
 }

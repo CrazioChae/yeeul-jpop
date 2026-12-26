@@ -59,7 +59,7 @@ export async function connect(config, onUser) {
     flagged: async () => (await Promise.all(['posts', 'comments'].map((name) => F.getDocs(F.query(F.collection(db, name), F.where('reports', '>', 0), F.orderBy('reports', 'desc'), F.limit(50))))))
       .flatMap(({ docs }, i) => docs.map((d) => ({ id: d.id, col: ['posts', 'comments'][i], ...d.data(), at: d.data().createdAt.toDate() }))).sort((a, b) => b.reports - a.reports || b.at - a.at),
     // 신고를 지우고 다시 보이게 하거나, 바로 숨깁니다.
-    clearFlag: (x) => F.updateDoc(F.doc(db, x.col, x.id), { hidden: false, reports: 0 }),
+    clearFlag: (x) => F.updateDoc(F.doc(db, x.col, x.id), { hidden: false, reports: 0, ...(x.valid && { valid: 0 }) }),
     hide: (x) => F.updateDoc(F.doc(db, x.col, x.id), { hidden: true }),
     // 이용 제한 목록. 기간이 지난 기록은 이때 지웁니다.
     async bans() {
