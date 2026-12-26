@@ -1,0 +1,105 @@
+// 글 내용을 쓰는 칸. 사진을 넣으면 글을 쓰던 자리에 사진이 놓이고, 그 위와 아래에 글을 이어서 씁니다.
+// 글 칸(textarea)과 사진을 번갈아 놓습니다. 처음과 끝, 사진과 사진 사이에는 늘 글 칸이 있습니다.
+import { el, t } from './ui.js';
+import { joinSpots, withPhotos } from './spot.js';
+export const MAX_BODY = 1000; // firestore.rules와 같아야 합니다.
+const grows = CSS.supports('field-sizing', 'content'); // 글에 맞춰 칸이 저절로 늘어나는 브라우저인지
+
+// count: 이미 올린 글의 사진 수(글을 고칠 때). 올린 사진은 빼거나 더할 수 없습니다.
+export function writer({ value = '', count = 0 } = {}) {
+  const box = el('div', { className: 'bd-write' });
+  const areas = () => [...box.querySelectorAll('textarea')], pics = () => [...box.querySelectorAll('.bd-write-pic')];
+  const area = (text = '') => el('textarea', { rows: 1, className: 'bd-body-in', value: text, ariaLabel: t('칸 이름/내용') });
+  let last = null; // 마지막으로 글을 쓰던 칸
+  let order = []; // 이미 올린 사진이 놓인 순서(사진 번호)
+
+  // 사진 하나. item은 { blob, url }이고, 이미 올린 사진이면 없습니다.
+  const picture = (item) => {
+    const pic = el('span', { className: 'bd-write-pic' }, el('img', item ? { src: item.url } : { hidden: true }));
+    if (!item) return pic;
+    pic.append(el('button', { type: 'button', className: 'bd-write-x', textContent: '✕', title: t('버튼/사진 빼기'), ariaLabel: t('버튼/사진 빼기'), onclick: () => drop(pic) }));
+    pic.item = item;
+    return pic;
+  };
+  const read = () => { let n = 0; return joinSpots([...box.children].map((x) => (x.matches('textarea') ? x.value : order[n++] ?? n - 1))); };
+  const fit = (x) => { if (grows) return; x.style.height = 'auto'; x.style.height = `${x.scrollHeight}px`; };
+  const sync = () => {
+    const list = areas(), shots = pics(), size = read().length, none = !list.some((x) => x.value.trim());
+    list.forEach((x, i) => {
+      const end = i === list.length - 1;
+      x.maxLength = Math.max(0, MAX_BODY - size + x.value.length);
+      x.required = end && none;
+      x.placeholder = end && shots.length ? t('칸 이름/사진 밑 내용') : i ? '' : t('칸 이름/내용');
+      fit(x);
+    });
+    shots.forEach((x, i) => { x.firstChild.alt = `${t('칸 이름/사진 이름')} ${i + 1}`; });
+  };
+  const changed = () => box.dispatchEvent(new Event('input'));
+
+  // 글을 쓰던 자리에 사진을 넣습니다. 그 뒤의 글은 사진 밑으로 내려갑니다.
+  const insert = (item) => {
+    const up = last?.isConnected ? last : areas().at(-1), cut = up === last ? up.selectionEnd : up.value.length;
+    if (document.activeElement === up) up.blur(); // 쓰고 있던 한글을 마무리합니다.
+    const pic = picture(item), down = area(up.value.slice(cut).replace(/^\n/, ''));
+    up.value = up.value.slice(0, cut).replace(/\n$/, '');
+    up.after(pic, down);
+    last = down;
+    down.setSelectionRange(0, 0);
+    changed();
+    if (!document.activeElement?.matches('input, textarea, select')) down.focus();
+  };
+  // 사진을 빼고 위아래 글을 잇습니다.
+  function drop(pic) {
+    const up = pic.previousElementSibling, down = pic.nextElementSibling, gap = up.value && down.value && !up.value.endsWith('\n') ? '\n' : '', at = up.value.length + gap.length;
+    up.value += gap + down.value;
+    pic.remove();
+    down.remove();
+    URL.revokeObjectURL(pic.item.url);
+    last = up;
+    up.focus();
+    up.setSelectionRange(at, at);
+    changed();
+  }
+
+  box.addEventListener('input', sync);
+  box.addEventListener('focusin', (e) => { if (e.target.matches('textarea')) last = e.target; });
+  box.addEventListener('click', (e) => { if (e.target === box) areas().at(-1).focus(); });
+  // 방향키로 사진 위아래의 글 칸을 오가고, 사진 바로 밑에서 지우기를 누르면 그 사진을 뺄 수 있게 고릅니다.
+  box.addEventListener('keydown', (e) => {
+    const x = e.target;
+    if (e.isComposing || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (x.matches('.bd-write-x')) { if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); drop(x.parentElement); } return; }
+    if (!x.matches('textarea') || x.selectionStart !== x.selectionEnd) return;
+    const list = areas(), i = list.indexOf(x), top = x.selectionStart === 0, bottom = x.selectionEnd === x.value.length;
+    const to = (y, at) => { e.preventDefault(); y.focus(); y.setSelectionRange(at, at); };
+    if (top && i && (e.key === 'ArrowUp' || e.key === 'ArrowLeft')) to(list[i - 1], list[i - 1].value.length);
+    else if (bottom && list[i + 1] && (e.key === 'ArrowDown' || e.key === 'ArrowRight')) to(list[i + 1], 0);
+    else if (top && i && e.key === 'Backspace') { const del = x.previousElementSibling.querySelector('.bd-write-x'); if (del) { e.preventDefault(); del.focus(); } }
+  });
+  if (!grows) { let wide = 0; new ResizeObserver(([x]) => { if (x.contentRect.width !== wide) { wide = x.contentRect.width; areas().forEach(fit); } }).observe(box); }
+
+  // 처음 내용. 사진이 있는 글이면 사진 자리마다 나눠 놓습니다.
+  const fill = (text) => {
+    const parts = count ? withPhotos([{ text }], count) : [{ text }], nodes = [area()];
+    order = [];
+    for (const p of parts) {
+      if (p.photos) p.photos.forEach((i) => { order.push(i); nodes.push(picture(), area()); }); else nodes.at(-1).value = p.text;
+    }
+    box.replaceChildren(...nodes);
+    last = null;
+    sync();
+  };
+  fill(value);
+  return {
+    box,
+    insert,
+    count: () => pics().length,
+    items: () => pics().map((x) => x.item),
+    // 저장할 본문과, 사진 자리 표시를 뺀 글자
+    get value() { return read(); },
+    get text() { return areas().map((x) => x.value).join('\n'); },
+    // 이미 올린 사진을 제자리에 보입니다. 볼 수 없는 사진은 비워 둡니다.
+    show: (urls) => pics().forEach((x, i) => { const src = urls[order[i]]; if (src) Object.assign(x.firstChild, { src, hidden: false }); }),
+    clear: () => { pics().forEach((x) => URL.revokeObjectURL(x.item.url)); fill(''); changed(); },
+  };
+}

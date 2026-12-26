@@ -1,8 +1,10 @@
 // 관리자 페이지. 협업 문의와 이용 제한을 보고, 아티스트 소식을 검수하고, 홈페이지 디자인을 바꿉니다. 화면의 글은 문구/13-관리자.md에서 옵니다.
 import { coverBox } from './cover-box.js';
 import { plain } from './letters.js';
+import { noSpots } from './spot.js';
 import { flag, problem } from './ui.js';
 import { visitsBox } from './visits.js';
+import { canBook, whenBox } from './when.js';
 import { ACCENTS, DEFAULT, OPTIONS, markAdmin, paint, sanitize } from './design.js';
 const $ = (s) => document.querySelector(s);
 const { config, theme, tags = [], words = [], t: TXT } = JSON.parse($('#page-text').textContent);
@@ -17,7 +19,7 @@ const signOut = () => confirm(t('알림/로그아웃 확인')) && store.logout()
 const ERR_KEYS = new Set([
   '저장하지 못했을 때', '다 지우지 못했을 때', '로그인하지 못했을 때', '불러오지 못했을 때', '복사하지 못했을 때',
   '소식 출처가 잘못됐을 때', '소식에 쓸 수 없는 내용이 있을 때', '별명이 없을 때', '권한이 없을 때',
-  '예약 시각이 잘못됐을 때', '이미 올라간 예약일 때', '앨범을 찾지 못했을 때', '요청 off', '요청 gone', '요청 busy', '요청 asked',
+  '예약 시각이 잘못됐을 때', '예약 시각을 고르지 않았을 때', '이미 올라간 예약일 때', '앨범을 찾지 못했을 때', '요청 off', '요청 gone', '요청 busy', '요청 asked',
 ]);
 
 const ICONS = {
@@ -288,7 +290,7 @@ async function tips(live) {
     const open = el('a', { className: 'btn btn-ghost', href: `community.html?post=${x.col === 'posts' ? x.id : x.parent}`, target: '_blank', rel: 'noopener', textContent: t('버튼/글 보기') });
     hide.hidden = open.hidden = x.hidden;
     const node = line([el('span', { className: 'ad-state', dataset: { state: 'new' }, textContent: `${t('칸 이름/신고 수')} ${x.reports}` }), state], x.title || x.body.split('\n')[0].slice(0, 60), `${t(`칸 이름/${x.col === 'posts' ? '글' : '댓글'}`)} · ${x.name}`, x.at, [
-      el('p', { className: 'ad-body', textContent: x.body }),
+      el('p', { className: 'ad-body', textContent: noSpots(x.body, x.photos) }),
       el('div', { className: 'btn-row' }, open, clear, hide)], 'ad-flag');
     node.words = () => `${x.name} ${x.title ?? ''} ${x.body}`;
     return node;
@@ -307,7 +309,7 @@ function badBox(xs) {
   const rows = xs.map((x) => {
     const del = button('글 지우기', () => confirm(t('알림/글 지우기 확인')) && run(del, async () => { await drop(x, node); say('글을 지운 뒤'); }), 'btn btn-danger');
     const node = line([], x.title, x.name, x.at, [
-      el('p', { className: 'ad-body', textContent: x.body }),
+      el('p', { className: 'ad-body', textContent: noSpots(x.body, x.photos) }),
       el('div', { className: 'btn-row' }, x.hidden ? null : el('a', { className: 'btn btn-ghost', href: `community.html?post=${x.id}`, target: '_blank', rel: 'noopener', textContent: t('버튼/글 보기') }), del)], 'ad-bad');
     node.words = () => `${x.name} ${x.title} ${x.body}`;
     return [x, node];
@@ -436,16 +438,15 @@ async function news(live) {
     const tag = el('select', {}, ...tags.map((v) => el('option', { textContent: v, selected: v === (x?.tag ?? '정보') })));
     const sources = links(x?.sources);
     const ok = el('button', { className: 'btn btn-main', textContent: t('버튼/소식 올리기') });
-    // 예약 시각은 어느 나라에서 열어도 한국 시간으로 적습니다.
     const pic = coverBox(x?.cover, { t, run: (btn, fn) => run(btn, fn, '앨범을 찾지 못했을 때'), none: () => say('앨범을 찾지 못했을 때') });
-    const when = el('input', { type: 'datetime-local' }), book = button('소식 예약', () => { when.required = true; if (form.reportValidity()) send(book, Date.parse(`${when.value}:00+09:00`)); when.required = false; });
+    const when = whenBox({ t }), book = button('소식 예약', () => { if (!form.reportValidity()) return; if (when.get() === null) { when.open(); say('예약 시각을 고르지 않았을 때'); return; } send(book, when.get()); });
     const drop = button('소식 버리기', () => (x?.id ? confirm(t('알림/소식 버리기 확인')) && run(drop, async () => { await store.dropDraft(x); node.remove(); none(); say('소식을 버린 뒤'); }) : (node.remove(), none())), 'btn btn-danger');
     const form = el('form', { className: 'ad-draft-in' },
       el('div', { className: 'ad-field-row' }, field('소식 말머리', tag, 'ad-field-tag'), field('소식 제목', title, 'ad-field-title')),
       field('소식 내용', body),
       sources.node,
       pic.node,
-      field('예약 시각', when, 'ad-field-when'),
+      when.node,
       el('div', { className: 'btn-row' }, ok, book, drop));
     const node = line([el('span', { className: 'ad-state', textContent: tag.value })], title.value || t('칸 이름/새로 쓰는 소식'), '', x?.at, [form], 'ad-draft');
     const [mark, name] = [node.querySelector('.ad-state'), node.querySelector('strong')];
@@ -459,7 +460,7 @@ async function news(live) {
       if (!v.title || !v.body) return undefined;
       if (!v.sources.length || v.sources.length > 3 || !v.sources.every((u) => URL.canParse(u) && /^https?:\/\/.+/.test(u) && u.length <= 500)) return say('소식 출처가 잘못됐을 때');
       if (problem(`${v.title} ${v.body}`, words)) return say('소식에 쓸 수 없는 내용이 있을 때');
-      if (at !== undefined && !(at > Date.now() + 6e4 && at < Date.now() + 30 * 864e5)) return say('예약 시각이 잘못됐을 때');
+      if (at !== undefined && !canBook(at)) return say('예약 시각이 잘못됐을 때');
       return confirm(at ? `${fmt.format(at)}\n${t('알림/소식 예약 확인')}` : t('알림/소식 올리기 확인')) && run(btn, async () => {
         try { await store.publish(v, x, at); } catch (err) { if (err.message === 'noName') return say('별명이 없을 때'); throw err; }
         node.remove();
