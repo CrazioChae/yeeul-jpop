@@ -1,6 +1,7 @@
 // site/*.html 생성기. 화면 구조만 여기에 있고, 글은 모두 문구/*.md에 있습니다.
 // 글을 고치려면 문구/*.md를, 구조를 고치려면 이 파일을 고친 뒤: npm run pages
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { protect } from './csp.mjs';
 import { loadNotices, loadPosts } from './posts.mjs';
 import { inline, open, unused } from './text.mjs';
 import { sanitize } from '../site/assets/design.js';
@@ -455,7 +456,7 @@ ${tearUp()}
       <ul class="vgrid" id="grid"></ul>
       <div class="empty" id="empty" hidden>
         <p>${v('전체 영상/결과가 없을 때')}</p>
-        <p><button class="btn btn-accent" id="reset" type="button" style="margin-top:14px">${v('전체 영상/조건 지우기 버튼')}</button></p>
+        <p><button class="btn btn-accent" id="reset" type="button">${v('전체 영상/조건 지우기 버튼')}</button></p>
       </div>
       <div class="more-wrap">
         <button class="btn btn-ink" id="more" type="button" hidden>${v('전체 영상/더 보기 버튼')}</button>
@@ -608,7 +609,7 @@ ${tearUp()}
         <div class="cal-empty" id="cal-empty" hidden>
           <p class="cal-empty-title" id="cal-empty-title">${k('일정이 없을 때/등록된 공연이 하나도 없을 때 제목')}</p>
           <p class="cal-empty-desc" id="cal-empty-desc">${k('일정이 없을 때/등록된 공연이 하나도 없을 때 설명')}</p>
-          <div class="btn-row" style="justify-content:center">
+          <div class="btn-row">
             <a class="btn btn-accent btn-sm" href="about.html?topic=2#report">${k('달력/제보 버튼')}</a>
           </div>
         </div>
@@ -915,6 +916,6 @@ await rm(calDir, { recursive: true, force: true });
 await mkdir(calDir, { recursive: true });
 await Promise.all(concerts.filter((x) => x.startDate && (x.endDate || x.startDate) >= today).map((x) => writeFile(new URL(`${x.id}.ics`, calDir), ics(x, calTexts))));
 
-await Promise.all(pages.map(([file, html]) => writeFile(new URL(`../site/${file}`, import.meta.url), html)));
+await Promise.all(pages.map(([file, html]) => writeFile(new URL(`../site/${file}`, import.meta.url), protect(html, { authDomain: fbConfig?.authDomain, contactUrl }))));
 console.log(`화면 ${pages.length}개를 만들었습니다.`);
 for (const x of unused()) console.warn(`쓰이지 않는 항목: ${x}`);

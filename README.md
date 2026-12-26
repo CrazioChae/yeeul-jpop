@@ -69,6 +69,15 @@ $env:YOUTUBE_API_KEY = Read-Host "API 키"; npm run update; Remove-Item Env:YOUT
 - 대표 색, 글자 크기, 배경: `admin.html`에서 고릅니다. 기본값은 [channel.config.json](channel.config.json)의 `theme`입니다.
 - 그 밖의 색과 모양: [site/assets/style.css](site/assets/style.css)
 - 분류에 쓰는 재생목록: [channel.config.json](channel.config.json)
+- 다른 사이트의 그림, 영상, 코드를 새로 쓸 때: [scripts/csp.mjs](scripts/csp.mjs)의 목록에 그 주소를 더한 뒤 `npm run pages`. 목록에 없는 곳의 것은 브라우저가 막습니다. 화면에 `style="…"`과 `onclick="…"`도 쓸 수 없으니 [style.css](site/assets/style.css)와 `site/assets`의 파일에 씁니다.
+
+### 자동 실행 도구 업데이트
+
+GitHub의 Dependabot이 한 달에 한 번, 자동 실행에 쓰는 도구의 새 버전을 찾아 "자동 실행 도구 업데이트"로 시작하는 풀 리퀘스트를 만듭니다([.github/dependabot.yml](.github/dependabot.yml)). 저절로 바뀌지는 않습니다.
+
+1. 저장소의 **Pull requests** 탭에서 열고, 바뀐 파일이 `.github/workflows`의 버전뿐인지 봅니다.
+2. **Merge pull request**를 누릅니다. 홈페이지가 한 번 다시 배포됩니다.
+3. Actions 탭에서 "새 영상 반영과 홈페이지 배포"가 성공하는지 봅니다. 실패하면 그 풀 리퀘스트의 **Revert**로 되돌립니다.
 
 ## 관리자 페이지
 

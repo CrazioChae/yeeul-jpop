@@ -1,0 +1,19 @@
+# GitHub의 Dependabot이 한 달에 한 번, 자동 실행(.github/workflows)에 쓰는 도구의 새 버전을 찾아 "풀 리퀘스트"로 알려 줍니다.
+# 저절로 바뀌지 않습니다. 내용을 보고 합쳐야(Merge) 바뀝니다. 방법은 README.md의 "자동 실행 도구 업데이트"에 있습니다.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      time: "10:00"
+      timezone: Asia/Seoul
+    # 나온 지 7일이 지난 버전만 알립니다. 문제가 있는 새 버전은 보통 며칠 안에 드러납니다.
+    cooldown:
+      default-days: 7
+    # 여러 도구가 바뀌어도 하나로 묶어 알립니다.
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "자동 실행 도구 업데이트"

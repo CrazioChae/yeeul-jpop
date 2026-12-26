@@ -614,6 +614,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); outline
 .paper-card .short-caption .meta { color: var(--ink-soft); }
 
 .empty { padding: 44px 0; text-align: center; color: var(--ink-soft); }
+.empty .btn { margin-top: 14px; }
 .more-wrap { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 36px; }
 
 /* ABOUT & COPYRIGHT BAND */
@@ -923,6 +924,7 @@ dialog.tall .dlg-frame { aspect-ratio: 9 / 16; }
 .cal-empty { padding: 32px 10px 24px; text-align: center; }
 .cal-empty-title { margin: 0; font-size: var(--t-h3); font-weight: 900; color: var(--ink); }
 .cal-empty-desc { margin: 8px auto 0; max-width: 34ch; font-size: var(--t-sm); color: var(--ink-soft); }
+.cal-empty .btn-row { justify-content: center; }
 .cal-tbd { margin-top: 20px; padding-top: 16px; border-top: 1.5px solid var(--paper-line); }
 .cal-tbd-head { cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .cal-tbd-head h4 { margin: 0; font-size: var(--t-h3); font-weight: 900; letter-spacing: -.02em; }
