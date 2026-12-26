@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { MOST, people } from '../site/assets/visits.js';
 import { readFile } from 'node:fs/promises';
 import { DAILY, nth, trusted, writeMax } from '../site/assets/limit.js';
 
@@ -29,4 +30,10 @@ test('문구의 말머리와 규칙의 말머리가 같다', async () => {
   const [rules, text] = await Promise.all(['../firebase/firestore.rules', '../문구/3-커뮤니티.md'].map((p) => readFile(new URL(p, import.meta.url), 'utf8')));
   const tags = text.replace(/\r/g, '').match(/^### 말머리\n([^#]*)/m)[1].split('\n').find((x) => x && !x.startsWith('>')).split(',').slice(1).map((x) => x.trim());
   assert.deepEqual([...rules.match(/tag in \[([^\]]+)\]/)[1].matchAll(/'([^']+)'/g)].map((x) => x[1]).sort(), tags.sort());
+});
+
+test('하루 방문자 수의 끝은 규칙과 같고, 다 차면 "이상"으로 보인다', async () => {
+  const rules = await readFile(new URL('../firebase/firestore.rules', import.meta.url), 'utf8');
+  assert.equal(Number(rules.match(/request\.resource\.data\.n == resource\.data\.n \+ 1 && request\.resource\.data\.n <= (\d+);/)?.[1]), MOST);
+  assert.deepEqual([people(0), people(9999), people(10000)], ['0명', '9,999명', '10,000명 이상']);
 });

@@ -369,8 +369,9 @@ await no('이상한 날짜', visit('abc'));
 await no('방문자가 숫자 보기', F.getDoc(F.doc(guest(), 'visits', String(today))));
 await no('회원이 숫자 보기', F.getDoc(F.doc(as('cat'), 'visits', String(today))));
 await yes('관리자가 숫자 보기', (async () => { const n = (await F.getDoc(F.doc(as('boss'), 'visits', String(today)))).data().n; if (n !== 2) throw new Error(`방문자 ${n}`); })());
-await raw((db) => F.setDoc(F.doc(db, 'visits', String(today)), { n: 10000 }));
-await yes('하루 제한 없이 세기', visit(today));
+await raw((db) => F.setDoc(F.doc(db, 'visits', String(today)), { n: 9999 }));
+await yes('하루 1만 명째 세기', visit(today));
+await no('하루 1만 명 넘기기', visit(today));
 await yes('관리자가 기록이 없는 날 보기', F.getDoc(F.doc(as('boss'), 'visits', String(today - 29))));
 // 이용 제한은 Google 계정에 붙습니다. "이름~2"는 탈퇴하고 다시 로그인해 계정 번호가 바뀐 같은 사람입니다.
 await no('Google 계정 값 없이 가입', join_('hal', '할이', { gkey: '' }));

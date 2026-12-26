@@ -358,12 +358,12 @@ service cloud.firestore {
     }
 
     // 하루 방문자 수: 문서 번호는 1970년부터 센 한국 날짜입니다. 누구나 오늘 숫자를 1씩만 올리고 관리자만 봅니다.
-    // 장난으로 무료 한도를 다 쓰지 못하게 하루 3천 명까지만 셉니다.
+    // 무료 한도를 아끼려고 하루 1만 명까지만 셉니다. 숫자를 바꾸면 site/assets/visits.js의 MOST도 고칩니다.
     match /visits/{day} {
       function today() { return day.matches('^[0-9]{5}$') && int(day) * 86400000 <= request.time.toMillis() + 32400000 && (int(day) + 1) * 86400000 > request.time.toMillis() + 32400000; }
       allow get: if admin();
       allow create: if today() && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1;
-      allow update: if today() && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1;
+      allow update: if today() && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1 && request.resource.data.n <= 10000;
     }
 
     // 관리자는 Firebase 콘솔에서만 정합니다.
