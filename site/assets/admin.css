@@ -1034,5 +1034,61 @@ iframe {
 .ad-pc[data-state=ready] { border-left-color: #3ecf8e; }
 .ad-pc:is([data-state=busy], [data-state=asked]) { border-left-color: var(--accent); }
 .ad-pc:is([data-state=off], [data-state=gone]) { border-left-color: var(--warn); }
-.ad-field-when { max-width: 320px; }
-.ad-field-when input { color-scheme: dark; }
+/* 예약 시각: 달력과 시간을 눌러서 고릅니다(when.js). */
+.ad-when-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+.ad-when-open {
+  flex: 0 1 320px;
+  min-height: 44px;
+  padding: 10px 36px 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--field) var(--select-arrow) right 12px center no-repeat;
+  color: var(--soft);
+  font: 400 14.5px/1.5 var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+.ad-when-open:hover { border-color: rgba(255, 255, 255, .28); }
+.ad-when-open[aria-expanded="true"] { border-color: var(--accent); }
+.ad-when-open.is-set { color: var(--ink); font-weight: 700; }
+.ad-when-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  gap: 18px 24px;
+  max-width: 680px;
+  padding: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--field);
+}
+.ad-when-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.ad-when-head strong { font-size: 14.5px; color: var(--ink); }
+.ad-when-week, .ad-when-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }
+.ad-when-week span { padding: 4px 0; font-size: 12px; }
+.ad-when-week span:first-child, .ad-when-days > button:nth-child(7n + 1):not([aria-pressed="true"]) { color: #fca5a5; }
+.ad-when-time { display: grid; gap: 10px; align-content: start; justify-items: start; }
+.ad-when-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; width: 100%; }
+:is(.ad-when-days, .ad-when-grid, .ad-when-head) button {
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: 700 13.5px/1 var(--font);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color .15s, border-color .15s;
+}
+.ad-when-head button { width: 40px; font-size: 20px; }
+.ad-when-grid button { background: var(--card); border-color: var(--line); }
+:is(.ad-when-days, .ad-when-grid, .ad-when-head) button:hover { background: var(--card-hover); }
+.ad-when-days button[aria-current="date"] { border-color: var(--line-strong); }
+:is(.ad-when-days, .ad-when-grid) button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+.ad-when-panel button:disabled { opacity: .32; cursor: default; background: transparent; }
+.ad-when .seg button { min-height: 36px; }
+@media (max-width: 700px) {
+  .ad-when-panel { grid-template-columns: minmax(0, 1fr); }
+  .ad-when-open { flex-basis: 100%; }
+  :is(.ad-when-days, .ad-when-grid, .ad-when-head) button { min-height: 44px; }
+}

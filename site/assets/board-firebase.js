@@ -139,8 +139,8 @@ export async function connect(config, onUser) {
       batch.set(ref('gate', `${kind}_${await keyOf(auth.currentUser)}`), { at: now(), id, day: Number(dayNo()) });
       await batch.commit();
     },
-    // 숨긴 글의 사진은 로그인한 관리자만 읽을 수 있어 여기서 읽습니다.
-    photos: async (x) => (await Promise.all(Array.from({ length: x.photos ?? 0 }, (_, i) => F.getDoc(ref('photos', `${x.id}_${i}`))))).filter((d) => d.exists() && okPhoto(d.data().data.toUint8Array(), LARGE)).map((d) => `data:image/jpeg;base64,${d.data().data.toBase64()}`),
+    // 숨긴 글의 사진은 로그인한 관리자만 읽을 수 있어 여기서 읽습니다. 볼 수 없는 사진은 빈 글자입니다.
+    photos: async (x) => (await Promise.all(Array.from({ length: x.photos ?? 0 }, (_, i) => F.getDoc(ref('photos', `${x.id}_${i}`))))).map((d) => (d.exists() && okPhoto(d.data().data.toUint8Array(), LARGE) ? `data:image/jpeg;base64,${d.data().data.toBase64()}` : '')),
     async remove(x) {
       if (x.col === 'posts') {
         await wipe('comments', F.where('parent', '==', x.id), ...(me.admin ? [] : [F.where('hidden', '==', false)]));

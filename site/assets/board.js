@@ -14,6 +14,8 @@ import { $, ask, badge, button, config, el, flag, fmt, levelOf, problem, run, sa
 import { appleBadge, musicLinks } from './music.js';
 import { openViewer } from './viewer.js';
 import { playerUrl, splitVideos } from './youtube.js';
+import { withPhotos } from './spot.js';
+import { MAX_BODY, writer } from './writer.js';
 const { klipyKey = '', hints = {}, tags = [], tagNow = {} } = JSON.parse($('#page-text')?.textContent ?? '{}').board ?? {};
 const view = $('#board-view'), hiddenBox = $('#board-hidden'), hiddenTab = $('#board-hidden-tab'), hiddenDiv = $('#board-hidden-div'), rulesEl = $('#board-rules');
 
@@ -35,28 +37,21 @@ const settled = new Promise((ok) => { known = ok; });
 const add = async (x) => store.add({ ...x, lv: levelOf(me?.days ?? 0) });
 const field = (label, input) => el('label', {}, el('span', { textContent: label }), input);
 
-// 사진 고르기와 붙여 넣기. 넣는 즉시 줄여서 보여 주고, 올릴 때 줄인 사진을 보냅니다.
-function photoPicker(lock) {
-  let list = [];
+// 사진 고르기와 붙여 넣기. 넣는 즉시 줄여서 글을 쓰던 자리에 보여 주고(writer.js), 올릴 때 줄인 사진을 놓인 순서대로 보냅니다.
+function photoPicker(body, lock) {
   const input = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp,image/gif', multiple: true, hidden: true });
   const countEl = el('span', { className: 'bd-pic-cnt', textContent: `0/${MAX}` });
   const trigger = el('button', { type: 'button', className: 'btn btn-ghost btn-sm bd-pic-btn', onclick: () => input.click() },
     el('span', { textContent: `📷 ${t('칸 이름/사진 이름')}` }), countEl);
-  const shown = el('div', { className: 'bd-picks' });
-  const draw = () => {
-    countEl.textContent = `${list.length}/${MAX}`;
-    trigger.disabled = list.length >= MAX;
-    shown.replaceChildren(...list.map((x) => el('span', {}, el('img', { src: x.url, alt: '' }), button(t('버튼/사진 빼기'), () => { URL.revokeObjectURL(x.url); list = list.filter((y) => y !== x); draw(); }, 'bd-link'))));
-  };
+  body.box.addEventListener('input', () => { countEl.textContent = `${body.count()}/${MAX}`; trigger.disabled = body.count() >= MAX; });
   const add = async (files) => {
     lock(true);
     say('알림/사진을 줄이는 중');
     let note = '';
     for (const file of files) {
-      if (list.length >= MAX) { note = '알림/사진이 너무 많을 때'; break; }
-      try { const blob = await shrink(file); list.push({ blob, url: URL.createObjectURL(blob) }); } catch (e) { note = e.message === 'photoBig' ? '알림/사진이 너무 클 때' : '알림/사진을 열 수 없을 때'; }
+      if (body.count() >= MAX) { note = '알림/사진이 너무 많을 때'; break; }
+      try { const blob = await shrink(file); body.insert({ blob, url: URL.createObjectURL(blob) }); } catch (e) { note = e.message === 'photoBig' ? '알림/사진이 너무 클 때' : '알림/사진을 열 수 없을 때'; }
     }
-    draw();
     say(note);
     lock(false);
   };
@@ -74,11 +69,9 @@ function photoPicker(lock) {
     },
     trigger,
     input,
-    picks: shown,
     note: el('p', { className: 'bd-note bd-pic-note', textContent: t('알림/사진 안내') }),
-    thumb: async () => (list.length ? tiny(list[0].blob).catch(() => undefined) : undefined),
-    read: () => Promise.all(list.map(async (x) => new Uint8Array(await x.blob.arrayBuffer()))),
-    clear: () => { list.forEach((x) => URL.revokeObjectURL(x.url)); list = []; draw(); },
+    thumb: async () => (body.count() ? tiny(body.items()[0].blob).catch(() => undefined) : undefined),
+    read: () => Promise.all(body.items().map(async (x) => new Uint8Array(await x.blob.arrayBuffer()))),
   };
 }
 
@@ -91,10 +84,9 @@ function tagPicker(value, onPick) {
   return picker;
 }
 const titleInput = (value = '') => el('input', { maxLength: 60, required: true, autocomplete: 'off', placeholder: t('칸 이름/제목'), ariaLabel: t('칸 이름/제목'), className: 'bd-title-in', value });
-const bodyInput = (value = '') => el('textarea', { rows: 5, maxLength: 1000, required: true, placeholder: t('칸 이름/내용'), ariaLabel: t('칸 이름/내용'), className: 'bd-body-in', value });
 
-// 글과 영상을 적은 순서대로 놓습니다. 영상 자리에 넣을 것은 make가 만듭니다.
-const inOrder = (parts, make) => parts.map((p) => (p.video ? make(p.video) : el('p', { textContent: p.text })));
+// 글과 영상, 사진을 적은 순서대로 놓습니다. 영상과 사진 자리에 넣을 것은 video와 photos가 만듭니다.
+const inOrder = (parts, { video, photos }, className = '') => parts.map((p) => (p.video ? video(p.video) : p.photos ? photos(p.photos) : el('p', { className, textContent: p.text })));
 // 글을 쓰는 동안 유튜브 영상이 어디에 나오는지 작은 그림으로 보입니다.
 function videoPeek(body) {
   const box = el('div', { className: 'bd-peek', hidden: true }), pics = new Map();
@@ -102,32 +94,35 @@ function videoPeek(body) {
     if (!pics.has(id)) pics.set(id, el('span', { className: 'bd-peek-video' }, el('img', { src: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`, alt: t('칸 이름/유튜브 영상'), width: 192, height: 108 })));
     return pics.get(id);
   };
+  const photos = (nums) => el('span', { className: 'bd-peek-photo', textContent: nums.map((i) => `📷 ${t('칸 이름/사진 이름')} ${i + 1}`).join('  ') });
   let last = '';
   const draw = () => {
-    const { parts, videos } = splitVideos(body.value), now = videos.length ? JSON.stringify(parts) : '';
+    const { parts: said, videos } = splitVideos(body.value), parts = withPhotos(said, body.count()), now = videos.length ? JSON.stringify(parts) : '';
     if (now === last) return;
     last = now;
     box.hidden = !now;
-    box.replaceChildren(...(now ? [el('p', { className: 'bd-note', textContent: t('알림/영상 자리 안내') }), ...inOrder(parts, pic)] : []));
+    box.replaceChildren(...(now ? [el('p', { className: 'bd-note', textContent: t('알림/영상 자리 안내') }), ...inOrder(parts, { video: pic, photos })] : []));
   };
-  body.addEventListener('input', draw);
+  body.box.addEventListener('input', draw);
   draw();
-  return { box, draw };
+  return box;
 }
 
 const canCover = (x) => x.board === 'news' && me.admin; // 앨범 표지를 고칠 수 있는 글
 // 내 글 고치기. 제목, 내용, 말머리를 바꿉니다. 관리자가 올린 소식은 앨범 표지도 바꿉니다.
-function editForm(x, done, cancel) {
-  const picker = tagPicker(x.tag ?? ''), title = titleInput(x.title), body = bodyInput(x.body);
+function editForm(x, done, cancel, getPhotos) {
+  const picker = tagPicker(x.tag ?? ''), title = titleInput(x.title), body = writer({ value: x.body, count: x.photos });
+  if (x.photos) getPhotos().then(body.show, (e) => console.warn(e.message));
   const ok = el('button', { className: 'btn btn-accent btn-sm', textContent: t('버튼/고친 글 저장') });
   const pic = canCover(x) ? coverBox(x.cover, { t, run: (btn, fn) => run(btn, fn, '알림/앨범을 찾지 못했을 때'), none: () => say('알림/앨범을 찾지 못했을 때') }) : null;
-  const form = el('form', { className: 'bd-form bd-edit' }, picker.group, title, body, videoPeek(body).box, pic?.node, x.photos ? el('p', { className: 'bd-note', textContent: t('알림/사진은 고칠 수 없을 때') }) : null, el('div', { className: 'btn-row' }, button(t('버튼/취소'), cancel), ok));
+  const form = el('form', { className: 'bd-form bd-edit' }, picker.group, title, body.box, videoPeek(body), pic?.node, x.photos ? el('p', { className: 'bd-note', textContent: t('알림/사진은 고칠 수 없을 때') }) : null, el('div', { className: 'btn-row' }, button(t('버튼/취소'), cancel), ok));
   form.onsubmit = (e) => {
     e.preventDefault();
     const to = { title: plain(title.value), body: plain(body.value), tag: picker.value };
-    if (!to.title || !to.body) return say('알림/보이는 글자가 없을 때');
+    if (!to.title || !plain(body.text)) return say('알림/보이는 글자가 없을 때');
+    if (to.body.length > MAX_BODY) return say('알림/내용이 너무 길 때');
     if (pic && pic.get()?.img !== x.cover?.img) to.cover = pic.get(); // 바꾸지 않았으면 보내지 않습니다. 뺐으면 null입니다.
-    const bad = problem(`${to.title} ${splitVideos(to.body).text}`);
+    const bad = problem(`${to.title} ${splitVideos(body.text).text}`);
     if (bad) return say(bad);
     run(ok, async () => { await store.edit(x, to); Object.assign(x, to, { editedAt: new Date() }); done(); say('알림/고친 뒤'); }, '알림/고치지 못했을 때');
   };
@@ -162,25 +157,25 @@ function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done })
 
   // 말머리는 쓰는 내용에 맞춰 고릅니다. 영상으로 글쓰기에서는 영상 말머리입니다. 직접 고른 뒤에는 바꾸지 않습니다.
   const videoTag = tags.find((x) => x === t('칸 이름/영상 말머리'));
-  const title = titleInput(), body = bodyInput();
+  const title = titleInput(), body = writer();
   const hint = el('p', { className: 'bd-note bd-tag-hint', role: 'status' });
   let byHand = false;
   const picker = tagPicker('', () => { byHand = true; hint.hidden = true; });
   const suggest = () => {
     if (byHand) return;
-    picker.pick((topic.video && videoTag) || suggestTag(title.value, body.value, hints));
+    picker.pick((topic.video && videoTag) || suggestTag(title.value, body.text, hints));
     const text = t(picker.value ? '알림/말머리를 추천한 뒤' : '알림/말머리 추천 안내');
     if (hint.textContent !== text) hint.textContent = text;
     hint.hidden = false;
   };
   title.addEventListener('input', suggest);
-  body.addEventListener('input', suggest);
+  body.box.addEventListener('input', suggest);
   // 영상을 빼면, 영상이라서 고른 말머리도 다시 고릅니다.
   topic.changed = () => { if (picker.value === videoTag) byHand = false; suggest(); };
   suggest();
   const ok = el('button', { className: 'btn btn-accent btn-sm', textContent: t('버튼/글 올리기') });
   const cancel = button(t('버튼/취소'), () => openPanel(false), 'btn btn-ghost btn-sm');
-  const photos = photoPicker((on) => { ok.disabled = on; }), peek = videoPeek(body);
+  const photos = photoPicker(body, (on) => { ok.disabled = on; });
   const rulesTitle = rulesEl?.querySelector('summary')?.textContent ?? '';
   let rulesBtn = null;
   if (rulesEl) {
@@ -214,20 +209,20 @@ function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done })
   const foot = el('div', { className: 'bd-foot' },
     el('div', { className: 'bd-foot-left' }, photos.trigger, photos.input, rulesBtn),
     el('div', { className: 'bd-foot-right' }, cancel, ok));
-  const form = el('form', { className: 'bd-form bd-composer' }, wait, topRow, title, body, peek.box, el('p', { className: 'bd-lyrics' }, `${t('알림/가사 안내')} `, el('a', { href: '#lyrics-why', textContent: t('버튼/가사 설명 보기') })), photos.picks, foot, photos.note);
+  const form = el('form', { className: 'bd-form bd-composer' }, wait, topRow, title, body.box, videoPeek(body), el('p', { className: 'bd-lyrics' }, `${t('알림/가사 안내')} `, el('a', { href: '#lyrics-why', textContent: t('버튼/가사 설명 보기') })), foot, photos.note);
   form.addEventListener('paste', photos.paste);
   form.onsubmit = (e) => {
     e.preventDefault();
     const x = { body: plain(body.value), title: plain(title.value), tag: picker.value, ...(topic.video && { video: topic.video.id }) };
-    if (!x.body || !x.title) return say('알림/보이는 글자가 없을 때');
-    const bad = problem(`${x.title} ${splitVideos(x.body).text}`);
+    if (!x.title || !plain(body.text)) return say('알림/보이는 글자가 없을 때');
+    if (x.body.length > MAX_BODY) return say('알림/내용이 너무 길 때');
+    const bad = problem(`${x.title} ${splitVideos(body.text).text}`);
     if (bad) return say(bad);
     if (!x.tag) { say('알림/말머리를 고르지 않았을 때'); picker.group.firstChild?.focus(); return; }
     run(ok, async () => {
       await add({ ...x, photos: await photos.read(), thumb: await photos.thumb() });
       form.reset();
-      peek.draw();
-      photos.clear();
+      body.clear();
       topic.clear();
       byHand = false;
       suggest();
@@ -301,14 +296,21 @@ function actions(x, refresh) {
 // 관리자는 파란 체크, 다른 이용자는 글을 쓸 때의 등급. 등급이 생기기 전에 쓴 글은 첫 등급으로 보입니다.
 const who = (x) => [el('strong', { textContent: x.name }), x.staff ? staffMark() : badge(x.lv ?? 1)].filter(Boolean);
 
-// 사진. 누르면 크게 보고 옆으로 넘깁니다.
-async function drawPhotos(box, from, x) {
-  const urls = await from.photos(x);
+// 사진. 누르면 크게 보고 옆으로 넘깁니다. spots는 [넣을 상자, 그 상자에 들어갈 사진 번호들]입니다.
+const photoSpots = () => {
+  const spots = [];
+  return { spots, photos: (nums) => { const box = el('div', { className: 'bd-pics' }); spots.push([box, nums]); return box; } };
+};
+async function drawPhotos(spots, get) {
+  let urls;
+  try { urls = await get(); } catch (e) { spots.forEach(([box], i) => { box.textContent = i ? '' : t('알림/사진을 불러오지 못했을 때'); }); throw e; }
+  const all = urls.filter(Boolean);
   const label = { photo: t('칸 이름/사진 이름'), prev: t('버튼/이전 사진'), next: t('버튼/다음 사진'), close: t('버튼/사진 닫기') };
-  box.replaceChildren(...urls.map((src, i) => {
-    const b = el('button', { type: 'button', className: 'bd-pic', ariaHasPopup: 'dialog', onclick: () => openViewer(urls, i, label) }, el('img', { src, alt: `${t('칸 이름/사진 이름')} ${i + 1}`, onerror: () => b.remove() }));
+  spots.forEach(([box, nums]) => box.replaceChildren(...nums.filter((i) => urls[i]).map((i) => {
+    const src = urls[i];
+    const b = el('button', { type: 'button', className: 'bd-pic', ariaHasPopup: 'dialog', onclick: () => openViewer(all, all.indexOf(src), label) }, el('img', { src, alt: `${t('칸 이름/사진 이름')} ${i + 1}`, onerror: () => b.remove() }));
     return b;
-  }));
+  })));
 }
 
 // 본문 앞의 @별명을 강조합니다. 별명에 띄어쓰기가 있을 수 있어, 이 글에 댓글을 쓴 사람의 별명과 맞는 만큼만 칠합니다.
@@ -341,17 +343,17 @@ const avatarOf = (x, small = false) => el('span', {
 
 // 댓글 한 개, 또는 관리자가 보는 숨긴 글 한 개
 function card(x, refresh, { onReply, isSub = false, names } = {}) {
-  const pics = x.photos ? el('div', { className: 'bd-pics' }) : null;
-  if (pics) drawPhotos(pics, store, x).catch((e) => { console.warn(e.code ?? e.message); pics.textContent = t('알림/사진을 불러오지 못했을 때'); });
+  const { spots, photos } = photoSpots(), post = x.title ? inOrder(withPhotos([{ text: x.body }], x.photos), { photos }, 'bd-body') : [];
+  if (spots.length) drawPhotos(spots, () => store.photos(x)).catch((e) => console.warn(e.code ?? e.message));
   const replyBtn = onReply ? button(t('버튼/답글'), onReply, 'bd-link bd-reply-btn') : null;
   const actList = [replyBtn, ...actions(x, refresh)].filter(Boolean);
-  const said = x.title ? { text: x.body, gifs: [] } : splitGifs(x.body);
+  const said = x.title ? { text: '', gifs: [] } : splitGifs(x.body);
   const content = el('div', { className: 'bd-c-main' },
     x.title ? el('h3', { textContent: x.title }) : null,
     el('div', { className: 'bd-meta' }, ...who(x), el('time', { dateTime: x.at.toISOString(), textContent: fmt.format(x.at) })),
     said.text ? el('p', { className: 'bd-body' }, ...formatCommentBody(said.text, names)) : null,
     ...said.gifs.map(gifBox),
-    pics,
+    ...post,
     actList.length ? el('div', { className: 'bd-act' }, ...actList) : null,
   );
   return el('li', { className: `bd-reply${isSub ? ' is-sub' : ''}` },
@@ -467,7 +469,7 @@ board.shown = (rows, plain) => {
 
 // 글 한 줄. 영상과 댓글은 글을 펼칠 때 불러옵니다.
 function postRow(x) {
-  const video = el('div', { className: 'bd-video' }), comments = el('ul', { className: 'bd-list bd-c-list' }), pics = x.photos ? el('div', { className: 'bd-pics' }) : null;
+  const video = el('div', { className: 'bd-video' }), comments = el('ul', { className: 'bd-list bd-c-list' });
   const countBadge = el('span', { className: 'bd-c-count' }), nums = el('span', { className: 'cb-nums' });
   const drawNums = () => {
     const n = counts.get(x.id);
@@ -500,13 +502,17 @@ function postRow(x) {
   // 고치는 동안에는 글과 단추 대신 고치는 칸을 보입니다.
   // 유튜브 링크는 그 자리에 영상으로 보입니다. 접으면 플레이어를 없애 소리가 계속 나지 않게 합니다.
   const said = splitVideos(x.body), players = new Map(said.videos.map((v) => [v, el('div', { className: 'bd-players' })]));
-  const text = players.size ? el('div', { className: 'bd-flow' }, ...inOrder(said.parts, (v) => players.get(v))) : el('p', { textContent: said.text, hidden: !said.text });
+  // 사진도 글에 적어 둔 자리에 놓습니다(spot.js). 같은 사진을 글을 고칠 때도 씁니다.
+  const { spots, photos } = photoSpots(), rich = players.size || x.photos;
+  const text = rich ? el('div', { className: 'bd-flow' }, ...inOrder(withPhotos(players.size ? said.parts : [{ text: said.text }], x.photos), { video: (v) => players.get(v), photos })) : el('p', { textContent: said.text, hidden: !said.text });
+  let urls = null;
+  const getPhotos = () => { urls ??= from.photos(x).catch((e) => { urls = null; throw e; }); return urls; };
   const play = (on) => players.forEach((spot, v) => spot.replaceChildren(...(on ? [el('iframe', { className: v.short ? 'is-short' : '', src: playerUrl(v), title: t('칸 이름/유튜브 영상'), loading: 'lazy', allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowFullscreen: true, referrerPolicy: 'strict-origin-when-cross-origin' })] : [])));
   const startEdit = () => {
     const act = text.parentElement.querySelector(':scope > .bd-act');
     const old = canCover(x) ? cover : null; // 고치는 칸에 표지가 나오므로 글의 표지는 잠깐 숨깁니다.
-    const back = () => { form.remove(); act.hidden = false; text.hidden = !players.size && !said.text; play(box.open); if (old) old.style.display = ''; };
-    const form = editForm(x, () => show(boardOf(x)), back);
+    const back = () => { form.remove(); act.hidden = false; text.hidden = !rich && !said.text; play(box.open); if (old) old.style.display = ''; };
+    const form = editForm(x, () => show(boardOf(x)), back, getPhotos);
     text.hidden = act.hidden = true;
     play(false);
     if (old) old.style.display = 'none';
@@ -528,7 +534,7 @@ function postRow(x) {
   const node = makeRow({
     key: dayKey.format(x.at), id: x.id, tag: x.tag ?? '', title: x.title, pics: x.photos ? `${t('칸 이름/사진 이름')} ${x.photos}` : '', who: who(x), date: dayKey.format(x.at).slice(0, 10),
     pin: x.pin ? t('알림/고정 표시') : '', thumb: x.thumb && `data:image/jpeg;base64,${x.thumb}`, nums,
-    body: [cover, text, pics, video, sources, el('div', { className: 'bd-act' }, el('time', { className: 'bd-meta', dateTime: x.at.toISOString(), textContent: `${fmt.format(x.at)}${x.editedAt ? ` (${t('알림/고친 표시')})` : ''}` }), x.saved ? null : like.button, shareBtn, ...(editBtn ? [editBtn] : []), ...actions(x, async () => { const f = feeds[boardOf(x)]; for (const k of ['posts', 'pinned', 'hots']) f[k] = f[k].filter((y) => y.id !== x.id); show(boardOf(x)); })),
+    body: [cover, text, video, sources, el('div', { className: 'bd-act' }, el('time', { className: 'bd-meta', dateTime: x.at.toISOString(), textContent: `${fmt.format(x.at)}${x.editedAt ? ` (${t('알림/고친 표시')})` : ''}` }), x.saved ? null : like.button, shareBtn, ...(editBtn ? [editBtn] : []), ...actions(x, async () => { const f = feeds[boardOf(x)]; for (const k of ['posts', 'pinned', 'hots']) f[k] = f[k].filter((y) => y.id !== x.id); show(boardOf(x)); })),
       el('div', { className: 'bd-replies' }, el('div', { className: 'bd-replies-head' }, el('h3', { textContent: t('버튼/댓글 보기') }), countBadge), comments, reply)],
   });
   // 채널 영상으로 쓴 글은 영상 그림을 목록에 보입니다.
@@ -543,7 +549,7 @@ function postRow(x) {
     done = true;
     comments.replaceChildren(el('li', { className: 'bd-empty', textContent: t('알림/불러오는 중') }));
     if (!x.saved) like.check().catch((e) => console.warn(e.code ?? e.message));
-    if (pics) drawPhotos(pics, from, x).catch((e) => { console.warn(e.message); done = false; pics.textContent = t('알림/사진을 불러오지 못했을 때'); });
+    if (spots.length) drawPhotos(spots, getPhotos).catch((e) => { console.warn(e.message); done = false; });
     if (x.video && !said.videos.some((v) => v.id === x.video)) findVideo(x.video).then((v) => v && video.replaceChildren(el('a', { href: `https://youtu.be/${v.id}`, target: '_blank', rel: 'noopener' }, el('img', { src: `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`, alt: '', width: 80, height: 45 }), el('span', { textContent: v.title }))));
     try { await load(); } catch (e) { console.warn(e.message); done = false; comments.replaceChildren(el('li', { className: 'bd-empty', textContent: t('알림/불러오지 못했을 때') })); }
   });

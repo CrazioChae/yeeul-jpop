@@ -79,8 +79,8 @@ export function reader(config, token) {
     get: async (id) => { try { const d = await call(`/posts/${id}`); return d && item('posts', d); } catch (e) { if (e.message === 'board 403') return null; throw e; } },
     // 보이는 글의 댓글 수만 셉니다. 100개까지 셉니다.
     count: (parent) => count('comments', { parent, hidden: false }, { limit: 100 }),
-    // 사진은 글을 펼칠 때만 읽습니다.
-    photos: async (x) => (await photos(x)).filter(Boolean).map((data) => `data:image/jpeg;base64,${data}`),
+    // 사진은 글을 펼칠 때만 읽습니다. 볼 수 없는 사진은 빈 글자로 두어 자리를 지킵니다.
+    photos: async (x) => (await photos(x)).map((data) => (data ? `data:image/jpeg;base64,${data}` : '')),
     comments: (parent) => rows('comments', { parent, hidden: false }, { limit: 100 }),
   };
 }
