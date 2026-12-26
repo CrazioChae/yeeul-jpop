@@ -6,6 +6,21 @@ const value = (v) => ('mapValue' in v ? Object.fromEntries(Object.entries(v.mapV
 // 글 번호는 최신순이라, 예약한 소식은 지금보다 앞 번호입니다. 정한 시각이 될 때까지 건너뜁니다. 기기의 시계가 조금 늦을 수 있어 1분을 더 봅니다.
 export const soon = (now = Date.now()) => String(9999999999999 - now - 6e4).padStart(13, '0');
 
+// photo.js가 만드는 JPEG이고 넓이가 정한 크기 안일 때만 보입니다. 모르는 모양이 나오면 보이지 않습니다.
+export const TINY = 128 * 128, LARGE = 17e5; // photo.js의 tiny와 shrink가 만드는 넓이. 큰 사진은 반올림만큼 여유를 둡니다.
+export function okPhoto(b, area) {
+  if (b[0] !== 0xff || b[1] !== 0xd8) return false;
+  for (let i = 2; i + 8 < b.length;) {
+    const kind = b[i + 1], size = b[i + 2] * 256 + b[i + 3];
+    if (b[i] !== 0xff || size < 2) return false;
+    if (kind >= 0xc0 && kind <= 0xc2) { const n = (b[i + 5] * 256 + b[i + 6]) * (b[i + 7] * 256 + b[i + 8]); return n > 0 && n <= area; }
+    if (!(kind >= 0xe0 && kind <= 0xef) && ![0xc4, 0xdb, 0xdd, 0xfe].includes(kind)) return false;
+    i += 2 + size;
+  }
+  return false;
+}
+const okText = (s, area) => { try { return okPhoto(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)), area); } catch { return false; } };
+
 // token은 로그인 증명을 돌려주는 함수입니다.
 export function rest(config, token = () => null) {
   const base = firestore(config);
@@ -17,15 +32,16 @@ export function rest(config, token = () => null) {
     return res.json();
   };
   const typed = (v) => (typeof v === 'boolean' ? { booleanValue: v } : v instanceof Date ? { timestampValue: v.toISOString() } : { stringValue: v });
-  const item = (col, d) => { const x = Object.fromEntries(Object.entries(d.fields).map(([k, v]) => [k, value(v)])); return { ...x, id: d.name.split('/').pop(), col, at: x.createdAt }; };
-  // where는 같아야 하는 값. from(그 번호부터), after(그 번호 다음부터), before(그 번호 앞까지), desc(거꾸로)로 범위를 정합니다. edited는 그때보다 나중에 고친 것입니다.
-  const query = (col, where, { from, after, before, desc, edited, limit }) => {
+  const item = (col, d) => { const x = Object.fromEntries(Object.entries(d.fields).map(([k, v]) => [k, value(v)])); if (x.thumb && !okText(x.thumb, TINY)) delete x.thumb; return { ...x, id: d.name.split('/').pop(), col, at: x.createdAt }; };
+  // where는 같아야 하는 값. from(그 번호부터), after(그 번호 다음부터), before(그 번호 앞까지), desc(거꾸로)로 범위를 정합니다. edited는 그때보다 나중에 고친 것, made는 나중에 쓴 것입니다.
+  const query = (col, where, { from, after, before, desc, edited, made, limit }) => {
+    const late = edited ? 'editedAt' : made && 'createdAt';
     const at = (id) => [{ referenceValue: `projects/${config.projectId}/databases/(default)/documents/${col}/${id}` }];
     const same = Object.entries(where).map(([fieldPath, v]) => ({ fieldFilter: { field: { fieldPath }, op: 'EQUAL', value: typed(v) } }));
     return {
       from: [{ collectionId: col }],
-      where: { compositeFilter: { op: 'AND', filters: edited ? [...same, { fieldFilter: { field: { fieldPath: 'editedAt' }, op: 'GREATER_THAN', value: typed(edited) } }] : same } },
-      orderBy: [{ field: { fieldPath: edited ? 'editedAt' : '__name__' }, direction: desc ? 'DESCENDING' : 'ASCENDING' }],
+      where: { compositeFilter: { op: 'AND', filters: late ? [...same, { fieldFilter: { field: { fieldPath: late }, op: 'GREATER_THAN', value: typed(edited ?? made) } }] : same } },
+      orderBy: [{ field: { fieldPath: late || '__name__' }, direction: desc ? 'DESCENDING' : 'ASCENDING' }],
       ...((from ?? after) && { startAt: { before: !after, values: at(from ?? after) } }),
       ...(before && { endAt: { before: true, values: at(before) } }),
       ...(limit && { limit }),
@@ -39,7 +55,7 @@ export function rest(config, token = () => null) {
       const [got] = await call(':runAggregationQuery', { structuredAggregationQuery: { structuredQuery: query(col, where, range), aggregations: [{ alias: 'n', count: {} }] } });
       return Number(got.result.aggregateFields.n.integerValue);
     },
-    photos: async (x) => (await Promise.all(Array.from({ length: x.photos ?? 0 }, (_, i) => call(`/photos/${x.id}_${i}`)))).map((d) => d?.fields.data.bytesValue),
+    photos: async (x) => (await Promise.all(Array.from({ length: x.photos ?? 0 }, (_, i) => call(`/photos/${x.id}_${i}`)))).map((d) => { const data = d?.fields.data.bytesValue; return data && okText(data, LARGE) ? data : undefined; }),
   };
 }
 

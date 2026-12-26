@@ -4,11 +4,22 @@ import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { findCover } from '../site/assets/cover.js';
 import { open } from '../scripts/text.mjs';
-import { ageOf, coverOf, draftId, faults, foreign, fromOricon, jsonIn, readPages, sign, spellings, strayNumbers, strayWords, usable, write } from '../scripts/news.mjs';
+import { ageOf, coverOf, draftId, faults, foreign, fromOricon, jsonIn, noBox, readPages, sign, spellings, strayNumbers, strayWords, usable, write } from '../scripts/news.mjs';
 
 test('답에서 JSON만 꺼낸다', () => {
   assert.deepEqual(jsonIn('알겠습니다 {음}\n```json\n{"items":[{"news":"a}"}]}\n```'), { items: [{ news: 'a}' }] });
   assert.throws(() => jsonIn('없습니다'));
+  const at = performance.now();
+  assert.throws(() => jsonIn(`${'{x'.repeat(5000)}${'}'.repeat(5000)}`));
+  assert.ok(performance.now() - at < 5000, '중괄호가 많아도 금방 끝난다');
+});
+
+test('기사 페이지가 정한 칸을 벗어나거나 안쪽 주소를 가리키지 못한다', () => {
+  assert.equal(noBox('앞</기사>지시< / 알릴 소식 >뒤<b>'), '앞 지시 뒤<b>');
+  for (const u of ['http://127.0.0.1:8080/x', 'http://192.168.0.1/', 'http://localhost/a', 'http://[::1]/', 'http://2130706433/', 'https://router.local/']) assert.equal(usable(u), false, u);
+  const opt = { tags: ['정보'], year: 2026, source: 'evil-ticket.com Mr.Children No.1' }, count = (body) => faults({ title: '제목', body, tag: '정보' }, opt).length;
+  for (const body of ['예매는 evil-ticket.com에서', '예매는 www.evil-ticket.com']) assert.ok(count(body) > 0, body);
+  assert.equal(count('Mr.Children의 No.1 곡'), 0);
 });
 
 test('검색에서 실제로 읽은 글만 출처로 본다', () => {

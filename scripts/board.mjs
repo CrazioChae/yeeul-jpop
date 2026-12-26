@@ -6,7 +6,7 @@
 // 누구나 보는 글만 읽고, 회원 식별 번호와 신고 수는 넣지 않습니다.
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { rest, soon } from '../site/assets/board-read.js';
+import { LARGE, okPhoto, rest, soon } from '../site/assets/board-read.js';
 import { sanitize } from '../site/assets/design.js';
 import { robotToken } from './robot.mjs';
 
@@ -18,6 +18,8 @@ const BUDGET = 5000; // 전체를 다시 읽는 데 하루에 쓰는 읽기 횟�
 const RUN = 18e5; // 자동 실행 간격(30분)
 const POST = ['id', 'board', 'name', 'staff', 'lv', 'title', 'tag', 'body', 'video', 'photos', 'thumb', 'sources', 'cover', 'likes', 'pin', 'at', 'editedAt'];
 const COMMENT = ['id', 'parent', 'replyTo', 'name', 'staff', 'lv', 'body', 'at'];
+// 마지막으로 읽은 뒤에 쓴 글(made)을 알고 있는 글(xs, 번호 순)에 끼웁니다. 개수만으로는 바뀐 것을 알 수 없는 때가 있습니다.
+const blend = (xs, made) => { const news = made.filter((x) => x.id >= xs[0].id && x.id <= xs.at(-1).id), ids = new Set(news.map((x) => x.id)); return news.length ? [...xs.filter((x) => !ids.has(x.id)), ...news].sort((a, b) => (a.id < b.id ? -1 : 1)) : xs; };
 const pick = (keys) => (x) => JSON.parse(JSON.stringify(Object.fromEntries(keys.filter((k) => x[k] != null).map((k) => [k, x[k]]))));
 
 // 알고 있는 글(xs, 번호 순)을 저장소와 맞춥니다. 먼저 개수만 묻고, 다르면 반씩 나눠 어긋난 곳만 다시 읽습니다. 지우거나 숨긴 글과 다시 보인 글을 이렇게 찾습니다.
@@ -31,6 +33,9 @@ async function mend(xs, from, before, { count, rows }) {
 // 저장소(api)에서 바뀐 것만 읽어 old를 고친 새 목록을 돌려줍니다. full이면 처음부터 다시 읽습니다.
 export async function sync(api, old, { full = !old, now = Date.now() } = {}) {
   const post = pick(POST), comment = pick(COMMENT), shown = { hidden: false };
+  // 마지막으로 읽은 뒤에 고친 글(edited)이나 쓴 글(made). 색인(firebase/firestore.indexes.json)이 없으면 전체를 다시 읽을 때 반영됩니다.
+  const later = async (col, key) => (full ? [] : api.rows(col, shown, { [key]: new Date(Date.parse(old.at) - 6e4), limit: 100 }).catch((e) => { if (e.message !== 'board 400') throw e; console.warn(`바뀐 글을 찾는 색인이 없습니다: ${col} ${key}`); return []; }));
+  const [edits, posted, said] = await Promise.all([later('posts', 'edited'), later('posts', 'made'), later('comments', 'made')]).then(([a, b, c]) => [a.map(post), b.map(post), c.map(comment)]);
   const list = async (board) => {
     const where = { ...shown, board }, known = full ? [] : old.posts.filter((x) => x.board === board);
     const rows = async (range) => (await api.rows('posts', where, { limit: POSTS, ...range })).map(post);
@@ -38,7 +43,7 @@ export async function sync(api, old, { full = !old, now = Date.now() } = {}) {
     if (!known.length) return all();
     const fresh = await rows({ from: soon(now), before: known[0].id });
     if (fresh.length === POSTS) return fresh;
-    const kept = await mend(known, known[0].id, `${known.at(-1).id}0`, { rows, count: (range) => api.count('posts', where, range) });
+    const kept = await mend(blend(known, posted.filter((x) => x.board === board)), known[0].id, `${known.at(-1).id}0`, { rows, count: (range) => api.count('posts', where, range) });
     // 글을 많이 지워 자리가 남으면 더 오래된 글로 채웁니다.
     return known.length === POSTS && kept.length < POSTS * 0.9 ? all() : [...fresh, ...kept].slice(0, POSTS);
   };
@@ -55,7 +60,7 @@ export async function sync(api, old, { full = !old, now = Date.now() } = {}) {
       }
       return got.reverse().slice(-TALK);
     }
-    const kept = await mend(known, known[0].id, `${known.at(-1).id}0`, { rows, count: (range) => api.count('comments', shown, range) });
+    const kept = await mend(blend(known, said), known[0].id, `${known.at(-1).id}0`, { rows, count: (range) => api.count('comments', shown, range) });
     const fresh = [];
     for (let last = known.at(-1).id; ;) {
       const xs = await rows({ after: last });
@@ -65,10 +70,8 @@ export async function sync(api, old, { full = !old, now = Date.now() } = {}) {
     }
     return [...kept, ...fresh].slice(-TALK);
   };
-  // 색인(firebase/firestore.indexes.json)이 없으면 고친 글은 전체를 다시 읽을 때 반영됩니다.
-  const edited = async () => (full ? [] : (await api.rows('posts', shown, { edited: new Date(Date.parse(old.at) - 6e4), limit: 100 }).catch((e) => { if (e.message !== 'board 400') throw e; console.warn('고친 글을 찾는 색인이 없습니다.'); return []; })).map(post));
   const design = async () => { const d = await api.call('/settings/design'); return d && sanitize(JSON.parse(d.fields.json.stringValue)); };
-  const [user, news, comments, pins, edits, look] = await Promise.all([list('user'), list('news'), talk(), api.rows('posts', { ...shown, pin: true }, { limit: 10 }).then((xs) => xs.map(post)), edited(), design()]);
+  const [user, news, comments, pins, look] = await Promise.all([list('user'), list('news'), talk(), api.rows('posts', { ...shown, pin: true }, { limit: 10 }).then((xs) => xs.map(post)), design()]);
   const newer = new Map([...edits, ...pins].map((x) => [x.id, x])), pinned = new Set(pins.map((x) => x.id));
   const posts = [...user, ...news].map((x) => { const y = { ...newer.get(x.id) ?? x, pin: true }; if (!pinned.has(x.id)) delete y.pin; return y; });
   return { at: new Date(now).toISOString(), design: look, posts, pins, comments };
@@ -125,15 +128,18 @@ async function main(mode) {
 
 // 사진은 바뀌지 않으므로 홈페이지에 있던 것을 그대로 쓰고, 없는 것만 저장소에서 읽습니다.
 async function photos(api, site) {
+  // 지웠다가 같은 번호로 다시 쓴 글이면 사진도 다시 읽습니다.
+  const was = new Map((await site('board.json').then((res) => res?.json()).catch(() => null))?.posts?.map((x) => [x.id, x.at]));
   const { posts, pins } = await read('board'), dir = new URL('board/', DATA), many = [...new Map([...posts, ...pins].map((x) => [x.id, x])).values()].filter((x) => x.photos);
   await mkdir(dir, { recursive: true });
   let fresh = 0;
   while (many.length) {
     await Promise.all(many.splice(0, 8).map(async (x) => {
       const names = Array.from({ length: x.photos }, (_, i) => `${x.id}_${i}.jpg`);
-      const had = await Promise.all(names.map((name) => site(`board/${name}`).then(async (res) => res && Buffer.from(await res.arrayBuffer()), () => null)));
+      const again = was.has(x.id) && was.get(x.id) !== x.at, had = again ? names.map(() => null) : await Promise.all(names.map((name) => site(`board/${name}`).then(async (res) => res && Buffer.from(await res.arrayBuffer()), () => null)));
       const got = had.every(Boolean) ? had : (await api.photos(x).catch((e) => { console.warn(`사진을 읽지 못했습니다: ${e.message}`); return []; })).map((data, i) => { if (data && !had[i]) fresh++; return had[i] ?? (data && Buffer.from(data, 'base64')); });
-      await Promise.all(got.map((data, i) => data && writeFile(new URL(names[i], dir), data)));
+      // 보일 수 없는 사진 자리에는 빈 파일을 둡니다. 비워 두지 않으면 배포할 때마다 저장소에서 다시 읽습니다. 화면은 빈 사진을 지웁니다(board.js).
+      await Promise.all(got.map((data, i) => writeFile(new URL(names[i], dir), data && okPhoto(data, LARGE) ? data : '')));
     }));
   }
   console.log(`새 사진 ${fresh}장을 저장했습니다.`);

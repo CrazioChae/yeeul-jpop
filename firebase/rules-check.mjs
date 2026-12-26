@@ -49,12 +49,15 @@ const report = async (uid, col, id, reports, hidden, doc = true, { valid = repor
   return b.commit();
 };
 const keyOf = (name) => name.replace(/[ _/]/g, '').toLowerCase();
-const join_ = (uid, name, { user = uid, provider, key = keyOf(name), owner = uid, gkey = leftId(uid) } = {}) => {
+const join_ = (uid, name, { user = uid, provider, key = keyOf(name), owner = uid, gkey = leftId(uid), joined = {} } = {}) => {
   const db = as(uid, provider), b = F.writeBatch(db);
   b.set(F.doc(db, 'users', user), { name, ...(gkey && { key: gkey }), joinedAt: now(), lastAt: now() });
   if (key) b.set(F.doc(db, 'names', key), { uid: owner });
+  if (joined) b.set(F.doc(db, 'joins', leftId(uid)), { at: now(), ...joined });
   return b.commit();
 };
+// 같은 사람이 며칠 전에 가입한 것으로 바꿉니다.
+const joinedAgo = (uid, days) => raw((db) => F.setDoc(F.doc(db, 'joins', leftId(uid)), { at: F.Timestamp.fromMillis(Date.now() - days * 864e5) }));
 const leave = (uid, name, { user = true, key = true, left = user, id = leftId(uid), x = {} } = {}) => {
   const db = as(uid), b = F.writeBatch(db);
   if (user) b.delete(F.doc(db, 'users', uid));
@@ -91,6 +94,7 @@ await no('다른 사람 기록으로 탈퇴', leave('eve', '이브 1', { id: lef
 await no('탈퇴한 때 속이기', leave('eve', '이브 1', { x: { at: old() } }));
 await no('탈퇴하지 않고 기록 만들기', F.setDoc(F.doc(as('eve'), 'left', leftId('eve')), { at: now() }));
 await yes('탈퇴', leave('eve', '이브 1'));
+await joinedAgo('eve', 30);
 await no('탈퇴하자마자 다시 가입', join_('eve~2', '이브둘'));
 await yes('내 탈퇴 기록 보기', F.getDoc(F.doc(as('eve~2'), 'left', leftId('eve'))));
 await no('남의 탈퇴 기록 보기', F.getDoc(F.doc(as('gus'), 'left', leftId('eve'))));
@@ -103,12 +107,41 @@ await yes('7일 뒤 가입', join_('eve~2', '이브둘'));
 await no('일반 이용자가 탈퇴 기록 목록 보기', F.getDocs(F.query(F.collection(as('gus'), 'left'), F.limit(100))));
 await yes('관리자가 지난 탈퇴 기록 찾기', F.getDocs(F.query(F.collection(as('boss'), 'left'), F.where('at', '<', F.Timestamp.fromMillis(Date.now() - 7 * 864e5)), F.limit(100))));
 await yes('관리자가 지난 탈퇴 기록 지우기', F.deleteDoc(F.doc(as('boss'), 'left', leftId('eve'))));
+// 같은 Google 계정은 탈퇴하지 않았어도 7일에 한 번만 가입합니다.
+{
+  const mine = (uid, who = uid) => F.doc(as(uid), 'joins', leftId(who)), days7 = F.Timestamp.fromMillis(Date.now() - 7 * 864e5);
+  await yes('처음 가입', join_('jin', '진이'));
+  await no('바로 다시 가입', join_('jin~2', '진이둘'));
+  await no('기록을 적지 않고 다시 가입', join_('jin~2', '진이둘', { joined: null }));
+  await no('기록 없이 처음 가입', join_('jon', '존이', { joined: null }));
+  await no('가입한 때를 속이기', join_('jon', '존이', { joined: { at: old() } }));
+  await no('가입 기록에 다른 칸', join_('jon', '존이', { joined: { uid: 'jon' } }));
+  await no('기록만 새로 적기', F.setDoc(mine('jin~2', 'jin'), { at: now() }));
+  await no('기록 일찍 지우기', F.deleteDoc(mine('jin~2', 'jin')));
+  await yes('내 가입 기록 보기', F.getDoc(mine('jin~2', 'jin')));
+  await no('남의 가입 기록 보기', F.getDoc(mine('jon', 'jin')));
+  await no('남의 가입 기록 적기', F.setDoc(mine('jon', 'jul'), { at: now() }));
+  await no('일반 이용자가 가입 기록 목록 보기', F.getDocs(F.query(F.collection(as('jon'), 'joins'), F.limit(10))));
+  await joinedAgo('jin', 6.9);
+  await no('6.9일 뒤 다시 가입', join_('jin~2', '진이둘'));
+  await joinedAgo('jin', 7.01);
+  await yes('7일 뒤 다시 가입', join_('jin~2', '진이둘'));
+  await joinedAgo('jin', 8);
+  await yes('지난 기록 스스로 지우기', F.deleteDoc(mine('jin~2', 'jin')));
+  await joinedAgo('jin', 8);
+  await yes('관리자가 지난 가입 기록 찾기', F.getDocs(F.query(F.collection(as('boss'), 'joins'), F.where('at', '<', days7), F.limit(100))));
+  await yes('관리자가 지난 가입 기록 지우기', F.deleteDoc(F.doc(as('boss'), 'joins', leftId('jin'))));
+}
 await yes('탈퇴한 사람의 별명 쓰기', join_('gus', '이브1'));
 await no('남의 회원 정보 보기', F.getDoc(F.doc(as('ann'), 'users', 'bob')));
 
 // 글쓰기
 const p1 = pid();
 await yes('글쓰기', write('ann', {}, { id: p1 }));
+await rest('ann');
+await no('11분 뒤의 번호로 글 맨 위에 올리기', write('ann', {}, { id: pid(Date.now() + 66e4) }));
+await no('11분 뒤의 번호로 댓글 쓰기', write('ann', { parent: p1 }, { id: cid(Date.now() + 66e4) }));
+await yes('시계가 5분 빠른 기기에서 글쓰기', write('ann', {}, { id: pid(Date.now() + 3e5) }));
 await no('20초 안에 또 쓰기', write('ann'));
 await rest('ann');
 await no('시각 기록 없이 쓰기', write('ann', {}, { stamp: false }));
@@ -407,6 +440,7 @@ await no('별명을 속여 탈퇴 기록 남기기', leave('hal', '할이', { x:
 await yes('영구 제한', ban('boss', 'hal'));
 await yes('제한된 사람도 탈퇴', leave('hal', '할이'));
 await raw((db) => F.deleteDoc(F.doc(db, 'left', leftId('hal'))));
+await joinedAgo('hal', 30);
 await no('탈퇴한 뒤 새 번호로 가입', join_('hal~2', '할이둘'));
 await no('새 번호로 제한 풀기', F.deleteDoc(F.doc(as('hal~2'), 'bans', leftId('hal'))));
 await yes('제한 풀기', F.deleteDoc(F.doc(as('boss'), 'bans', leftId('hal'))));
@@ -507,6 +541,8 @@ await yes('탈퇴할 때 글 10개와 사진 30장 한꺼번에 지우기', clea
   await no('30일 안에 다시 바꾸기', rename('nam', '나비', '나방'));
   await yes('내 예전 글의 별명 고치기', fix('posts', post, { name: '나비' }));
   await yes('내 예전 댓글의 별명 고치기', fix('comments', said, { name: '나비' }));
+  await no('이미 고친 글을 다시 저장하기', fix('posts', post, { name: '나비' }));
+  await no('이미 고친 댓글을 다시 저장하기', fix('comments', said, { name: '나비' }));
   await no('글에 다른 별명 적기', fix('posts', post, { name: '네네' }));
   await no('남의 글의 별명 고치기', fix('posts', theirs, { name: '나비' }));
   await no('별명과 함께 운영자 표시', fix('posts', post, { name: '나비', staff: true }));
@@ -683,7 +719,7 @@ await yes('탈퇴할 때 글 10개와 사진 30장 한꺼번에 지우기', clea
   await no('고치면서 공지로 바꾸기', retag('공지')); await yes('고치면서 질문으로 바꾸기', retag('질문')); await yes('관리자는 다른 말머리도 씀', write('boss', { tag: '공지' }));
   // 긴급 잠금
   const guard = (db) => F.doc(db, 'settings', 'guard'), mine = pid(); await raw((db) => put(db, 'posts', mine, { ...postRow('fl5'), createdAt: old() }));
-  const signUp = (u) => { const db = as(u), b = F.writeBatch(db); b.set(F.doc(db, 'users', u), { name: u, key: leftId(u), joinedAt: now(), lastAt: now() }); b.set(F.doc(db, 'names', u), { uid: u }); return b.commit(); };
+  const signUp = (u) => { const db = as(u), b = F.writeBatch(db); b.set(F.doc(db, 'users', u), { name: u, key: leftId(u), joinedAt: now(), lastAt: now() }); b.set(F.doc(db, 'names', u), { uid: u }); b.set(F.doc(db, 'joins', leftId(u)), { at: now() }); return b.commit(); };
   await no('회원이 잠그기', F.setDoc(guard(as('fl5')), { at: now() })); await no('로그인 없이 잠그기', F.setDoc(guard(guest()), { at: now() })); await no('다른 칸을 넣어 잠그기', F.setDoc(guard(as('boss')), { at: now(), memo: 'x' }));
   await yes('잠그기 전 가입', signUp('fl8')); await yes('관리자가 잠그기', F.setDoc(guard(as('boss')), { at: now() })); await no('로그인 없이 잠금 보기', F.getDoc(guard(guest()))); await yes('로그인하고 잠금 보기', F.getDoc(guard(as('fl5'))));
   await rest('fl5'); await rest('fl7'); await no('잠근 동안 글', write('fl5')); await no('잠근 동안 댓글', write('fl5', { parent: p })); await no('잠근 동안 좋아요', heart('fl5', p)); await no('잠근 동안 가입', signUp('fl9'));

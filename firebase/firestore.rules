@@ -16,14 +16,16 @@ service cloud.firestore {
     function active(ban) { return !('until' in ban) || ban.until > request.time; }
     function banned() { return exists(/databases/$(db)/documents/bans/$(myKey())) && active(get(/databases/$(db)/documents/bans/$(myKey())).data); }
     function leftPath() { return /databases/$(db)/documents/left/$(myKey()); }
-    function waited(left) { return left.at < request.time - duration.value(7, 'd'); }
+    function waited(x) { return x.at < request.time - duration.value(7, 'd'); }
+    // 가입한 때. 같은 Google 계정은 7일에 한 번만 가입합니다.
+    function joinPath() { return /databases/$(db)/documents/joins/$(myKey()); }
     // 긴급 잠금: 관리자 페이지에서 잠그면 settings/guard가 생기고, 풀 때까지 관리자만 씁니다. 읽기와 자기 글 지우기, 탈퇴는 그대로 됩니다.
     function open() { return !exists(/databases/$(db)/documents/settings/guard) || admin(); }
     function member() {
       return google() && exists(/databases/$(db)/documents/users/$(me())) && !banned() && open();
     }
-    // 문서 번호 앞 13자리는 시각입니다. 날짜를 속여 맨 위에 올리지 못하게 1시간 안쪽만 받습니다.
-    function near(ms) { return ms > request.time.toMillis() - 3600000 && ms < request.time.toMillis() + 3600000; }
+    // 문서 번호 앞 13자리는 시각입니다. 날짜를 속여 맨 위에 머무르지 못하게 앞으로는 10분까지만 받습니다. 기기의 시계가 조금 틀려도 쓸 수 있게 둔 여유입니다.
+    function near(ms) { return ms > request.time.toMillis() - 3600000 && ms < request.time.toMillis() + 600000; }
     // 띄어쓰기, 밑줄, 대소문자만 다른 별명은 같은 별명으로 봅니다. board-firebase.js의 nameRef와 같아야 합니다.
     function nameKey(name) { return name.replace('[ _]', '').lower(); }
     function len(s, max) { return s is string && s.size() <= max && s.trim().size() > 0; }
@@ -108,8 +110,8 @@ service cloud.firestore {
         && len(request.resource.data.title, 60) && len(request.resource.data.body, 1000) && okTag(request.resource.data.tag)
         && request.resource.data.editedAt == request.time && stamped('edit_' + id);
     }
-    // 별명을 바꾼 뒤 예전 글과 댓글의 별명을 지금 별명으로 고칩니다.
-    function isRename() { return google() && resource.data.uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']) && request.resource.data.name == user().name; }
+    // 별명을 바꾼 뒤 예전 글과 댓글의 별명을 지금 별명으로 고칩니다. 이미 고친 것은 다시 저장하지 못합니다.
+    function isRename() { return google() && resource.data.uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']) && request.resource.data.name != resource.data.name && request.resource.data.name == user().name; }
     // 말머리 바로잡기: 관리자만
     function isRetag() { return admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tag']) && len(request.resource.data.tag, 10); }
     function isModeration() { return admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reports', 'hidden', 'valid']); }
@@ -184,7 +186,7 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow read: if google() && (uid == me() || admin());
-      allow create: if google() && uid == me() && !banned() && open() && (!exists(leftPath()) || waited(get(leftPath()).data))
+      allow create: if google() && uid == me() && !banned() && open() && (!exists(leftPath()) || waited(get(leftPath()).data)) && getAfter(joinPath()).data.at == request.time
         && request.resource.data.keys().hasOnly(['name', 'key', 'joinedAt', 'lastAt']) && request.resource.data.key == myKey()
         && okName(request.resource.data.name)
         && request.resource.data.joinedAt == request.time && request.resource.data.lastAt == request.time;
@@ -242,6 +244,15 @@ service cloud.firestore {
       allow create, update: if google() && /databases/$(db)/documents/left/$(id) == leftPath() && request.resource.data.keys().hasOnly(['at', 'name']) && request.resource.data.at == request.time
         && request.resource.data.name == user().name && exists(/databases/$(db)/documents/users/$(me())) && !existsAfter(/databases/$(db)/documents/users/$(me()));
       allow delete: if google() && (/databases/$(db)/documents/left/$(id) == leftPath() || admin()) && waited(resource.data);
+    }
+
+    // 가입한 기록: 가입할 때 함께 적고, 7일이 지나야 다시 적습니다. 지난 기록은 본인이나 관리자가 다시 들어올 때 지웁니다.
+    match /joins/{id} {
+      allow get: if google() && id == myKey();
+      allow list: if admin() && request.query.limit <= 100;
+      allow create, update: if google() && id == myKey() && (resource == null || waited(resource.data))
+        && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time;
+      allow delete: if google() && (id == myKey() || admin()) && waited(resource.data);
     }
 
     match /reports/{id} {

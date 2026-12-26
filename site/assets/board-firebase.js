@@ -1,3 +1,4 @@
+import { LARGE, okPhoto } from './board-read.js';
 import { dayNo } from './design.js';
 import { limits, trusted } from './limit.js';
 import { sweeper } from './sweep.js';
@@ -15,7 +16,7 @@ export async function connect(config, onUser) {
   const provider = new A.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
 
-  const WAIT = 7 * 864e5; // 탈퇴한 뒤 다시 가입할 수 없는 기간. firestore.rules와 같아야 합니다.
+  const WAIT = 7 * 864e5; // 탈퇴하거나 가입한 뒤 다시 가입할 수 없는 기간. firestore.rules와 같아야 합니다.
   let blocked = false;
   let me = null; // { uid, name, admin, seen, joined, days, nameAt, postAt, lvAt, mute }
   const ref = (col, id) => F.doc(db, col, id);
@@ -76,7 +77,9 @@ export async function connect(config, onUser) {
       // 별명을 겹치지 않게 하기 전에 가입한 사람은 이때 별명을 맡아 둡니다.
       if (me) F.getDoc(nameRef(me.name)).then((d) => d.exists() || F.setDoc(d.ref, { uid: u.uid })).catch(() => {});
       if (!me && !ban.exists()) {
-        const left = await F.getDoc(ref('left', key)), until = left.exists() && new Date(left.data().at.toMillis() + WAIT);
+        // 탈퇴한 때(left)와 가입한 때(joins). 둘 가운데 늦은 때부터 셉니다.
+        const past = (await Promise.all(['left', 'joins'].map((col) => F.getDoc(ref(col, key))))).filter((d) => d.exists());
+        const until = new Date(Math.max(0, ...past.map((d) => d.data().at.toMillis() + WAIT)));
         if (until > new Date()) {
           onUser({ state: 'left', until });
           // 방금 로그인하면서 다시 생긴 계정 정보를 남기지 않습니다.
@@ -84,7 +87,7 @@ export async function connect(config, onUser) {
           await A.deleteUser(u).catch(() => A.signOut(auth));
           return undefined;
         }
-        if (until) await F.deleteDoc(left.ref);
+        await Promise.all(past.map((d) => F.deleteDoc(d.ref)));
       }
       // 기간이 지난 제한은 저장소가 이미 풀었으므로 기록만 지웁니다.
       const stop = ban.exists() && (ban.data().until?.toDate() ?? 'ever');
@@ -102,9 +105,10 @@ export async function connect(config, onUser) {
     async join(name) {
       const used = async () => (await F.getDocFromServer(nameRef(name))).exists();
       if (await used()) throw new Error('taken');
-      const batch = F.writeBatch(db);
-      batch.set(ref('users', own()), { name, key: await keyOf(auth.currentUser), joinedAt: now(), lastAt: now() });
+      const batch = F.writeBatch(db), key = await keyOf(auth.currentUser);
+      batch.set(ref('users', own()), { name, key, joinedAt: now(), lastAt: now() });
       batch.set(nameRef(name), { uid: own() });
+      batch.set(ref('joins', key), { at: now() });
       // 확인하는 사이에 다른 사람이 먼저 쓴 별명이면 저장소가 거절합니다.
       try { await batch.commit(); } catch (e) { throw await used().catch(() => false) ? new Error('taken') : e; }
       const admin = (await F.getDoc(ref('admins', own()))).exists();
@@ -135,7 +139,7 @@ export async function connect(config, onUser) {
       await batch.commit();
     },
     // 숨긴 글의 사진은 로그인한 관리자만 읽을 수 있어 여기서 읽습니다.
-    photos: async (x) => (await Promise.all(Array.from({ length: x.photos ?? 0 }, (_, i) => F.getDoc(ref('photos', `${x.id}_${i}`))))).filter((d) => d.exists()).map((d) => `data:image/jpeg;base64,${d.data().data.toBase64()}`),
+    photos: async (x) => (await Promise.all(Array.from({ length: x.photos ?? 0 }, (_, i) => F.getDoc(ref('photos', `${x.id}_${i}`))))).filter((d) => d.exists() && okPhoto(d.data().data.toUint8Array(), LARGE)).map((d) => `data:image/jpeg;base64,${d.data().data.toBase64()}`),
     async remove(x) {
       if (x.col === 'posts') {
         await wipe('comments', F.where('parent', '==', x.id), ...(me.admin ? [] : [F.where('hidden', '==', false)]));

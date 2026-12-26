@@ -34,14 +34,14 @@ export async function connect(config, onUser) {
     };
   };
 
-  // 처리방침에 적은 대로 7일이 지난 탈퇴 기록(left)과 하루가 지난 문의 횟수 기록(gate)을 지웁니다.
+  // 처리방침에 적은 대로 7일이 지난 탈퇴 기록(left)과 가입 기록(joins), 하루가 지난 문의 횟수 기록(gate)을 지웁니다.
   const clean = async (col, days) => { const b = F.writeBatch(db); (await F.getDocs(F.query(F.collection(db, col), F.where('at', '<', F.Timestamp.fromMillis(Date.now() - days * 864e5)), F.limit(100)))).forEach((d) => b.delete(d.ref)); await b.commit(); };
 
   A.onAuthStateChanged(auth, async (u) => {
     if (!u) return onUser({ state: 'out' });
     try {
       const ok = (await F.getDoc(F.doc(db, 'admins', u.uid))).exists();
-      if (ok) for (const [col, days] of [['left', 7], ['gate', 1]]) clean(col, days).catch(() => {});
+      if (ok) for (const [col, days] of [['left', 7], ['joins', 7], ['gate', 1]]) clean(col, days).catch(() => {});
       onUser({ state: ok ? 'in' : 'denied', email: u.email, uid: u.uid });
     } catch { onUser({ state: 'error' }); }
   });
