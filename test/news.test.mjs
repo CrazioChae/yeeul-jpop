@@ -107,8 +107,9 @@ test('앨범 표지는 기사에 나온 이름으로만 찾는다', async () => 
   assert.equal(await coverOf({ artist: '優里', work: '' }, 'Adoの新曲', look), null, '기사에 없는 가수');
   await coverOf({ artist: 'ADO', work: '踊' }, 'Adoの新曲「踊」', look);
   await coverOf({ artist: 'Ado', work: '지어낸 곡' }, 'Adoの新曲「踊」', look);
-  assert.deepEqual(asked, [['ADO', '踊'], ['Ado', '']]);
-  assert.equal(await coverOf({ artist: 'Ado', work: '' }, 'Ado', async () => { throw new Error('실패'); }), null, '못 찾아도 초안은 남김');
+  assert.equal(await coverOf({ artist: 'Ado', work: '' }, 'Adoの新曲「踊」', look), null, '곡이 없는 소식');
+  assert.deepEqual(asked, [['ADO', '踊']], '기사에 없는 곡은 찾지 않음');
+  assert.equal(await coverOf({ artist: 'Ado', work: '踊' }, 'Ado「踊」', async () => { throw new Error('실패'); }), null, '못 찾아도 초안은 남김');
 });
 
 test('곡의 싱글 표지를 고르고, 다른 가수의 것은 쓰지 않는다', async (t) => {
@@ -116,6 +117,7 @@ test('곡의 싱글 표지를 고르고, 다른 가수의 것은 쓰지 않는�
   const all = [song(1, '다른 가수', 'TATTOO - Single', 'TATTOO', '2025-01-01'), song(2, '髭男', 'LIVE 2025', 'TATTOO (Live)', '2025-02-01'), song(3, '髭男', 'Rejoice', 'TATTOO', '2024-01-01'), song(4, '髭男', 'TATTOO - Single', 'TATTOO', '2023-01-01')];
   t.mock.method(globalThis, 'fetch', async (u) => ({ ok: true, json: async () => ({ results: String(u).includes('/lookup') ? [] : all }) }));
   assert.deepEqual(await findCover('髭男', 'TATTOO'), { img: art(4).replace('100x100', '600x600'), link: 'https://music.apple.com/jp/album/a/4', name: '髭男 - TATTOO' });
-  assert.equal((await findCover('髭男', '없는 곡')).name, '髭男 - LIVE 2025', '곡이 없으면 가장 최근 앨범');
+  assert.equal(await findCover('髭男', '없는 곡'), null, '곡이 없으면 다른 앨범을 넣지 않음');
+  assert.equal(await findCover('髭男', ''), null);
   assert.equal(await findCover('없는 가수', 'TATTOO'), null);
 });

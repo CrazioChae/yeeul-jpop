@@ -258,11 +258,11 @@ export async function write(item, opt, once = ask) {
   }
 }
 
-// 앨범 표지. 가수 이름이 기사에 없으면 찾지 않고, 곡 이름이 기사에 없으면 가수의 최근 앨범을 씁니다. 못 찾아도 초안은 보냅니다.
+// 앨범 표지. 가수와 곡(앨범) 이름이 모두 기사에 있을 때만 찾습니다. 못 찾아도 초안은 보냅니다.
 export async function coverOf({ artist, work }, source, look = findCover) {
   const has = (s) => s && source.normalize('NFKC').toLowerCase().includes(s.normalize('NFKC').toLowerCase());
-  if (!has(artist)) return null;
-  try { return await look(artist, has(work) ? work : ''); } catch (e) { console.log(`  앨범 표지를 찾지 못했습니다: ${e.message}`); return null; }
+  if (!has(artist) || !has(work)) return null;
+  try { return await look(artist, work); } catch (e) { console.log(`  앨범 표지를 찾지 못했습니다: ${e.message}`); return null; }
 }
 
 /* 저장: 이미 보낸 기사(같은 번호)면 false입니다. */

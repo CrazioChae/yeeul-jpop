@@ -45,8 +45,11 @@ export function makeRow({ key, id, tag: name, title, who, date, body, pics, thum
 // 긴 글은 앞부분만 보이고 "더보기"로 펼칩니다. 처음부터 접어 두었다가(board.css의 .is-fold), 짧은 글이면 풀어 줍니다.
 listEl.classList.add('is-fold');
 listEl.addEventListener('toggle', ({ target: box }) => {
-  const text = box.open && box.querySelector(':scope > .cb-body > p');
-  if (!text || text.hidden || text.dataset.fold) return;
+  // 글에 영상이 있으면 영상의 위와 아래 글을 따로 접습니다(board.js의 .bd-flow).
+  if (box.open) box.querySelectorAll(':scope > .cb-body > p:first-of-type:not(.bd-src), :scope > .cb-body > .bd-flow > p').forEach((text) => fold(text, box));
+}, true);
+function fold(text, box) {
+  if (text.hidden || text.dataset.fold) return;
   text.dataset.fold = 'on';
   // 조금만 넘치면 단추를 두지 않고 그냥 다 보입니다.
   if (text.scrollHeight <= text.clientHeight * 1.25) { text.classList.add('is-full'); return; }
@@ -54,10 +57,11 @@ listEl.addEventListener('toggle', ({ target: box }) => {
     const open = text.classList.toggle('is-full');
     more.textContent = open ? TXT.less : TXT.more;
     more.ariaExpanded = String(open);
-    if (!open && box.getBoundingClientRect().top < 0) box.scrollIntoView({ block: 'start' }); // 접으면 글의 처음으로 돌아갑니다.
+    const top = text.parentElement.matches('.bd-flow') ? text : box;
+    if (!open && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: 'start' }); // 접으면 글의 처음으로 돌아갑니다.
   } });
   text.after(more);
-}, true);
+}
 
 function draw() {
   if (board.hiddenMode) {

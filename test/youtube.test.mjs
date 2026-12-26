@@ -13,7 +13,7 @@ test('여러 모양의 유튜브 주소를 알아본다', () => {
 });
 
 test('영상이 아니거나 흉내 낸 주소는 글자로 둔다', () => {
-  for (const x of ['https://www.youtube.com/@YeEul_JPOP', 'https://www.youtube.com/playlist?list=PL1', `https://evil.example/watch?v=${id}`, `https://www.youtube.com.evil.example/watch?v=${id}`, `https://notyoutube.com/watch?v=${id}`, `https://evil.example/youtu.be/${id}`, 'https://youtu.be/짧음', `https://www.youtube.com/watch?v=${id}x`]) assert.deepEqual(splitVideos(x), { text: x, videos: [] }, x);
+  for (const x of ['https://www.youtube.com/@YeEul_JPOP', 'https://www.youtube.com/playlist?list=PL1', `https://evil.example/watch?v=${id}`, `https://www.youtube.com.evil.example/watch?v=${id}`, `https://notyoutube.com/watch?v=${id}`, `https://evil.example/youtu.be/${id}`, 'https://youtu.be/짧음', `https://www.youtube.com/watch?v=${id}x`]) assert.deepEqual(splitVideos(x), { text: x, videos: [], parts: [{ text: x }] }, x);
 });
 
 test('글에서 링크만 빼고 나머지는 남긴다', () => {
@@ -25,6 +25,16 @@ test('글에서 링크만 빼고 나머지는 남긴다', () => {
   assert.equal(splitVideos(many).videos.length, 3);
   assert.equal(splitVideos(many).text, 'https://youtu.be/4Qw4w9WgXcQ');
   assert.equal(splitVideos('링크 없음  ').text, '링크 없음  ');
+});
+
+test('영상은 링크를 적은 자리에 놓는다', () => {
+  const shape = (s) => splitVideos(s).parts.map((p) => p.text ?? `[${p.video.id}]`), a = 'https://youtu.be/1Qw4w9WgXcQ', b = 'https://youtu.be/2Qw4w9WgXcQ', A = '[1Qw4w9WgXcQ]', B = '[2Qw4w9WgXcQ]';
+  assert.deepEqual(shape(`${a}?si=hdt-LKYqJrpjQMqn\n감다살 커버`), [A, '감다살 커버'], '링크 뒤에 쓴 글은 영상 아래');
+  assert.deepEqual(shape(`이거 좋아요\n${a}`), ['이거 좋아요', A]);
+  assert.deepEqual(shape(`첫째\n\n${a}\n\n\n둘째 줄\n\n셋째 줄\n${b}\n끝`), ['첫째', A, '둘째 줄\n\n셋째 줄', B, '끝']);
+  assert.deepEqual(shape(`${a}\n${b}`), [A, B]);
+  assert.deepEqual(shape(`노래(${a})가 좋아요. ${b}.`), ['노래', A, '가 좋아요.', B], '괄호와 마침표만 남기지 않음');
+  assert.deepEqual(shape(`${a}\n글\n${a}`), [A, '글'], '같은 영상은 처음 자리에 한 번');
 });
 
 test('저절로 재생하지 않는 주소를 만든다', () => {
