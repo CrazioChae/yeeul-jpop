@@ -8,6 +8,7 @@ import { klipy, splitGifs } from './gif.js';
 import { suggestTag } from './tag.js';
 import { coverBox } from './cover-box.js';
 import { $, ask, badge, button, config, el, flag, fmt, levelOf, problem, run, say, staffMark, t, toast } from './ui.js';
+import { musicLinks } from './music.js';
 import { openViewer } from './viewer.js';
 import { playerUrl, splitVideos } from './youtube.js';
 const { klipyKey = '', hints = {}, tags = [], tagNow = {} } = JSON.parse($('#page-text')?.textContent ?? '{}').board ?? {};
@@ -173,7 +174,7 @@ function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done })
   const foot = el('div', { className: 'bd-foot' },
     el('div', { className: 'bd-foot-left' }, photos.trigger, photos.input, rulesBtn),
     el('div', { className: 'bd-foot-right' }, cancel, ok));
-  const form = el('form', { className: 'bd-form bd-composer' }, topRow, title, body, photos.picks, foot, photos.note);
+  const form = el('form', { className: 'bd-form bd-composer' }, topRow, title, body, el('p', { className: 'bd-lyrics' }, `${t('알림/가사 안내')} `, el('a', { href: '#lyrics-why', textContent: t('버튼/가사 설명 보기') })), photos.picks, foot, photos.note);
   form.addEventListener('paste', photos.paste);
   form.onsubmit = (e) => {
     e.preventDefault();
@@ -460,9 +461,15 @@ function postRow(x) {
     form.querySelector('.bd-title-in').focus();
   };
   const sources = x.sources?.length ? el('p', { className: 'bd-src' }, el('span', { textContent: t('칸 이름/출처') }), ...x.sources.map((href) => el('a', { href, target: '_blank', rel: 'noopener nofollow', textContent: new URL(href).hostname.replace(/^www\./, '') }))) : null;
-  // 소식의 앨범 표지. Apple Music 링크와 함께 보입니다(cover.js).
+  // 소식의 앨범 표지(cover.js)와 음원 서비스 아이콘(music.js). 마우스를 올리면 이름이 나옵니다.
+  const listen = ({ name, href, color, art, exact }) => {
+    const label = name + t(exact ? '버튼/앨범 듣기' : '버튼/다른 곳에서 듣기');
+    const a = el('a', { className: 'bd-ico-btn', href, target: '_blank', rel: 'noopener noreferrer nofollow', ariaLabel: label, innerHTML: `<svg viewBox="0 0 24 24" fill="${color}" aria-hidden="true">${art}</svg>` });
+    a.dataset.tip = label;
+    return a;
+  };
   const cover = x.cover ? el('figure', { className: 'bd-cover' }, el('img', { src: x.cover.img, alt: x.cover.name, width: 600, height: 600, loading: 'lazy', referrerPolicy: 'no-referrer', onerror: () => cover.remove() }),
-    el('figcaption', {}, el('span', { textContent: x.cover.name }), el('a', { href: x.cover.link, target: '_blank', rel: 'noopener nofollow', textContent: t('버튼/앨범 듣기') }))) : null;
+    el('div', { className: 'bd-listen' }, ...musicLinks(x.cover).map(listen)), el('figcaption', { textContent: x.cover.name })) : null;
   const editBtn = me?.uid === x.uid ? iconAction('edit', t('버튼/고치기'), startEdit) : null;
   const node = makeRow({
     key: dayKey.format(x.at), id: x.id, tag: x.tag ?? '', title: x.title, pics: x.photos ? `${t('칸 이름/사진 이름')} ${x.photos}` : '', who: who(x), date: dayKey.format(x.at).slice(0, 10),

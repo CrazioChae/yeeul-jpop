@@ -22,6 +22,11 @@
 .nt-dlg time { font-size: var(--t-xs); color: rgba(255, 255, 255, .74); }
 .nt-dlg p { font-size: var(--t-body); white-space: pre-line; overflow-wrap: anywhere; }
 .nt-dlg p a { color: var(--stage-eyebrow); font-weight: 700; }
+.why-dlg { width: min(560px, calc(100vw - 24px)); }
+.why-dlg p { white-space: normal; }
+.why-dlg ul { margin: 0 0 12px; padding-left: 20px; font-size: var(--t-body); line-height: 1.6; color: rgba(255, 255, 255, .82); }
+.bd-lyrics { margin: 0; font-size: var(--t-xs); color: var(--ink-soft); }
+.bd-lyrics a { color: var(--accent-text); font-weight: 700; white-space: nowrap; }
 .cb-tabs:not([hidden]) { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1.5px solid var(--paper-line); }
 .cb-tabs button { min-height: 48px; margin-bottom: -1.5px; padding: 6px 8px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--ink-soft); font: 800 var(--t-body)/1.3 var(--font); cursor: pointer; transition: color .15s, border-color .15s; }
 .cb-tabs button:hover { color: var(--ink); }
@@ -90,6 +95,10 @@ html[data-theme="dark"] .cb-tags .cb-tag-hidden { color: #fde68a; border-color: 
 .cb-more { justify-content: center; }
 .cb-body { display: grid; justify-items: start; gap: 14px; padding: 4px 12px 20px 84px; }
 .cb-body p { margin: 0; font-size: var(--t-body); line-height: 1.65; white-space: pre-line; overflow-wrap: anywhere; }
+/* 긴 글은 14줄까지만 보이고 "더보기"로 펼칩니다(community.js). */
+.is-fold .cb-body > p:first-of-type:not(.is-full, .bd-src) { max-height: 23.1em; overflow: hidden; }
+.is-fold .cb-body > p:not(.is-full):has(+ .cb-fold) { -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
+.cb-body > p[hidden] + .cb-fold { display: none; }
 .cb-body img { width: auto; max-width: min(100%, 360px); max-height: 420px; border-radius: 10px; display: block; }
 @media (max-width: 680px) {
   .cb-row summary { grid-template-columns: auto minmax(0, 1fr) 56px; gap: 4px 10px; }
@@ -419,7 +428,13 @@ html[data-theme="dark"] .bd-ico-btn.is-danger:focus-visible { color: #fca5a5; }
 .me-admin .btn { margin-top: 8px; }
 
 /* 소식의 앨범 표지 */
-.bd-cover { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; margin: 4px 0 14px; }
-.bd-cover img { width: min(280px, 100%); height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 12px; border: 1px solid var(--paper-line); }
-.bd-cover figcaption { display: grid; gap: 6px; flex: 1 1 180px; min-width: 0; font-size: var(--t-sm); color: var(--ink-soft); overflow-wrap: anywhere; }
-.bd-cover a { justify-self: start; padding: 8px 0; font-weight: 800; }
+.bd-cover { display: grid; grid-template-columns: minmax(0, 280px) auto; justify-content: start; gap: 8px 10px; width: 100%; margin: 4px 0 14px; }
+.bd-cover img { width: 100%; max-width: none; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 12px; border: 1px solid var(--paper-line); }
+.bd-cover figcaption { grid-column: 1 / -1; font-size: var(--t-sm); color: var(--ink-soft); overflow-wrap: anywhere; }
+.bd-listen { display: flex; flex-direction: column; gap: 4px; }
+.bd-listen .bd-ico-btn { width: 40px; height: 40px; }
+.bd-listen svg { width: 26px; height: 26px; }
+/* 이름은 아이콘 옆에 보입니다. 좁은 화면에서는 잘리지 않게 앨범 쪽에 보입니다. */
+.bd-listen .bd-ico-btn::after { left: calc(100% + 6px); bottom: 50%; z-index: 2; transform: translate(-4px, 50%); }
+.bd-listen .bd-ico-btn:is(:hover, :focus-visible)::after { transform: translate(0, 50%); }
+@media (max-width: 720px) { .bd-listen .bd-ico-btn::after { left: auto; right: calc(100% + 6px); } }
