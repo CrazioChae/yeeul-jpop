@@ -45,13 +45,3 @@ export function limits(F, db) {
     },
   };
 }
-
-// 저장하는 일(save)을 새 규칙의 모양으로 해 보고, 거절되면 글 시각(postAt)을 빼고 한 번 더 합니다.
-// 화면을 먼저 공개하고 규칙을 나중에 올리는 동안에만 필요합니다. 규칙을 올린 뒤에는 지워도 됩니다(새 규칙은 postAt이 없는 글을 거절합니다).
-export async function either(stamp, save) {
-  try { return await save(stamp); } catch (e) {
-    if (e.code !== 'permission-denied' || !stamp.postAt) throw e;
-    const { postAt, ...old } = stamp;
-    return save(old);
-  }
-}

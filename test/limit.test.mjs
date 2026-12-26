@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { people } from '../site/assets/visits.js';
 import { readFile } from 'node:fs/promises';
-import { DAILY, POST_GAP, either, limits, nextPost, nth, trusted, writeMax } from '../site/assets/limit.js';
+import { DAILY, POST_GAP, limits, nextPost, nth, trusted, writeMax } from '../site/assets/limit.js';
 import { dayNo } from '../site/assets/design.js';
 
 test('하루 개수는 날이 바뀌면 1부터 다시 센다', () => {
@@ -43,18 +43,6 @@ test('관리자는 간격과 하루 개수의 제한을 받지 않는다', async
   assert.equal((await s.write('u', 'posts_1', true)).wN, 501);
   assert.equal(s.like(x, 'p', true).lN, 501);
   assert.equal(s.report(x, 'p', true).rN, 501);
-});
-test('글 시각을 받지 않는 예전 규칙에서는 그 칸을 빼고 한 번만 더 저장한다', async () => {
-  const denied = Object.assign(new Error('x'), { code: 'permission-denied' }), seen = [];
-  const save = (fail) => async (s) => { seen.push(s); if (fail(s)) throw denied; return 'ok'; };
-  assert.equal(await either({ wN: 1, postAt: 'now' }, save((s) => s.postAt)), 'ok');
-  assert.deepEqual(seen.splice(0), [{ wN: 1, postAt: 'now' }, { wN: 1 }]);
-  await assert.rejects(either({ wN: 1, postAt: 'now' }, save(() => true)), denied);
-  assert.equal(seen.splice(0).length, 2);
-  await assert.rejects(either({ wN: 1 }, save(() => true)), denied);
-  assert.equal(seen.splice(0).length, 1);
-  await assert.rejects(either({ postAt: 'now' }, async () => { seen.push(1); throw new Error('인터넷'); }), /인터넷/);
-  assert.equal(seen.length, 1);
 });
 test('화면과 규칙의 하루 개수가 같다', async () => {
   const rules = await readFile(new URL('../firebase/firestore.rules', import.meta.url), 'utf8');

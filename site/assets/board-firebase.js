@@ -1,5 +1,5 @@
 import { dayNo } from './design.js';
-import { either, limits, trusted } from './limit.js';
+import { limits, trusted } from './limit.js';
 import { sweeper } from './sweep.js';
 import { levelOf } from './ui.js';
 // 게시판 로그인과 저장(Firebase). 읽기는 board-read.js가 합니다. 이용자가 동의 칸을 누르거나 전에 로그인한 적이 있을 때만 불러옵니다.
@@ -115,13 +115,11 @@ export async function connect(config, onUser) {
     async add({ parent, replyTo, to = [], title, body, tag, video, photos = [], thumb, lv }) {
       const col = parent ? 'comments' : 'posts', t = Date.now();
       const id = `${String(parent ? t : 9999999999999 - t).padStart(13, '0')}${rand()}`;
-      await either(await limit.write(me.uid, `${col}_${id}`, me.admin), async (stamp) => {
-        const batch = F.writeBatch(db);
-        batch.set(ref(col, id), { uid: me.uid, name: me.name, staff: me.admin, ...(lv && { lv }), ...(parent ? { parent, ...(replyTo && { replyTo }), ...(to.length && { to }) } : { board: 'user', title, tag, ...(video && { video }), ...(photos.length && { photos: photos.length, ...(thumb && { thumb: F.Bytes.fromUint8Array(thumb) }) }) }), body, createdAt: now(), hidden: false, reports: 0 });
-        photos.forEach((x, i) => batch.set(ref('photos', `${id}_${i}`), { uid: me.uid, data: F.Bytes.fromUint8Array(x), createdAt: now() }));
-        batch.update(ref('users', me.uid), stamp);
-        await batch.commit();
-      });
+      const stamp = await limit.write(me.uid, `${col}_${id}`, me.admin), batch = F.writeBatch(db);
+      batch.set(ref(col, id), { uid: me.uid, name: me.name, staff: me.admin, ...(lv && { lv }), ...(parent ? { parent, ...(replyTo && { replyTo }), ...(to.length && { to }) } : { board: 'user', title, tag, ...(video && { video }), ...(photos.length && { photos: photos.length, ...(thumb && { thumb: F.Bytes.fromUint8Array(thumb) }) }) }), body, createdAt: now(), hidden: false, reports: 0 });
+      photos.forEach((x, i) => batch.set(ref('photos', `${id}_${i}`), { uid: me.uid, data: F.Bytes.fromUint8Array(x), createdAt: now() }));
+      batch.update(ref('users', me.uid), stamp);
+      await batch.commit();
       if (!parent) me.postAt = new Date();
     },
     // 협업 문의(contact)와 제보(tip). 한 사람이 종류마다 하루에 한 번 보냅니다. 관리자는 제한이 없습니다. 별명을 정하지 않아도 보낼 수 있습니다.
@@ -134,10 +132,7 @@ export async function connect(config, onUser) {
       const id = rand() + rand() + rand(), batch = F.writeBatch(db);
       batch.set(ref(`${kind}s`, id), { ...values, state: 'new', createdAt: now() });
       batch.set(ref('gate', `${kind}_${await keyOf(auth.currentUser)}`), { at: now(), id, day: Number(dayNo()) });
-      try { await batch.commit(); } catch (e) {
-        // 새 규칙을 올리기 전에는 예전 모양으로 저장합니다. 새 규칙을 올린 뒤에는 지워도 됩니다.
-        if (e.code !== 'permission-denied' || await store.sentToday(kind).catch(() => false) || !await (await import('./send-old.js')).sendForm(config, `${kind}s`, kind, values)) throw e;
-      }
+      await batch.commit();
     },
     // 숨긴 글의 사진은 로그인한 관리자만 읽을 수 있어 여기서 읽습니다.
     photos: async (x) => (await Promise.all(Array.from({ length: x.photos ?? 0 }, (_, i) => F.getDoc(ref('photos', `${x.id}_${i}`))))).filter((d) => d.exists()).map((d) => `data:image/jpeg;base64,${d.data().data.toBase64()}`),
