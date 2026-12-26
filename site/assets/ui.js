@@ -23,6 +23,8 @@ export const flag = (v) => { try { if (v === undefined) return localStorage.getI
 
 /* 등급: 출석 일수만 채우면 올라갑니다. 재미로 보는 표시이고 권한은 달라지지 않습니다. */
 export const levelOf = (days) => Math.max(1, grades.findLastIndex((g) => days >= g.days) + 1);
+// 관리자 이름 옆의 파란 체크 표시. 관리자가 쓴 글인지는 firestore.rules가 확인해 저장합니다.
+export const staffMark = () => el('span', { className: 'staff-mark', role: 'img', ariaLabel: t('알림/운영자 표시'), title: t('알림/운영자 표시'), innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="m7 12.4 3.4 3.4L17.2 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' });
 export const badge = (lv) => (grades[lv - 1] ? el('span', { className: 'lv', textContent: `Lv.${lv} ${grades[lv - 1].name}` }) : null);
 
 /* 화면 아래에 잠깐 나오는 알림 */
@@ -34,7 +36,7 @@ const ERROR_KEYS = new Set([
   '알림/막을 단어가 있을 때', '알림/연락처가 있을 때', '알림/별명을 쓸 수 없을 때',
   '알림/별명이 겹칠 때', '알림/이미 신고했을 때', '알림/아직 제한할 수 없을 때',
   '알림/사진이 너무 많을 때', '알림/사진이 너무 클 때', '알림/사진을 열 수 없을 때',
-  '알림/제보를 보내지 못했을 때', '알림/말머리를 고르지 않았을 때', '알림/고치지 못했을 때', '알림/고정한 글이 너무 많을 때', '알림/주소를 복사하지 못했을 때',
+  '알림/제보를 보내지 못했을 때', '알림/말머리를 고르지 않았을 때', '알림/고치지 못했을 때', '알림/앨범을 찾지 못했을 때', '알림/고정한 글이 너무 많을 때', '알림/주소를 복사하지 못했을 때',
   '회원/별명을 바꾸지 못했을 때', '회원/예전 글의 별명을 다 바꾸지 못했을 때',
   '관리자/알림을 막아 두었을 때', '관리자/알림을 아직 켤 수 없을 때',
 ]);

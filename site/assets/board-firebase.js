@@ -134,9 +134,9 @@ export async function connect(config, onUser) {
       });
     },
     // 글을 고치는 것도 글쓰기처럼 20초에 한 번입니다.
-    async edit(x, { title, body, tag }) {
+    async edit(x, { title, body, tag, cover }) {
       const batch = F.writeBatch(db);
-      batch.update(ref('posts', x.id), { title, body, tag, editedAt: now() });
+      batch.update(ref('posts', x.id), { title, body, tag, editedAt: now(), ...(cover !== undefined && { cover: cover ?? F.deleteField() }) });
       batch.update(ref('users', me.uid), { lastAt: now() });
       await batch.commit();
     },

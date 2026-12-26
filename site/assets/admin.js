@@ -1,5 +1,5 @@
 // 관리자 페이지. 협업 문의와 이용 제한을 보고, 아티스트 소식을 검수하고, 홈페이지 디자인을 바꿉니다. 화면의 글은 문구/13-관리자.md에서 옵니다.
-import { covers, local as korean } from './cover.js';
+import { coverBox } from './cover-box.js';
 import { flag, problem } from './ui.js';
 import { ACCENTS, DEFAULT, OPTIONS, markAdmin, paint, sanitize } from './design.js';
 const $ = (s) => document.querySelector(s);
@@ -137,13 +137,54 @@ function showTabs(email) {
   byKey[!config && !local ? '디자인' : { '#tips': '제보', '#bans': '이용 제한', '#news': '소식 검수' }[location.hash] ?? '협업 문의'].click();
 }
 
+/* 목록: 한 줄씩 다섯 개를 보이고, 넘기고 찾습니다. 줄(.ad-row)마다 words에 찾을 글을 돌려주는 함수를 둡니다. 줄을 넣고 빼는 것은 저절로 알아챕니다. rest는 아직 불러오지 않은 것이 있을 때 더 불러오는 함수입니다. */
+const PER = 5;
+function pages(list, rest = null) {
+  const word = el('input', { type: 'search', maxLength: 60, placeholder: t('칸 이름/목록 찾기'), ariaLabel: t('칸 이름/목록 찾기') });
+  const at = el('span', { className: 'ad-page', ariaLive: 'polite' }), nothing = empty('알림/찾은 것이 없을 때');
+  const flat = (s) => s.normalize('NFKC').toLowerCase().replace(/\s+/g, '');
+  const rows = () => [...list.children].filter((x) => x.classList.contains('ad-row'));
+  const hits = () => { const q = flat(word.value); return rows().filter((x) => !q || flat(x.words()).includes(q)); };
+  let page = 0;
+  const draw = () => {
+    const all = rows(), got = hits(), last = Math.max(0, Math.ceil(got.length / PER) - 1);
+    page = Math.min(page, last);
+    const shown = new Set(got.slice(page * PER, (page + 1) * PER));
+    all.forEach((x) => { x.hidden = !shown.has(x); });
+    find.hidden = !all.length;
+    nothing.hidden = !all.length || got.length > 0;
+    at.textContent = `${page + 1} / ${last + 1}${rest?.more() ? '+' : ''}`;
+    prev.disabled = !page;
+    next.disabled = page === last && !rest?.more();
+    turn.hidden = got.length <= PER && !rest?.more();
+  };
+  const prev = button('이전 목록', () => { page -= 1; draw(); }, 'btn btn-ghost btn-sm');
+  const next = button('다음 목록', () => run(next, async () => { if ((page + 1) * PER >= hits().length && rest?.more()) await rest.load(); page += 1; draw(); }, '불러오지 못했을 때').then(draw), 'btn btn-ghost btn-sm');
+  const find = el('div', { className: 'ad-find' }, word), turn = el('div', { className: 'ad-turn' }, prev, at, next);
+  // 찾을 때는 아직 불러오지 않은 것까지 모두 불러와 찾습니다.
+  let loading = null;
+  word.oninput = () => {
+    page = 0;
+    draw();
+    if (word.value.trim() && rest?.more()) loading ??= (async () => { while (rest.more()) await rest.load(); })().catch(() => say('불러오지 못했을 때')).finally(() => { loading = null; draw(); });
+  };
+  new MutationObserver(draw).observe(list, { childList: true });
+  draw();
+  return {
+    nodes: [find, list, nothing, turn],
+    // 새로 넣은 줄이 보이게 찾던 것을 비우고 그 줄이 있는 쪽으로 갑니다.
+    show(node) { word.value = ''; page = Math.floor(rows().indexOf(node) / PER); node.open = true; draw(); },
+  };
+}
+
 /* 받은 글 목록: 협업 문의와 제보. 열면 확인한 것으로 표시하고, 처리 끝과 지우기를 누를 수 있습니다. head는 접힌 줄에, body는 펼친 칸에 보일 것입니다. */
-async function inbox(api, tab, { head, body, extra = () => null, none: noneKey }) {
+async function inbox(api, tab, { head, body, words, extra = () => null, none: noneKey }) {
   const [first, old] = await Promise.all([api.list(), api.old()]);
+  let { next } = first;
   const list = el('div', { className: 'ad-list' }), countNode = badgeCount(0);
   const syncCount = () => {
     const rows = [...list.querySelectorAll('.ad-row')];
-    countNode.textContent = String(rows.length);
+    countNode.textContent = `${rows.length}${next ? '+' : ''}`;
     navBadge(tab, rows.filter((r) => r.dataset.state === 'new').length);
   };
   const none = () => {
@@ -165,35 +206,40 @@ async function inbox(api, tab, { head, body, extra = () => null, none: noneKey }
     const node = el('details', { className: 'ad-row' },
       el('summary', {}, badge, el('span', { className: 'ad-sum-title' }, ...head(x)), el('time', { dateTime: x.at.toISOString(), textContent: fmt.format(x.at) })),
       el('div', { className: 'ad-row-in' }, ...body(x), el('div', { className: 'btn-row' }, extra(x), done, del)));
+    node.words = () => words(x).join(' ');
     node.ontoggle = () => { if (node.open && x.state === 'new') set('read').catch(() => say('저장하지 못했을 때')); };
     show();
     return node;
   };
-  let next = first.next;
-  const more = button('더 보기', () => run(more, async () => { const got = await api.list(next); next = got.next; list.append(...got.items.map(row)); more.hidden = !next; syncCount(); }, '불러오지 못했을 때'), 'btn btn-ghost ad-more');
-  more.hidden = !next;
   list.append(...first.items.map(row));
   none();
+  const { nodes } = pages(list, { more: () => !!next, load: async () => { const got = await api.list(next); next = got.next; list.append(...got.items.map(row)); syncCount(); } });
   // 처리방침에 적은 대로 처리한 지 1년이 지난 글을 지웁니다.
   const clear = button('오래된 문의 지우기', () => confirm(t('알림/오래된 문의 지우기 확인')) && run(clear, async () => { await api.clearOld(); byKey[tab].click(); }), 'btn btn-danger');
-  return { list, more, countNode, side: [
+  return { nodes, countNode, side: [
     ...(config ? [] : [el('div', { className: 'box box-demo' }, el('p', { textContent: t('화면 위쪽/견본 안내') }))]),
     ...(old ? [el('div', { className: 'box box-warn' }, el('p', { textContent: t('알림/오래된 문의가 있을 때') }), el('div', { className: 'btn-row' }, clear))] : [])] };
 }
 
+// 접힌 한 줄. 누르면 펼쳐집니다.
+const line = (marks, title, note, at, body, cls) => el('details', { className: `ad-row ${cls}` },
+  el('summary', {}, ...marks, el('span', { className: 'ad-sum-title' }, el('strong', { textContent: title }), note ? el('span', { className: 'ad-type', textContent: note }) : null), at ? el('time', { dateTime: at.toISOString(), textContent: fmt.format(at) }) : null),
+  el('div', { className: 'ad-row-in' }, ...body));
+
 /* 협업 문의 */
 async function contacts(live) {
   if (!store) return main.replaceChildren(empty('화면 위쪽/켜지 않았을 때'));
-  const line = (key, value) => (value ? [el('div', { className: 'ad-kv' }, el('dt', { textContent: t(`칸 이름/${key}`) }), el('dd', { textContent: value }))] : []);
+  const kv = (key, value) => (value ? [el('div', { className: 'ad-kv' }, el('dt', { textContent: t(`칸 이름/${key}`) }), el('dd', { textContent: value }))] : []);
   const got = await inbox(store.contacts, '협업 문의', {
     none: '알림/문의가 없을 때',
+    words: (x) => [x.name, x.company, x.email, x.tel, x.type, x.message],
     head: (x) => [el('strong', { textContent: x.company || x.name }), ...(x.type ? [el('span', { className: 'ad-type', textContent: x.type })] : [])],
-    body: (x) => [el('dl', { className: 'ad-dl' }, ...line('이름', x.name), ...line('회사', x.company), ...line('이메일', x.email), ...line('전화번호', x.tel)), el('p', { className: 'ad-body', textContent: x.message })],
+    body: (x) => [el('dl', { className: 'ad-dl' }, ...kv('이름', x.name), ...kv('회사', x.company), ...kv('이메일', x.email), ...kv('전화번호', x.tel)), el('p', { className: 'ad-body', textContent: x.message })],
     extra: (x) => el('a', { className: 'btn btn-main', textContent: t('버튼/답장'), href: `mailto:${encodeURIComponent(x.email)}?subject=${encodeURIComponent(t('협업 문의/답장 제목'))}` }),
   });
   if (!live()) return undefined;
   side.replaceChildren(...got.side);
-  main.replaceChildren(el('div', { className: 'ad-contacts' }, panelHead('버튼/협업 문의', got.countNode), got.list, got.more));
+  main.replaceChildren(el('div', { className: 'ad-contacts' }, panelHead('버튼/협업 문의', got.countNode), ...got.nodes));
   return undefined;
 }
 
@@ -202,6 +248,7 @@ async function tips(live) {
   if (!store) return main.replaceChildren(empty('화면 위쪽/켜지 않았을 때'));
   const [got, xs] = await Promise.all([inbox(store.tips, '제보', {
     none: '알림/제보가 없을 때',
+    words: (x) => [x.topic, x.link, x.note, x.at && fmt.format(x.at)],
     head: (x) => [el('strong', { textContent: x.note.split('\n')[0].slice(0, 60) }), el('span', { className: 'ad-type', textContent: x.topic })],
     body: (x) => [el('p', { className: 'ad-body', textContent: x.note }), ...(/^https?:\/\//.test(x.link) ? [el('div', { className: 'ad-links' }, el('a', { href: x.link, target: '_blank', rel: 'noopener noreferrer nofollow', textContent: x.link }))] : [])],
   }), store.flagged()]);
@@ -219,16 +266,15 @@ async function tips(live) {
     const hide = button('숨기기', () => confirm(t('알림/숨기기 확인')) && run(hide, async () => { await store.hide(x); state.hidden = false; hide.hidden = open.hidden = true; say('글을 숨긴 뒤'); }), 'btn btn-danger');
     const open = el('a', { className: 'btn btn-ghost', href: `community.html?post=${x.col === 'posts' ? x.id : x.parent}`, target: '_blank', rel: 'noopener', textContent: t('버튼/글 보기') });
     hide.hidden = open.hidden = x.hidden;
-    const node = el('div', { className: 'ad-row ad-ban ad-flag' },
-      el('div', { className: 'ad-ban-head' }, el('strong', { textContent: x.title || x.body.split('\n')[0].slice(0, 60) }), el('div', { className: 'ad-ban-pills' }, state, el('span', { className: 'ad-state', dataset: { state: 'new' }, textContent: `${t('칸 이름/신고 수')} ${x.reports}` }), el('span', { className: 'ad-type', textContent: t(`칸 이름/${x.col === 'posts' ? '글' : '댓글'}`) }))),
-      el('p', { className: 'ad-key-at', textContent: `${x.name} · ${fmt.format(x.at)}` }),
+    const node = line([el('span', { className: 'ad-state', dataset: { state: 'new' }, textContent: `${t('칸 이름/신고 수')} ${x.reports}` }), state], x.title || x.body.split('\n')[0].slice(0, 60), `${t(`칸 이름/${x.col === 'posts' ? '글' : '댓글'}`)} · ${x.name}`, x.at, [
       el('p', { className: 'ad-body', textContent: x.body }),
-      el('div', { className: 'btn-row' }, open, clear, hide));
+      el('div', { className: 'btn-row' }, open, clear, hide)], 'ad-flag');
+    node.words = () => `${x.name} ${x.title ?? ''} ${x.body}`;
     return node;
   }));
   sync();
   side.replaceChildren(el('div', { className: 'box' }, el('p', { textContent: t('화면 위쪽/제보 안내') })), ...got.side);
-  main.replaceChildren(el('div', { className: 'ad-contacts' }, panelHead('칸 이름/받은 제보', got.countNode), got.list, got.more, panelHead('칸 이름/신고된 글', countNode, null, 'ad-head-sub'), list));
+  main.replaceChildren(el('div', { className: 'ad-contacts' }, panelHead('칸 이름/받은 제보', got.countNode), ...got.nodes, panelHead('칸 이름/신고된 글', countNode, null, 'ad-head-sub'), ...pages(list).nodes));
   return undefined;
 }
 
@@ -250,32 +296,34 @@ async function bans(live) {
   };
   list.append(...xs.sort((a, b) => !!b.appeal - !!a.appeal).map((x) => {
     const free = button('제한 풀기', () => confirm(`${x.name || x.key}\n${t('알림/제한 풀기 확인')}`) && run(free, async () => { await store.unban(x.key); node.remove(); none(); say('제한을 푼 뒤'); }));
-    const line = (key, value) => el('div', { className: 'ad-kv' }, el('dt', { textContent: t(`칸 이름/${key}`) }), el('dd', { textContent: value }));
+    const kv = (key, value) => el('div', { className: 'ad-kv' }, el('dt', { textContent: t(`칸 이름/${key}`) }), el('dd', { textContent: value }));
     const pills = [
       x.appeal ? el('span', { className: 'ad-state', dataset: { state: 'new' }, textContent: t('칸 이름/제보') }) : null,
       !x.until ? el('span', { className: 'ad-state', dataset: { state: 'perm' }, textContent: t('칸 이름/영구 제한') }) : null,
     ].filter(Boolean);
-    const node = el('div', { className: `ad-row ad-ban${x.appeal ? ' has-appeal' : ''}` },
-      el('div', { className: 'ad-ban-head' }, el('strong', { textContent: x.name || x.key }), pills.length ? el('div', { className: 'ad-ban-pills' }, ...pills) : null),
-      el('dl', { className: 'ad-dl' }, line('제한한 때', fmt.format(x.at)), line('제한 끝', x.until ? fmt.format(x.until) : t('칸 이름/영구 제한')), line('제보', x.appeal ? fmt.format(x.appealAt) : t('칸 이름/제보 없음'))),
+    const node = line(pills, x.name || x.key, x.until ? `${t('칸 이름/제한 끝')} · ${fmt.format(x.until)}` : '', x.at, [
+      el('dl', { className: 'ad-dl' }, kv('제한한 때', fmt.format(x.at)), kv('제한 끝', x.until ? fmt.format(x.until) : t('칸 이름/영구 제한')), kv('제보', x.appeal ? fmt.format(x.appealAt) : t('칸 이름/제보 없음'))),
       x.appeal ? el('p', { className: 'ad-body ad-appeal-body', textContent: x.appeal }) : null,
-      el('div', { className: 'btn-row' }, free));
+      el('div', { className: 'btn-row' }, free)], `ad-ban${x.appeal ? ' has-appeal' : ''}`);
+    node.words = () => `${x.name} ${x.key} ${x.appeal ?? ''}`;
     return node;
   }));
   none();
   // 악성 글을 쓰고 탈퇴한 사람
   const left = gone.filter((x) => !xs.some((y) => y.key === x.key)).map((x) => {
     const black = button('블랙 등록', () => confirm(`${x.name || x.key}\n${t('알림/블랙 확인')}`) && run(black, async () => { await store.black(x); await bans(live); say('블랙으로 등록한 뒤'); }), 'btn btn-danger');
-    return el('div', { className: 'ad-row ad-ban ad-left-row' },
-      el('div', { className: 'ad-ban-head' }, el('strong', { textContent: x.name || x.key }), el('span', { className: 'ad-type', textContent: `${t('칸 이름/탈퇴한 때')} · ${fmt.format(x.at)}` })),
-      el('div', { className: 'btn-row' }, black));
+    const node = el('div', { className: 'ad-row ad-left-row' },
+      el('span', { className: 'ad-sum-title' }, el('strong', { textContent: x.name || x.key }), el('span', { className: 'ad-type', textContent: `${t('칸 이름/탈퇴한 때')} · ${fmt.format(x.at)}` })),
+      black);
+    node.words = () => `${x.name} ${x.key}`;
+    return node;
   });
   side.replaceChildren(el('div', { className: 'box' }, el('p', { textContent: t('화면 위쪽/이용 제한 안내') })));
   main.replaceChildren(el('div', { className: 'ad-contacts' },
     panelHead('버튼/이용 제한', countNode),
-    list,
+    ...pages(list).nodes,
     panelHead('칸 이름/최근 탈퇴', badgeCount(left.length), null, 'ad-head-sub'),
-    el('div', { className: 'ad-list' }, ...(left.length ? left : [empty('알림/탈퇴한 사람이 없을 때')]))));
+    ...pages(el('div', { className: 'ad-list' }, ...(left.length ? left : [empty('알림/탈퇴한 사람이 없을 때')]))).nodes));
   return undefined;
 }
 
@@ -306,21 +354,22 @@ function callBox(live, arrived) {
   return box('칸 이름/소식 불러오기', el('p', { textContent: t('화면 위쪽/소식 불러오기 안내') }), state, last, el('div', { className: 'btn-row' }, ask));
 }
 
-/* 소식의 앨범 표지: 초안에 온 것을 보고, 빼거나 다른 앨범을 찾아 바꿉니다. */
-function coverBox(now) {
-  let cover = now ?? null;
-  const shown = el('div', { className: 'ad-cover' }), found = el('div', { className: 'ad-covers' });
-  const pic = (x) => el('img', { src: x.img, alt: '', width: 120, height: 120, loading: 'lazy', referrerPolicy: 'no-referrer' });
-  const draw = () => shown.replaceChildren(...(cover ? [pic(cover), el('div', {}, el('a', { href: cover.link, target: '_blank', rel: 'noopener noreferrer', textContent: cover.name }), button('앨범 빼기', () => { cover = null; draw(); }, 'btn btn-ghost btn-sm'))] : [el('p', { className: 'ad-key-at', textContent: t('알림/앨범을 넣지 않았을 때') })]));
-  const word = el('input', { type: 'search', maxLength: 100, placeholder: t('칸 이름/앨범 찾기 예시'), ariaLabel: t('칸 이름/앨범 찾기 예시') });
-  const go = button('앨범 찾기', () => word.value.trim() && run(go, async () => {
-    const xs = await covers(word.value.trim());
-    found.replaceChildren(...xs.map((x) => el('button', { type: 'button', title: x.name, onclick: async () => { found.replaceChildren(); cover = await korean(x); draw(); } }, pic(x), el('span', { textContent: x.name }))));
-    if (!xs.length) say('앨범을 찾지 못했을 때');
-  }, '앨범을 찾지 못했을 때'));
-  word.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); go.click(); } };
-  draw();
-  return { get: () => cover, node: el('div', { className: 'ad-field' }, el('span', { textContent: t('칸 이름/앨범 표지') }), shown, el('div', { className: 'ad-cover-find' }, word, go), found) };
+/* 출처 주소: 고치는 칸 옆에서 바로 엽니다. 세 개까지입니다. */
+function links(now = []) {
+  const box = el('div', { className: 'ad-urls' });
+  const add = (value = '') => {
+    const input = el('input', { inputMode: 'url', maxLength: 500, required: !box.children.length, placeholder: 'https://', value, ariaLabel: t('칸 이름/소식 출처') });
+    const open = el('a', { className: 'btn btn-ghost', target: '_blank', rel: 'noopener noreferrer', textContent: t('버튼/출처 열기') });
+    const sync = () => { const u = input.value.trim(); open.hidden = !(/^https?:\/\/./.test(u) && URL.canParse(u)); if (open.hidden) open.removeAttribute('href'); else open.href = u; };
+    input.oninput = sync;
+    sync();
+    box.append(el('div', { className: 'ad-url' }, input, open));
+    more.hidden = box.children.length >= 3;
+    return input;
+  };
+  const more = button('출처 추가', () => add().focus(), 'btn btn-ghost btn-sm');
+  (now.length ? now.slice(0, 3) : ['']).forEach((u) => add(u));
+  return { get: () => [...box.querySelectorAll('input')].map((x) => x.value.trim()).filter(Boolean), node: el('div', { className: 'ad-field' }, el('span', { textContent: t('칸 이름/소식 출처') }), box, more) };
 }
 
 /* 아티스트 소식: AI가 쓴 초안(scripts/news.mjs)을 확인하고 고쳐서 올립니다. 직접 쓸 수도 있습니다. */
@@ -343,26 +392,28 @@ async function news(live) {
   const row = (x) => {
     const title = el('input', { maxLength: 60, required: true, value: x?.title ?? '' }), body = el('textarea', { rows: 8, maxLength: 1000, required: true, value: x?.body ?? '' });
     const tag = el('select', {}, ...tags.map((v) => el('option', { textContent: v, selected: v === (x?.tag ?? '정보') })));
-    const sources = el('textarea', { rows: 2, required: true, placeholder: 'https://', value: (x?.sources ?? []).join('\n') });
+    const sources = links(x?.sources);
     const ok = el('button', { className: 'btn btn-main', textContent: t('버튼/소식 올리기') });
     // 예약 시각은 어느 나라에서 열어도 한국 시간으로 적습니다.
-    const pic = coverBox(x?.cover);
-    const when = el('input', { type: 'datetime-local' }), book = button('소식 예약', () => { when.required = true; if (node.reportValidity()) send(book, Date.parse(`${when.value}:00+09:00`)); when.required = false; });
+    const pic = coverBox(x?.cover, { t, run: (btn, fn) => run(btn, fn, '앨범을 찾지 못했을 때'), none: () => say('앨범을 찾지 못했을 때') });
+    const when = el('input', { type: 'datetime-local' }), book = button('소식 예약', () => { when.required = true; if (form.reportValidity()) send(book, Date.parse(`${when.value}:00+09:00`)); when.required = false; });
     const drop = button('소식 버리기', () => (x?.id ? confirm(t('알림/소식 버리기 확인')) && run(drop, async () => { await store.dropDraft(x); node.remove(); none(); say('소식을 버린 뒤'); }) : (node.remove(), none())), 'btn btn-danger');
-    const open = (x?.sources ?? []).filter((u) => /^https?:\/\//.test(u)).map((href) => el('a', { href, target: '_blank', rel: 'noopener noreferrer', textContent: href }));
-    const node = el('form', { className: 'ad-row ad-draft' },
-      x ? el('div', { className: 'ad-draft-top' }, el('time', { dateTime: x.at.toISOString(), textContent: fmt.format(x.at) })) : null,
+    const form = el('form', { className: 'ad-draft-in' },
       el('div', { className: 'ad-field-row' }, field('소식 말머리', tag, 'ad-field-tag'), field('소식 제목', title, 'ad-field-title')),
       field('소식 내용', body),
-      open.length ? el('div', { className: 'ad-links' }, ...open) : null,
-      field('소식 출처', sources),
+      sources.node,
       pic.node,
       field('예약 시각', when, 'ad-field-when'),
       el('div', { className: 'btn-row' }, ok, book, drop));
+    const node = line([el('span', { className: 'ad-state', textContent: tag.value })], title.value || t('칸 이름/새로 쓰는 소식'), '', x?.at, [form], 'ad-draft');
+    const [mark, name] = [node.querySelector('.ad-state'), node.querySelector('strong')];
+    title.oninput = () => { name.textContent = title.value.trim() || t('칸 이름/새로 쓰는 소식'); };
+    tag.onchange = () => { mark.textContent = tag.value; };
+    node.words = () => `${title.value} ${body.value} ${tag.value} ${sources.get().join(' ')}`;
     if (x?.id) node.dataset.id = x.id;
     // at이 있으면 그 시각에 올라가게 예약합니다.
     const send = (btn, at) => {
-      const v = { title: title.value.trim(), body: body.value.trim(), tag: tag.value, sources: sources.value.split(/\s+/).filter(Boolean), cover: pic.get() };
+      const v = { title: title.value.trim(), body: body.value.trim(), tag: tag.value, sources: sources.get(), cover: pic.get() };
       if (!v.title || !v.body) return undefined;
       if (!v.sources.length || v.sources.length > 3 || !v.sources.every((u) => URL.canParse(u) && /^https?:\/\/.+/.test(u) && u.length <= 500)) return say('소식 출처가 잘못됐을 때');
       if (problem(`${v.title} ${v.body}`, words)) return say('소식에 쓸 수 없는 내용이 있을 때');
@@ -375,13 +426,13 @@ async function news(live) {
         return say(at ? '소식을 예약한 뒤' : '소식을 올린 뒤');
       });
     };
-    node.onsubmit = (e) => { e.preventDefault(); send(ok); };
+    form.onsubmit = (e) => { e.preventDefault(); send(ok); };
     return node;
   };
-  const write = button('소식 직접 쓰기', () => { list.querySelector('.ad-empty')?.remove(); const node = row(null); list.prepend(node); syncDrafts(); node.querySelector('input').focus(); }, 'btn btn-main');
+  const write = button('소식 직접 쓰기', () => { list.querySelector('.ad-empty')?.remove(); const node = row(null); list.prepend(node); syncDrafts(); view.show(node); node.querySelector('input').focus(); }, 'btn btn-main');
   list.append(...xs.map(row));
   none();
-  const bookList = el('div', { className: 'ad-list' }), bookCount = badgeCount(0);
+  const view = pages(list), bookList = el('div', { className: 'ad-list' }), bookCount = badgeCount(0);
   const drawBooked = (all) => {
     bookCount.textContent = String(all.length);
     bookList.replaceChildren(...(all.length ? all.map((x) => {
@@ -390,13 +441,15 @@ async function news(live) {
         const back = await store.unbook(x);
         await drawBooked(await store.booked());
         list.querySelector('.ad-empty')?.remove();
-        list.prepend(row(back));
+        const node = row(back);
+        list.prepend(node);
         syncDrafts();
+        view.show(node);
         return say('예약을 취소한 뒤');
       }));
-      return el('details', { className: 'ad-row ad-booked' },
-        el('summary', {}, el('time', { dateTime: x.at.toISOString(), textContent: fmt.format(x.at) }), el('span', { className: 'ad-sum-title' }, el('strong', { textContent: x.title }))),
-        el('div', { className: 'ad-row-in' }, el('p', { className: 'ad-body', textContent: x.body }), el('div', { className: 'btn-row' }, undo)));
+      const node = line([], x.title, '', x.at, [el('p', { className: 'ad-body', textContent: x.body }), el('div', { className: 'btn-row' }, undo)], 'ad-booked');
+      node.words = () => `${x.title} ${x.body} ${x.tag}`;
+      return node;
     }) : [empty('알림/예약한 소식이 없을 때')]));
   };
   drawBooked(booked);
@@ -414,7 +467,7 @@ async function news(live) {
     el('div', { className: 'box' }, el('p', { textContent: t('화면 위쪽/소식 안내') })),
     callBox(live, (n) => arrived(n).catch(() => say('불러오지 못했을 때'))),
     box('칸 이름/소식 자동화', el('p', { textContent: t('화면 위쪽/소식 자동화 안내') }), key ? el('p', { className: 'ad-key-at', textContent: `${t('칸 이름/열쇠를 만든 때')}: ${fmt.format(key.at)}` }) : null, el('div', { className: 'btn-row' }, copy, make)));
-  main.replaceChildren(el('div', { className: 'ad-contacts' }, panelHead('버튼/소식 검수', countNode, write), list, panelHead('칸 이름/예약한 소식', bookCount, null, 'ad-head-sub'), bookList));
+  main.replaceChildren(el('div', { className: 'ad-contacts' }, panelHead('버튼/소식 검수', countNode, write), ...view.nodes, panelHead('칸 이름/예약한 소식', bookCount, null, 'ad-head-sub'), ...pages(bookList).nodes));
   return undefined;
 }
 

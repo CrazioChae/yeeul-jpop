@@ -504,6 +504,13 @@ await yes('탈퇴할 때 글 10개와 사진 30장 한꺼번에 지우기', clea
   await yes('서명이 맞는 초안', draft({}, { at }));
   await no('같은 기사의 초안을 다시', draft({}, { at }));
   await no('다른 열쇠로 서명', draft({}, { by: 'b'.repeat(64) })); await no('서명 없이', draft({}, { sig: '' })); await no('다른 초안의 서명', draft({}, { sig: sha(`${key}|${at}|초안|내용`) }));
+  {
+    const mine = id(), other = id(), plain = id(), row = { uid: 'boss', name: 'boss', staff: true, board: 'news', title: '제목', tag: '정보', body: '글', sources: [link], createdAt: old(), hidden: false, reports: 0 };
+    await raw(async (db) => { await F.setDoc(F.doc(db, 'posts', mine), row); await F.setDoc(F.doc(db, 'posts', other), { ...row, uid: 'nws' }); await F.setDoc(F.doc(db, 'posts', plain), { ...row, board: 'user' }); });
+    const fix = async (uid, at, x) => { await rest(uid); const db = as(uid), b = F.writeBatch(db); b.update(F.doc(db, 'posts', at), { title: '고침', body: '고침', tag: '정보', editedAt: now(), ...x }); b.update(F.doc(db, 'users', uid), { lastAt: now() }); return b.commit(); };
+    await yes('올린 소식에 앨범 표지 넣기', fix('boss', mine, { cover })); await yes('표지는 두고 글만 고치기', fix('boss', mine, {})); await yes('앨범 표지 빼기', fix('boss', mine, { cover: F.deleteField() }));
+    await no('올린 소식에 이상한 표지', fix('boss', mine, { cover: { ...cover, img: 'https://evil.example/a.jpg' } })); await no('소식이 아닌 글에 표지', fix('boss', plain, { cover })); await no('관리자가 아닌 사람이 표지 넣기', fix('nws', other, { cover })); await no('남이 올린 소식의 표지', fix('boss', other, { cover })); await no('표지와 출처를 함께 고치기', fix('boss', mine, { cover, sources: [link, link] }));
+  }
   await yes('앨범 표지가 있는 초안', draft({ cover })); await no('이상한 앨범 표지가 있는 초안', draft({ cover: { ...cover, link: 'https://evil.example/' } }));
   await no('바로 올린 것으로 표시한 초안', draft({ state: 'posted' })); await no('긴 초안', draft({ body: '가'.repeat(1001) })); await no('출처 없는 초안', draft({ sources: [] })); await no('다른 칸이 있는 초안', draft({ board: 'news' }));
   const list = (db) => Q(db, 'drafts', F.where('state', '==', 'new'), F.limit(100));

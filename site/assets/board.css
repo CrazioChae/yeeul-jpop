@@ -112,6 +112,10 @@ html[data-theme="dark"] .cb-tags .cb-tag-hidden { color: #fde68a; border-color: 
 .bd-video a { display: flex; align-items: center; gap: 10px; font-size: var(--t-sm); font-weight: 700; color: var(--accent-text); }
 .bd-video img { width: 80px; height: 45px; border-radius: 6px; object-fit: cover; }
 .bd-video:empty { display: none; }
+/* 글에 넣은 유튜브 영상 */
+.bd-players { display: grid; gap: 12px; width: 100%; }
+.bd-players iframe { width: min(100%, 640px); height: auto; aspect-ratio: 16 / 9; border: 0; border-radius: 12px; background: #000; display: block; }
+.bd-players iframe.is-short { width: min(100%, 300px); aspect-ratio: 9 / 16; }
 .cb-body > .bd-act { align-items: center; margin: 0; }
 .cb-body > .bd-replies { width: 100%; }
 .bd-replies > h3 { margin: 0; font-size: var(--t-sm); }

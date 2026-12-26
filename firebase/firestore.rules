@@ -80,10 +80,11 @@ service cloud.firestore {
     }
     // 글 고정: 관리자만
     function isPin() { return admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pin']) && request.resource.data.pin is bool; }
-    // 글 고치기: 쓴 사람이 제목, 내용, 말머리만. 글쓰기처럼 20초에 한 번이고, 숨긴 글은 고칠 수 없습니다.
+    // 글 고치기: 쓴 사람이 제목, 내용, 말머리만. 관리자는 자기가 올린 소식의 앨범 표지도 바꾸거나 뺍니다. 글쓰기처럼 20초에 한 번이고, 숨긴 글은 고칠 수 없습니다.
     function isEdit() {
       return member() && resource.data.uid == me() && resource.data.hidden == false
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'body', 'tag', 'editedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'body', 'tag', 'editedAt', 'cover'])
+        && (!('cover' in request.resource.data.diff(resource.data).affectedKeys()) || (admin() && resource.data.board == 'news' && okCover(request.resource.data)))
         && len(request.resource.data.title, 60) && len(request.resource.data.body, 1000) && len(request.resource.data.tag, 10)
         && request.resource.data.editedAt == request.time
         && getAfter(/databases/$(db)/documents/users/$(me())).data.lastAt == request.time;

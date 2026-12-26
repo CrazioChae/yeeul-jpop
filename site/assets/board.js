@@ -6,8 +6,10 @@ import { gate, gone, me, open, start, store, watch } from './account.js';
 import { MAX, shrink, tiny } from './photo.js';
 import { klipy, splitGifs } from './gif.js';
 import { suggestTag } from './tag.js';
-import { $, ask, badge, button, config, el, flag, fmt, levelOf, problem, run, say, t, toast } from './ui.js';
+import { coverBox } from './cover-box.js';
+import { $, ask, badge, button, config, el, flag, fmt, levelOf, problem, run, say, staffMark, t, toast } from './ui.js';
 import { openViewer } from './viewer.js';
+import { playerUrl, splitVideos } from './youtube.js';
 const { klipyKey = '', hints = {}, tags = [], tagNow = {} } = JSON.parse($('#page-text')?.textContent ?? '{}').board ?? {};
 const view = $('#board-view'), hiddenBox = $('#board-hidden'), hiddenTab = $('#board-hidden-tab'), hiddenDiv = $('#board-hidden-div'), rulesEl = $('#board-rules');
 
@@ -85,16 +87,19 @@ function tagPicker(value, onPick) {
 const titleInput = (value = '') => el('input', { maxLength: 60, required: true, autocomplete: 'off', placeholder: t('칸 이름/제목'), ariaLabel: t('칸 이름/제목'), className: 'bd-title-in', value });
 const bodyInput = (value = '') => el('textarea', { rows: 5, maxLength: 1000, required: true, placeholder: t('칸 이름/내용'), ariaLabel: t('칸 이름/내용'), className: 'bd-body-in', value });
 
-// 내 글 고치기. 제목, 내용, 말머리를 바꿉니다.
+const canCover = (x) => x.board === 'news' && me.admin; // 앨범 표지를 고칠 수 있는 글
+// 내 글 고치기. 제목, 내용, 말머리를 바꿉니다. 관리자가 올린 소식은 앨범 표지도 바꿉니다.
 function editForm(x, done, cancel) {
   const picker = tagPicker(x.tag ?? ''), title = titleInput(x.title), body = bodyInput(x.body);
   const ok = el('button', { className: 'btn btn-accent btn-sm', textContent: t('버튼/고친 글 저장') });
-  const form = el('form', { className: 'bd-form bd-edit' }, picker.group, title, body, x.photos ? el('p', { className: 'bd-note', textContent: t('알림/사진은 고칠 수 없을 때') }) : null, el('div', { className: 'btn-row' }, button(t('버튼/취소'), cancel), ok));
+  const pic = canCover(x) ? coverBox(x.cover, { t, run: (btn, fn) => run(btn, fn, '알림/앨범을 찾지 못했을 때'), none: () => say('알림/앨범을 찾지 못했을 때') }) : null;
+  const form = el('form', { className: 'bd-form bd-edit' }, picker.group, title, body, pic?.node, x.photos ? el('p', { className: 'bd-note', textContent: t('알림/사진은 고칠 수 없을 때') }) : null, el('div', { className: 'btn-row' }, button(t('버튼/취소'), cancel), ok));
   form.onsubmit = (e) => {
     e.preventDefault();
     const to = { title: title.value.trim(), body: body.value.trim(), tag: picker.value };
     if (!to.title || !to.body) return;
-    const bad = problem(`${to.title} ${to.body}`);
+    if (pic && pic.get()?.img !== x.cover?.img) to.cover = pic.get(); // 바꾸지 않았으면 보내지 않습니다. 뺐으면 null입니다.
+    const bad = problem(`${to.title} ${splitVideos(to.body).text}`);
     if (bad) return say(bad);
     run(ok, async () => { await store.edit(x, to); Object.assign(x, to, { editedAt: new Date() }); done(); say('알림/고친 뒤'); }, '알림/고치지 못했을 때');
   };
@@ -174,7 +179,7 @@ function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done })
     e.preventDefault();
     const x = { body: body.value.trim(), title: title.value.trim(), tag: picker.value, ...(topic.video && { video: topic.video.id }) };
     if (!x.body || !x.title) return;
-    const bad = problem(`${x.title} ${x.body}`);
+    const bad = problem(`${x.title} ${splitVideos(x.body).text}`);
     if (bad) return say(bad);
     if (!x.tag) { say('알림/말머리를 고르지 않았을 때'); picker.group.firstChild?.focus(); return; }
     run(ok, async () => {
@@ -242,7 +247,8 @@ function actions(x, refresh) {
   if (me.admin && x.uid !== me.uid) list.push(...(x.col === 'posts' && !x.hidden ? tagTool(x) : []), ...banTool(x));
   return list;
 }
-const who = (x) => [el('strong', { textContent: x.name }), x.staff ? el('span', { className: 'hub-badge', textContent: t('알림/운영자 표시') }) : x.lv ? badge(x.lv) : null].filter(Boolean);
+// 관리자는 파란 체크, 다른 이용자는 글을 쓸 때의 등급. 등급이 생기기 전에 쓴 글은 첫 등급으로 보입니다.
+const who = (x) => [el('strong', { textContent: x.name }), x.staff ? staffMark() : badge(x.lv ?? 1)].filter(Boolean);
 
 // 사진. 누르면 크게 보고 옆으로 넘깁니다.
 async function drawPhotos(box, from, x) {
@@ -440,12 +446,16 @@ function postRow(x) {
   };
   const reply = me ? composer({ parent: x.id, owner: x.uid, done: load }) : button(t('버튼/댓글 로그인'), () => openPanel());
   // 고치는 동안에는 글과 단추 대신 고치는 칸을 보입니다.
-  const text = el('p', { textContent: x.body });
+  // 유튜브 링크는 영상으로 보입니다.
+  const said = splitVideos(x.body), players = said.videos.length ? el('div', { className: 'bd-players' }) : null;
+  const text = el('p', { textContent: said.text, hidden: !said.text });
   const startEdit = () => {
     const act = text.parentElement.querySelector(':scope > .bd-act');
-    const back = () => { form.remove(); text.hidden = act.hidden = false; };
+    const old = canCover(x) ? cover : null; // 고치는 칸에 표지가 나오므로 글의 표지는 잠깐 숨깁니다.
+    const back = () => { form.remove(); act.hidden = false; text.hidden = !said.text; if (old) old.style.display = ''; };
     const form = editForm(x, () => show(boardOf(x)), back);
     text.hidden = act.hidden = true;
+    if (old) old.style.display = 'none';
     text.before(form);
     form.querySelector('.bd-title-in').focus();
   };
@@ -457,12 +467,16 @@ function postRow(x) {
   const node = makeRow({
     key: dayKey.format(x.at), id: x.id, tag: x.tag ?? '', title: x.title, pics: x.photos ? `${t('칸 이름/사진 이름')} ${x.photos}` : '', who: who(x), date: dayKey.format(x.at).slice(0, 10),
     pin: x.pin ? t('알림/고정 표시') : '', thumb: x.thumb && `data:image/jpeg;base64,${x.thumb}`, nums,
-    body: [cover, text, pics, video, sources, el('div', { className: 'bd-act' }, el('time', { className: 'bd-meta', dateTime: x.at.toISOString(), textContent: `${fmt.format(x.at)}${x.editedAt ? ` (${t('알림/고친 표시')})` : ''}` }), like.button, shareBtn, ...(editBtn ? [editBtn] : []), ...actions(x, async () => { const f = feeds[boardOf(x)]; for (const k of ['posts', 'pinned', 'hots']) f[k] = f[k].filter((y) => y.id !== x.id); show(boardOf(x)); })),
+    body: [cover, text, pics, players, video, sources, el('div', { className: 'bd-act' }, el('time', { className: 'bd-meta', dateTime: x.at.toISOString(), textContent: `${fmt.format(x.at)}${x.editedAt ? ` (${t('알림/고친 표시')})` : ''}` }), like.button, shareBtn, ...(editBtn ? [editBtn] : []), ...actions(x, async () => { const f = feeds[boardOf(x)]; for (const k of ['posts', 'pinned', 'hots']) f[k] = f[k].filter((y) => y.id !== x.id); show(boardOf(x)); })),
       el('div', { className: 'bd-replies' }, el('div', { className: 'bd-replies-head' }, el('h3', { textContent: t('버튼/댓글 보기') }), countBadge), comments, reply)],
   });
   // 채널 영상으로 쓴 글은 영상 그림을 목록에 보입니다.
-  if (x.video && !x.photos) findVideo(x.video).then((v) => v && node.picture(`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`));
+  const pictureOf = (id) => node.picture(`https://i.ytimg.com/vi/${id}/mqdefault.jpg`);
+  if (!x.photos && said.videos.length) pictureOf(said.videos[0].id);
+  else if (x.video && !x.photos) findVideo(x.video).then((v) => v && pictureOf(v.id));
   const box = node.firstElementChild;
+  // 접으면 플레이어를 없애 소리가 계속 나지 않게 합니다.
+  if (players) box.addEventListener('toggle', () => players.replaceChildren(...(box.open ? said.videos.map((v) => el('iframe', { className: v.short ? 'is-short' : '', src: playerUrl(v), title: t('칸 이름/유튜브 영상'), loading: 'lazy', allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowFullscreen: true, referrerPolicy: 'strict-origin-when-cross-origin' })) : [])));
   let done = false;
   box.addEventListener('toggle', async () => {
     if (!box.open || done) return;
@@ -470,7 +484,7 @@ function postRow(x) {
     comments.replaceChildren(el('li', { className: 'bd-empty', textContent: t('알림/불러오는 중') }));
     like.check().catch((e) => console.warn(e.code ?? e.message));
     if (pics) drawPhotos(pics, read, x).catch((e) => { console.warn(e.message); done = false; pics.textContent = t('알림/사진을 불러오지 못했을 때'); });
-    if (x.video) findVideo(x.video).then((v) => v && video.replaceChildren(el('a', { href: `https://youtu.be/${v.id}`, target: '_blank', rel: 'noopener' }, el('img', { src: `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`, alt: '', width: 80, height: 45 }), el('span', { textContent: v.title }))));
+    if (x.video && !said.videos.some((v) => v.id === x.video)) findVideo(x.video).then((v) => v && video.replaceChildren(el('a', { href: `https://youtu.be/${v.id}`, target: '_blank', rel: 'noopener' }, el('img', { src: `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`, alt: '', width: 80, height: 45 }), el('span', { textContent: v.title }))));
     try { await load(); } catch (e) { console.warn(e.message); done = false; comments.replaceChildren(el('li', { className: 'bd-empty', textContent: t('알림/불러오지 못했을 때') })); }
   });
   return node;

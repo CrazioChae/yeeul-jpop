@@ -504,7 +504,7 @@ ${tearUp()}
     ${postsHtml}
   </div>
 </section>`,
-  texts: { community: { none: m.text('커뮤니티 게시판/글이 없을 때'), copied: m.text('글쓰기/복사한 뒤'), blocked: m.text('글쓰기/YouTube가 열리지 않았을 때'), copyFailed: m.text('글쓰기/복사하지 못했을 때') }, ...(boardOn && { board: boardTexts }) },
+  texts: { community: { none: m.text('커뮤니티 게시판/글이 없을 때'), copied: m.text('글쓰기/복사한 뒤'), blocked: m.text('글쓰기/YouTube가 열리지 않았을 때'), copyFailed: m.text('글쓰기/복사하지 못했을 때') }, ...(boardOn && { board: { ...boardTexts, t: { ...boardTexts.t, ...Object.fromEntries(['버튼/앨범 찾기', '버튼/앨범 빼기', '칸 이름/앨범 표지', '칸 이름/앨범 찾기 예시', '알림/앨범을 넣지 않았을 때', '알림/앨범을 찾지 못했을 때'].map((x) => [x, ad.text(x)])) } } }) },
   head: '\n<link rel="stylesheet" href="assets/board.css">',
   script: '<script type="module" src="assets/community.js"></script>' + (boardOn ? '\n<script type="module" src="assets/board.js"></script>' : ''),
 });

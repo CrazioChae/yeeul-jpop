@@ -1,6 +1,6 @@
 // 내 정보 화면. 출석 등급, 내가 쓴 글과 댓글, 받은 댓글을 보고 별명을 바꿉니다. 글은 문구/14-회원.md에서 옵니다.
 import { gate, leaveButton, signOut, start, store, watch } from './account.js';
-import { $, badge, button, el, endFmt, fmt, grades, levelOf, okName, run, say, t } from './ui.js';
+import { $, badge, button, el, endFmt, fmt, grades, levelOf, okName, run, say, staffMark, t } from './ui.js';
 const view = $('#me-view');
 const RENAME = 30 * 864e5; // 별명을 다시 바꿀 수 있는 간격. firestore.rules와 같아야 합니다.
 const dayFmt = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium' });
@@ -81,7 +81,7 @@ async function drawMe(me) {
   const stat = (key, value) => el('div', {}, el('dt', { textContent: t(key) }), el('dd', {}, value));
   const posts = el('span', { textContent: '…' });
   card.append(
-    el('div', { className: 'me-top' }, el('span', { className: 'me-ava', textContent: [...me.name][0], ariaHidden: 'true' }), el('div', {}, el('h2', { textContent: me.name }), badge(lv), me.admin ? el('span', { className: 'hub-badge', textContent: t('알림/운영자 표시') }) : null)),
+    el('div', { className: 'me-top' }, el('span', { className: 'me-ava', textContent: [...me.name][0], ariaHidden: 'true' }), el('div', {}, el('h2', {}, me.name, me.admin ? staffMark() : null), badge(lv))),
     el('dl', { className: 'me-stats' }, stat('회원/가입일', dayFmt.format(me.joined)), stat('회원/출석 일수', `${me.days}일`), stat('회원/쓴 글', posts)),
     gradeCard(me));
   const admin = el('div', { hidden: true });

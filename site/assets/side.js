@@ -1,7 +1,7 @@
 // 왼쪽 위 회원 단추로 여는 메뉴. 로그인한 사람의 등급·출석, 내 정보, 받은 댓글, 관리자 페이지(관리자 전용)와 로그아웃만 보입니다. 글은 문구/14-회원.md에서 옵니다.
 import { open, signOut, store, watch } from './account.js';
 import { adminMark, dayNo } from './design.js';
-import { $, badge, config, el, flag, grades, levelOf, t } from './ui.js';
+import { $, badge, config, el, flag, grades, levelOf, staffMark, t } from './ui.js';
 const dlg = $('#side'), box = $('#side-me'), btn = $('#side-open');
 const guestSvg = btn?.innerHTML ?? '';
 
@@ -60,7 +60,7 @@ function draw(u) {
   const profile = el('div', { className: 'side-profile' },
     el('div', { className: 'side-who' },
       el('span', { className: 'side-ava', textContent: [...me.name][0], ariaHidden: 'true' }),
-      el('div', {}, el('strong', { textContent: me.name }), badge(lv))),
+      el('div', {}, el('strong', {}, me.name, me.admin ? staffMark() : null), badge(lv))),
     progress);
 
   const inboxPill = el('span', { className: 'side-pill', hidden: true });

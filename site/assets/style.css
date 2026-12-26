@@ -962,11 +962,10 @@ dialog.tall .dlg-frame { aspect-ratio: 9 / 16; }
 }
 .comm-hero-card h2 { margin: 8px 0 0; font-size: var(--t-h2); font-weight: 900; letter-spacing: -.03em; }
 .comm-hero-card p { margin: 8px 0 0; font-size: var(--t-body); color: rgba(255, 255, 255, .82); max-width: 54ch; }
-.hub-badge {
-  display: inline-block; padding: 3px 9px; border-radius: 4px;
-  background: var(--accent); color: var(--accent-ink);
-  font-size: var(--t-xs); font-weight: 900; letter-spacing: .04em;
-}
+/* 관리자 표시: 파란 동그라미 체크. 홈페이지 색을 바꿔도 파란색 그대로입니다. */
+.staff-mark { display: inline-block; flex: none; width: 1.15em; height: 1.15em; color: #1d8bf1; vertical-align: -.2em; }
+.staff-mark svg { display: block; width: 100%; height: 100%; }
+h2 > .staff-mark, strong > .staff-mark { margin-left: 5px; }
 
 .quick-grid {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
