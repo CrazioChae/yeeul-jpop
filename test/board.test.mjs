@@ -274,6 +274,10 @@ test('최근 글과 오래된 글을 다시 읽는 때가 달라도 빠뜨리지
     for (const title of ['고친 오래된 글', '다시 쓴 오래된 글', '글 -3']) assert.ok(search.some((x) => x.title === title), `${name}: ${title}`);
     db.posts.splice(db.posts.findIndex((x) => x.title === '글 -3'), 1);
     assert.equal(files(await sync(db.api, again(got), { full, whole, now: now + 3e5 }))['board-search'].length, db.posts.length, `${name}: 지우기만 했을 때`);
+    // 새 글 하나로 최근 글 하나가 밀려나는 사이에 오래된 글 하나를 지움
+    const one = again(await sync(db.api, null, { now: now + 6e5 })), deep = files(one)['board-search'].filter((x) => x.board === 'user')[POSTS + 80].id;
+    db.posts.push(post(-15)); db.posts.splice(db.posts.findIndex((x) => x.id === deep), 1);
+    assert.deepEqual(files(await sync(db.api, one, { full, whole, now: now + 9e5 }))['board-search'].map((x) => x.id).sort(), db.posts.map((x) => x.id).sort(), `${name}: 밀려난 글`);
   }
 });
 test('한 글을 지우는 사이에 다른 글을 다시 보여 개수가 같아도 알아챈다', async () => {

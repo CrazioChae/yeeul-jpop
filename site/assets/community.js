@@ -77,6 +77,8 @@ export function draw() {
   // 거를 때는 아직 불러오지 않은 글도 검색용 목록에서 찾습니다. 줄은 보이는 것만 만듭니다.
   const wide = mine && !!(tag || q) && feed.older && !!feed.find;
   if (wide && feed.all === null) feed.find();
+  // 목록에 다 담지 못했거나, 목록이 늦어 지금까지 불러온 글과 이어지지 않으면 "글 더 보기"를 함께 둡니다.
+  const gap = wide && Array.isArray(feed.all) && (feed.cut || !feed.all.length || feed.all[0].id > feed.last);
   if (wide && Array.isArray(feed.all)) { const ids = new Set(rows.map((r) => r.dataset.id)); hit.push(...feed.all.filter((x) => x.id > feed.last && !ids.has(x.id) && finds(x, q, tag))); }
   const last = Math.max(1, Math.ceil(hit.length / PAGE));
   page = Math.min(page, last);
@@ -86,7 +88,7 @@ export function draw() {
   if (more.length !== had.length || more.some((r, i) => r !== had[i])) { had.forEach((r) => r.remove()); more.forEach(guard); listEl.append(...more); }
   // 이 쪽에 들어갈 글이 더 있으면 불러옵니다. 거르는 중에는 전부 뒤지지 않도록 단추로 묻습니다.
   const wants = mine && !!feed.next && page === last;
-  moreBtn.hidden = !(wants && (tag || q) && (!wide || feed.all === false || feed.cut));
+  moreBtn.hidden = !(wants && (tag || q) && (!wide || feed.all === false || gap));
   if (mine && feed.next && !tag && !q && (now.length < PAGE || now.at(-1).dataset.key <= feed.oldest)) feed.next();
   empty.hidden = hit.length > 0 || (mine && !!feed.failed);
   empty.textContent = wide && feed.all === 'wait' ? BOARD.t['알림/불러오는 중'] : rows.length || !mine ? TXT.none : BOARD.t[feed.ready ? feed.none : '알림/불러오는 중'];

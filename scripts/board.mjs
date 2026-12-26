@@ -78,7 +78,7 @@ export async function sync(api, old, { full = !old, whole = full || !old.older, 
   };
   // 최근 글(near) 다음의 오래된 글. 지우거나 숨긴 글을 검색에서 빼도록, 확인할 때마다 개수를 맞춥니다.
   const rest = async (board, near) => {
-    const last = near.at(-1)?.id, known = whole ? [] : [...full ? [] : old.posts, ...old.older].filter((x) => x.board === board && x.id > last);
+    const last = near.at(-1)?.id, known = whole ? [] : [...old.posts, ...old.older].filter((x) => x.board === board && x.id > last);
     // 최근 글을 지운 바로 뒤에는 최근 글이 POSTS보다 조금 적을 수 있습니다. 그래서 처음부터 읽을 때는 개수만 보고 멈추지 않습니다.
     if (!last || (near.length < POSTS && !known.length && !whole)) return [];
     const where = { ...shown, board };
