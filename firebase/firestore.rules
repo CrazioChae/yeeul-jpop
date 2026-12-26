@@ -5,6 +5,8 @@ service cloud.firestore {
   match /databases/{db}/documents {
     function me() { return request.auth.uid; }
     function google() { return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com'; }
+    // 홈페이지 파일을 만드는 자동 실행(scripts/board.mjs)의 계정. 누구나 보는 글, 댓글, 사진과 디자인을 읽기만 합니다. 주소는 scripts/robot.mjs와 같아야 합니다.
+    function robot() { return request.auth != null && request.auth.token.firebase.sign_in_provider == 'password' && request.auth.token.email == 'board-sync@yeeul-home.firebaseapp.com'; }
     function admin() { return google() && exists(/databases/$(db)/documents/admins/$(me())); }
     function user() { return get(/databases/$(db)/documents/users/$(me())).data; }
     // Google 계정마다 하나인 값. 탈퇴하고 다시 로그인하면 계정 번호(uid)가 바뀌므로, 이용 제한과 탈퇴 기록은 되돌릴 수 없게 바꾼 이 값으로 구분합니다.
@@ -58,7 +60,7 @@ service cloud.firestore {
     // 이번에 쓰는 문서(what)를 회원 기록에 하나만 적게 합니다. 이 확인이 없으면 한 번의 요청에 여러 개를 담아 20초 제한과 하루 개수를 피할 수 있습니다.
     function stamped(what) { return getAfter(/databases/$(db)/documents/users/$(me())).data.lastAt == request.time && getAfter(/databases/$(db)/documents/users/$(me())).data.lastId == what; }
 
-    // 글과 댓글에 공통: 본인 별명, 처음에는 신고 0건, 20초에 하나
+    // 글과 댓글에 공통: 본인 별명, 처음에는 신고 0건. 간격과 하루 개수는 회원 기록(users)에서 봅니다.
     function validNew(what, d) {
       return d.uid == me() && d.name == user().name && user().key == myKey() && d.staff == admin() && okLevel(d)
         && d.hidden == false && d.reports == 0 && stamped(what);
@@ -68,10 +70,11 @@ service cloud.firestore {
       return admin() && d.get('board', '') == 'news' && d.createdAt is timestamp && d.createdAt > request.time && d.createdAt < request.time + duration.value(31, 'd')
         && 9999999999999 - int(id[0:13]) == d.createdAt.toMillis();
     }
-    // 숨기지 않은 글은 로그인하지 않아도 봅니다. 숨긴 글은 쓴 사람과 관리자만 봅니다.
-    function canRead() { return resource.data.hidden == false || (google() && (resource.data.uid == me() || admin())); }
-    // 한 번에 너무 많이 읽어 무료 한도를 다 쓰지 못하게 합니다.
-    function canList() { return canRead() && request.query.limit <= 100; }
+    // 저장소는 로그인한 사람만 읽습니다. 로그인하지 않은 방문자는 홈페이지 파일(site/assets/board-file.js)을 봅니다. 방문자가 많거나 되풀이해 읽어도 무료 한도를 쓰지 않습니다.
+    // 숨긴 글은 쓴 사람과 관리자만 봅니다.
+    function canRead() { return ((google() || robot()) && resource.data.hidden == false) || (google() && (resource.data.uid == me() || admin())); }
+    // 한 번에 너무 많이 읽어 무료 한도를 다 쓰지 못하게 합니다. 자동 실행은 개수를 셀 때 제한 없이 셉니다.
+    function canList() { return canRead() && (robot() || request.query.limit <= 100); }
     // 신고: 한 사람이 한 번, 숫자는 1씩만. valid는 가입하고 24시간이 지난 회원의 신고만 센 수이고, 세 번째에서 숨깁니다. 새 계정을 여러 개 만들어 남의 글을 숨기지 못하게 합니다. 운영자 글은 숨기지 않습니다.
     function isReport(col, id) {
       let was = resource.data.get('valid', 0);
@@ -135,7 +138,7 @@ service cloud.firestore {
     // 글에 넣은 사진: 문서 번호는 "글 번호_순서"입니다. 글을 올릴 때만 함께 올리고, 숨긴 글의 사진은 쓴 사람과 관리자만 봅니다. 한 장은 250KB까지입니다.
     match /photos/{id} {
       function post() { return /databases/$(db)/documents/posts/$(id[0:21]); }
-      allow get: if get(post()).data.hidden == false || (google() && (resource.data.uid == me() || admin()));
+      allow get: if ((google() || robot()) && get(post()).data.hidden == false) || (google() && (resource.data.uid == me() || admin()));
       allow create: if google() && id.matches('^[0-9]{13}[A-Za-z0-9]{8}_[0-2]$') && !exists(post())
         && getAfter(post()).data.uid == me() && int(id[22:23]) < getAfter(post()).data.photos
         && request.resource.data.keys().hasOnly(['uid', 'data', 'createdAt']) && request.resource.data.uid == me()
@@ -183,29 +186,33 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['name', 'key', 'joinedAt', 'lastAt']) && request.resource.data.key == myKey()
         && okName(request.resource.data.name)
         && request.resource.data.joinedAt == request.time && request.resource.data.lastAt == request.time;
-      // 글, 댓글, 고치기: 20초에 하나, 하루 60개까지(가입하고 24시간 동안은 20개). 관리자는 세지 않습니다. 숫자는 limit.js와 같아야 합니다.
+      // 관리자는 아래의 횟수와 간격 제한을 받지 않습니다. 숫자는 limit.js와 같아야 합니다.
+      // 글, 댓글, 고치기: 20초에 하나, 하루 60개까지(가입하고 24시간 동안은 20개). 글은 한 시간에 하나이고, 올린 때를 postAt에 적습니다.
       allow update: if google() && uid == me()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastAt', 'lastId', 'wDay', 'wN'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastAt', 'lastId', 'wDay', 'wN', 'postAt'])
+        && (request.resource.data.lastId.matches('^posts_.*')
+          ? request.resource.data.postAt == request.time && (admin() || !('postAt' in resource.data) || resource.data.postAt < request.time - duration.value(1, 'h'))
+          : !('postAt' in request.resource.data.diff(resource.data).affectedKeys()))
         && request.resource.data.lastAt == request.time && request.resource.data.lastId is string && request.resource.data.lastId.size() <= 40
         && (admin() || (resource.data.lastAt < request.time - duration.value(20, 's') && counted('wDay', 'wN', resource.data.joinedAt > request.time - duration.value(1, 'd') ? 20 : 60)));
       // 좋아요: 하루 100번까지. 거두는 것은 세지 않습니다.
       allow update: if member() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeAt', 'likeId', 'lDay', 'lN'])
-        && request.resource.data.likeAt == request.time && request.resource.data.likeId is string && request.resource.data.likeId.size() == 21 && counted('lDay', 'lN', 100);
+        && request.resource.data.likeAt == request.time && request.resource.data.likeId is string && request.resource.data.likeId.size() == 21 && (admin() || counted('lDay', 'lN', 100));
       // 신고: 하루 10번까지
       allow update: if member() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reportAt', 'reportId', 'rDay', 'rN'])
-        && request.resource.data.reportAt == request.time && request.resource.data.reportId is string && request.resource.data.reportId.size() <= 100 && counted('rDay', 'rN', 10);
+        && request.resource.data.reportAt == request.time && request.resource.data.reportId is string && request.resource.data.reportId.size() <= 100 && (admin() || counted('rDay', 'rN', 10));
       // 출석: 하루에 한 번 1씩만 올립니다.
       allow update: if google() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['days', 'day'])
         && isToday(request.resource.data.day) && resource.data.get('day', 0) < request.resource.data.day && request.resource.data.days == resource.data.get('days', 0) + 1;
       // 별명 바꾸기: 30일에 한 번. 전에 쓰던 별명은 함께 내놓아야 합니다.
       allow update: if member() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'nameAt'])
-        && request.resource.data.nameAt == request.time && (!('nameAt' in resource.data) || resource.data.nameAt < request.time - duration.value(30, 'd'))
+        && request.resource.data.nameAt == request.time && (admin() || !('nameAt' in resource.data) || resource.data.nameAt < request.time - duration.value(30, 'd'))
         && okName(request.resource.data.name)
         && (nameKey(request.resource.data.name) == nameKey(resource.data.name) || !existsAfter(/databases/$(db)/documents/names/$(nameKey(resource.data.name)))
           || getAfter(/databases/$(db)/documents/names/$(nameKey(resource.data.name))).data.uid != me());
       // 새 댓글 알림을 확인한 때. 되풀이해 쓰지 못하게 5분에 한 번만 받습니다.
       allow update: if google() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seenAt']) && request.resource.data.seenAt == request.time
-        && (!('seenAt' in resource.data) || resource.data.seenAt < request.time - duration.value(5, 'm'));
+        && (admin() || !('seenAt' in resource.data) || resource.data.seenAt < request.time - duration.value(5, 'm'));
       // 이 값을 두기 전에 가입한 사람은 다음에 로그인할 때 채웁니다.
       allow update: if google() && uid == me() && !('key' in resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['key']) && request.resource.data.key == myKey();
@@ -255,51 +262,54 @@ service cloud.firestore {
       allow delete: if admin() || (google() && key == myKey() && !active(resource.data));
     }
 
-    // 협업 문의: 누구나 보낼 수 있고 관리자만 봅니다. 장난으로 가득 차지 않게 전체에서 20초에 하나, 하루 100개만 받습니다.
+    // 협업 문의(contact)와 제보(tip): 로그인한 사람이 종류마다 하루에 한 번 보내고 관리자만 봅니다. 로그인하지 않은 사람은 메일로 보냅니다.
+    // 보낸 때와 문서 번호를 gate에 사람마다 적습니다. 문서 번호가 같아야 하므로 한 번의 요청에 하나만 보낼 수 있습니다.
+    function gatePath(kind) { return /databases/$(db)/documents/gate/$(kind + '_' + myKey()); }
+    function sent(kind, id) { return google() && !banned() && getAfter(gatePath(kind)).data.at == request.time && getAfter(gatePath(kind)).data.id == id; }
     match /contacts/{id} {
       allow read, delete: if admin();
-      allow create: if request.resource.data.keys().hasOnly(['name', 'company', 'email', 'tel', 'type', 'message', 'state', 'createdAt'])
+      allow create: if sent('contact', id) && request.resource.data.keys().hasOnly(['name', 'company', 'email', 'tel', 'type', 'message', 'state', 'createdAt'])
         && len(request.resource.data.name, 50) && len(request.resource.data.message, 3000)
         && request.resource.data.email is string && request.resource.data.email.size() <= 120 && request.resource.data.email.matches('^[^\\s@,;<>"]+@[^\\s@,;<>"]+[.][^\\s@,;<>"]+$')
         && request.resource.data.company is string && request.resource.data.company.size() <= 80
         && request.resource.data.tel is string && request.resource.data.tel.size() <= 30
         && request.resource.data.type is string && request.resource.data.type.size() <= 30
-        && request.resource.data.state == 'new' && request.resource.data.createdAt == request.time
-        && getAfter(/databases/$(db)/documents/gate/contact).data.at == request.time && getAfter(/databases/$(db)/documents/gate/contact).data.id == id;
+        && request.resource.data.state == 'new' && request.resource.data.createdAt == request.time;
       allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'doneAt'])
         && request.resource.data.state in ['new', 'read', 'done']
         && (request.resource.data.state == 'done' ? request.resource.data.doneAt == request.time : !('doneAt' in request.resource.data));
     }
-    // 제보: 누구나 보낼 수 있고 관리자만 봅니다. 협업 문의처럼 전체에서 20초에 하나, 하루 100개만 받습니다.
     match /tips/{id} {
       allow read, delete: if admin();
-      allow create: if request.resource.data.keys().hasOnly(['topic', 'link', 'note', 'state', 'createdAt'])
+      allow create: if sent('tip', id) && request.resource.data.keys().hasOnly(['topic', 'link', 'note', 'state', 'createdAt'])
         && len(request.resource.data.topic, 30) && len(request.resource.data.note, 1000)
         && request.resource.data.link is string && (request.resource.data.link == '' || okLink(request.resource.data.link))
-        && request.resource.data.state == 'new' && request.resource.data.createdAt == request.time
-        && getAfter(/databases/$(db)/documents/gate/tip).data.at == request.time && getAfter(/databases/$(db)/documents/gate/tip).data.id == id;
+        && request.resource.data.state == 'new' && request.resource.data.createdAt == request.time;
       allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'doneAt'])
         && request.resource.data.state in ['new', 'read', 'done']
         && (request.resource.data.state == 'done' ? request.resource.data.doneAt == request.time : !('doneAt' in request.resource.data));
     }
-    // 마지막으로 문의(contact)와 제보(tip)를 받은 때, 그 문서 번호(id), 오늘(day) 받은 수(n). 보내는 화면이 몇 번째인지 알아야 해서 누구나 읽습니다.
+    // 협업 문의와 제보를 마지막으로 보낸 때(at), 그 문서 번호(id), 한국 날짜(day). 문서 번호는 "종류_되돌릴 수 없게 바꾼 Google 계정 값"이라 탈퇴하고 다시 가입해도 이어서 셉니다. 하루가 지난 기록은 관리자가 들어올 때 지웁니다.
     match /gate/{name} {
-      allow get: if name in ['contact', 'tip'];
-      allow create, update: if name in ['contact', 'tip'] && request.resource.data.keys().hasOnly(['at', 'id', 'day', 'n']) && request.resource.data.at == request.time
-        && request.resource.data.id is string && request.resource.data.id.size() <= 40 && existsAfter(/databases/$(db)/documents/$(name + 's')/$(request.resource.data.id))
-        && (resource == null || resource.data.at < request.time - duration.value(20, 's')) && counted('day', 'n', 100);
+      function own() { return google() && name in ['contact_' + myKey(), 'tip_' + myKey()]; }
+      allow get: if own();
+      allow list: if admin() && request.query.limit <= 100;
+      allow create, update: if own() && request.resource.data.keys().hasOnly(['at', 'id', 'day']) && request.resource.data.at == request.time && isToday(request.resource.data.day)
+        && request.resource.data.id is string && request.resource.data.id.size() <= 40 && existsAfter(/databases/$(db)/documents/$(name.split('_')[0] + 's')/$(request.resource.data.id))
+        && (resource == null || resource.data.day < request.resource.data.day || admin());
+      allow delete: if admin() && resource.data.at < request.time - duration.value(1, 'd');
     }
 
-    // 홈페이지 디자인: 누구나 읽고 관리자만 바꿉니다.
+    // 홈페이지 디자인: 관리자만 바꿉니다. 방문자는 홈페이지 파일에 담긴 디자인을 봅니다.
     match /settings/design {
-      allow get: if true;
+      allow get: if google() || robot();
       allow create, update: if admin() && request.resource.data.keys().hasOnly(['json', 'prev', 'at']) && request.resource.data.at == request.time
         && len(request.resource.data.json, 1000) && len(request.resource.data.prev, 1000);
     }
 
-    // 긴급 잠금. 있으면 잠긴 것입니다. 글을 못 쓰는 까닭을 알려야 해서 누구나 읽습니다.
+    // 긴급 잠금. 있으면 잠긴 것입니다. 글을 못 쓰는 까닭을 알려야 해서 로그인한 사람은 읽습니다.
     match /settings/guard {
-      allow get: if true;
+      allow get: if google();
       allow create, update: if admin() && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time;
       allow delete: if admin();
     }
@@ -357,13 +367,14 @@ service cloud.firestore {
       allow delete: if admin();
     }
 
-    // 하루 방문자 수: 문서 번호는 1970년부터 센 한국 날짜입니다. 누구나 오늘 숫자를 1씩만 올리고 관리자만 봅니다.
-    // 무료 한도를 아끼려고 하루 5천 명까지만 셉니다. 숫자를 바꾸면 site/assets/visits.js의 MOST도 고칩니다.
+    // 하루 방문자 수: 문서 번호는 1970년부터 센 한국 날짜입니다. 숫자만 저장하고 관리자만 봅니다.
     match /visits/{day} {
       function today() { return day.matches('^[0-9]{5}$') && int(day) * 86400000 <= request.time.toMillis() + 32400000 && (int(day) + 1) * 86400000 > request.time.toMillis() + 32400000; }
       allow get: if admin();
-      allow create: if today() && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1;
-      allow update: if today() && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1 && request.resource.data.n <= 5000;
+      // 로그인한 사람이 그날 처음 들어와 출석을 셀 때만 함께 1 올립니다. 한 사람이 하루에 한 번입니다.
+      function first() { return google() && today() && get(/databases/$(db)/documents/users/$(me())).data.get('day', 0) < int(day) && getAfter(/databases/$(db)/documents/users/$(me())).data.day == int(day); }
+      allow create: if first() && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1;
+      allow update: if first() && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1;
     }
 
     // 관리자는 Firebase 콘솔에서만 정합니다.

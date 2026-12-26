@@ -3,7 +3,7 @@ const CDN = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
 
 import { desk } from './desk.js';
 import { dayNo } from './design.js';
-import { limits } from './limit.js';
+import { either, limits } from './limit.js';
 import { sweeper } from './sweep.js';
 
 export async function connect(config, onUser) {
@@ -34,14 +34,14 @@ export async function connect(config, onUser) {
     };
   };
 
-  // 처리방침에 적은 대로 7일이 지난 탈퇴 기록을 지웁니다.
-  const clean = async () => { const b = F.writeBatch(db); (await F.getDocs(F.query(F.collection(db, 'left'), F.where('at', '<', F.Timestamp.fromMillis(Date.now() - 7 * 864e5)), F.limit(100)))).forEach((d) => b.delete(d.ref)); await b.commit(); };
+  // 처리방침에 적은 대로 7일이 지난 탈퇴 기록(left)과 하루가 지난 문의 횟수 기록(gate)을 지웁니다.
+  const clean = async (col, days) => { const b = F.writeBatch(db); (await F.getDocs(F.query(F.collection(db, col), F.where('at', '<', F.Timestamp.fromMillis(Date.now() - days * 864e5)), F.limit(100)))).forEach((d) => b.delete(d.ref)); await b.commit(); };
 
   A.onAuthStateChanged(auth, async (u) => {
     if (!u) return onUser({ state: 'out' });
     try {
       const ok = (await F.getDoc(F.doc(db, 'admins', u.uid))).exists();
-      if (ok) clean().catch(() => {});
+      if (ok) for (const [col, days] of [['left', 7], ['gate', 1]]) clean(col, days).catch(() => {});
       onUser({ state: ok ? 'in' : 'denied', email: u.email, uid: u.uid });
     } catch { onUser({ state: 'error' }); }
   });
@@ -93,11 +93,13 @@ export async function connect(config, onUser) {
       const uid = auth.currentUser.uid, user = await F.getDoc(F.doc(db, 'users', uid)), now = F.serverTimestamp();
       if (!user.exists()) throw new Error('noName');
       const id = `${String(9999999999999 - (when ?? Date.now())).padStart(13, '0')}${[...crypto.getRandomValues(new Uint8Array(8))].map((n) => 'abcdefghijkmnpqrstuvwxyz23456789'[n % 32]).join('')}`;
-      const stamp = await limits(F, db).write(uid, `posts_${id}`, true), batch = F.writeBatch(db);
-      batch.set(F.doc(db, 'posts', id), { uid, name: user.data().name, staff: true, board: 'news', title, tag, body, sources, ...(cover && { cover }), createdAt: when ? F.Timestamp.fromMillis(when) : now, hidden: false, reports: 0 });
-      batch.update(user.ref, stamp);
-      if (draft?.id) batch.update(F.doc(db, 'drafts', draft.id), { state: 'posted', doneAt: now, ...(when && { post: id }) });
-      await batch.commit();
+      await either(await limits(F, db).write(uid, `posts_${id}`, true), async (stamp) => {
+        const batch = F.writeBatch(db);
+        batch.set(F.doc(db, 'posts', id), { uid, name: user.data().name, staff: true, board: 'news', title, tag, body, sources, ...(cover && { cover }), createdAt: when ? F.Timestamp.fromMillis(when) : now, hidden: false, reports: 0 });
+        batch.update(user.ref, stamp);
+        if (draft?.id) batch.update(F.doc(db, 'drafts', draft.id), { state: 'posted', doneAt: now, ...(when && { post: id }) });
+        await batch.commit();
+      });
     },
     // 예약한 소식. 먼저 올라갈 것부터 보입니다.
     booked: async () => (await F.getDocs(F.query(F.collection(db, 'posts'), F.where('hidden', '==', false), F.where('board', '==', 'news'), F.orderBy(F.documentId()), F.endAt(String(9999999999999 - Date.now()).padStart(13, '0')), F.limit(100)))).docs.map((d) => ({ id: d.id, ...d.data(), at: d.data().createdAt.toDate() })).reverse(),

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createPublicKey, verify } from 'node:crypto';
 import test from 'node:test';
 import { lock } from '../site/assets/desk.js';
-import { unique } from '../scripts/news.mjs';
+import { sameWork, unique } from '../scripts/news.mjs';
 import { plan } from '../scripts/news-watch.mjs';
 import { newPushKey, publicOf, seal, unlock, vapid } from '../scripts/push.mjs';
 
@@ -38,6 +38,16 @@ test('초안을 만들 때', () => {
   assert.deepEqual(p('12:00', { ask: at('11:00') }), { ask: at('11:00') }, '오래된 요청');
   assert.deepEqual(p('12:00', { ask: at('11:59'), off: true }), { ask: at('11:59') }, '쉬는 중의 요청');
   assert.deepEqual(p('12:00', { ask: at('11:59'), busy: true }), {});
+});
+
+test('같은 아티스트의 같은 곡은 기록이 달라도 겹친다', () => {
+  const artists = 'Mrs. GREEN APPLE, back number, Vaundy, 요네즈 켄시(米津玄師)', done = ['《 back number「クリスマスソング」, 5년 연속 1위🎄 》', '《요네즈 켄시 「IRIS OUT」 1위》'];
+  assert.equal(sameWork('back number의 「クリスマスソング」가 유튜브 최다 재생으로 등재됐다.', done, artists), done[0]);
+  assert.equal(sameWork('Back Number 『クリスマス ソング』 새 영상', done, artists), done[0], '띄어쓰기와 따옴표가 달라도');
+  assert.equal(sameWork('米津玄師「IRIS OUT」 3억 회', done, artists), done[1], '원래 이름으로 적어도');
+  assert.equal(sameWork('back number 「水平線」 6억 회', done, artists), '', '다른 곡');
+  assert.equal(sameWork('Vaundy가 「クリスマスソング」를 불렀다', done, artists), '', '다른 아티스트');
+  assert.equal(sameWork('back number 공연 소식', done, artists), '');
 });
 
 test('이미 다룬 소식을 뺀다', async () => {

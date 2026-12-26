@@ -756,6 +756,8 @@ dialog.tall .dlg-frame { aspect-ratio: 9 / 16; }
 .tool label { display: grid; gap: 6px; font-weight: 800; font-size: var(--t-sm); }
 .tool label small { font-weight: 600; color: var(--ink-soft); }
 .tool .btn-row { margin-top: 2px; }
+.tool .form-note { margin: 0; font-size: var(--t-sm); line-height: 1.6; color: var(--ink-soft); }
+.tool .form-note a { color: var(--accent-text); font-weight: 700; }
 .must { padding: 2px 7px; border-radius: 4px; background: var(--accent); color: var(--accent-ink); font-size: 11.5px; font-style: normal; font-weight: 800; }
 .cagree { padding: 14px 16px; border: 1.5px solid var(--paper-line); border-radius: 10px; }
 .cagree p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.6; color: var(--ink-soft); }

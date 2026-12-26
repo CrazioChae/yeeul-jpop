@@ -1,5 +1,5 @@
 import { dayNo } from './design.js';
-import { limits, trusted } from './limit.js';
+import { either, limits, trusted } from './limit.js';
 import { sweeper } from './sweep.js';
 // 게시판 로그인과 저장(Firebase). 읽기는 board-read.js가 합니다. 이용자가 동의 칸을 누르거나 전에 로그인한 적이 있을 때만 불러옵니다.
 const CDN = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
@@ -16,7 +16,7 @@ export async function connect(config, onUser) {
 
   const WAIT = 7 * 864e5; // 탈퇴한 뒤 다시 가입할 수 없는 기간. firestore.rules와 같아야 합니다.
   let blocked = false;
-  let me = null; // { uid, name, admin, seen, joined, days, nameAt }
+  let me = null; // { uid, name, admin, seen, joined, days, nameAt, postAt }
   const ref = (col, id) => F.doc(db, col, id);
   const own = () => auth.currentUser.uid;
   const now = F.serverTimestamp;
@@ -41,11 +41,13 @@ export async function connect(config, onUser) {
     }
   };
 
-  // 출석: 한국 날짜로 하루에 한 번 1을 더합니다. 기기의 날짜가 틀리면 저장소가 거절하고, 다음에 다시 셉니다.
-  const attend = async (uid, x) => {
-    const day = Number(dayNo()), days = x.days ?? 0;
+  // 출석: 한국 날짜로 하루에 한 번 1을 더하고, 그날의 방문자 수도 함께 1 올립니다. 관리자는 방문자로 세지 않습니다. 기기의 날짜가 틀리면 저장소가 거절하고, 다음에 다시 셉니다.
+  const attend = async (uid, x, admin) => {
+    const day = Number(dayNo()), days = x.days ?? 0, batch = F.writeBatch(db);
     if (x.day >= day) return days;
-    try { await F.updateDoc(ref('users', uid), { days: days + 1, day }); return days + 1; } catch (e) { console.warn(e.code); return days; }
+    batch.update(ref('users', uid), { days: days + 1, day });
+    if (!admin) batch.set(ref('visits', String(day)), { n: F.increment(1) }, { merge: true });
+    try { await batch.commit(); return days + 1; } catch (e) { console.warn(e.code); return days; }
   };
   const minePosts = () => [F.where('uid', '==', me.uid), F.where('hidden', '==', false)];
   // 댓글에 그 글의 제목을 붙입니다. 지웠거나 숨긴 글이면 제목이 없습니다.
@@ -63,7 +65,7 @@ export async function connect(config, onUser) {
     try {
       const key = await keyOf(u);
       const [user, ban, admin] = await Promise.all([F.getDoc(ref('users', u.uid)), F.getDoc(ref('bans', key)), F.getDoc(ref('admins', u.uid))]);
-      if (user.exists()) me = { uid: u.uid, name: user.data().name, admin: admin.exists(), seen: (user.data().seenAt ?? user.data().joinedAt)?.toMillis() ?? 0, joined: user.data().joinedAt.toDate(), nameAt: user.data().nameAt?.toDate() ?? null, days: user.data().days ?? 0 };
+      if (user.exists()) me = { uid: u.uid, name: user.data().name, admin: admin.exists(), seen: (user.data().seenAt ?? user.data().joinedAt)?.toMillis() ?? 0, joined: user.data().joinedAt.toDate(), nameAt: user.data().nameAt?.toDate() ?? null, postAt: user.data().postAt?.toDate() ?? null, days: user.data().days ?? 0 };
       if (me && !user.data().key) await F.updateDoc(user.ref, { key });
       // 별명을 겹치지 않게 하기 전에 가입한 사람은 이때 별명을 맡아 둡니다.
       if (me) F.getDoc(nameRef(me.name)).then((d) => d.exists() || F.setDoc(d.ref, { uid: u.uid })).catch(() => {});
@@ -82,7 +84,7 @@ export async function connect(config, onUser) {
       const stop = ban.exists() && (ban.data().until?.toDate() ?? 'ever');
       const banned = stop === 'ever' || stop > new Date();
       if (stop && !banned) F.deleteDoc(ban.ref).catch(() => {});
-      if (me && !banned) me.days = await attend(u.uid, user.data());
+      if (me && !banned) me.days = await attend(u.uid, user.data(), me.admin);
       onUser(banned ? { state: 'banned', until: stop === 'ever' ? null : stop, sent: 'appeal' in ban.data(), joined: user.exists() } : me ? { state: 'in', me } : { state: 'new' });
     } catch { onUser({ state: 'error' }); }
   });
@@ -90,6 +92,7 @@ export async function connect(config, onUser) {
   const store = {
     login: () => A.signInWithPopup(auth, provider),
     logout: () => A.signOut(auth),
+    token: () => auth.currentUser?.getIdToken(),
     async join(name) {
       const used = async () => (await F.getDocFromServer(nameRef(name))).exists();
       if (await used()) throw new Error('taken');
@@ -98,18 +101,37 @@ export async function connect(config, onUser) {
       batch.set(nameRef(name), { uid: own() });
       // 확인하는 사이에 다른 사람이 먼저 쓴 별명이면 저장소가 거절합니다.
       try { await batch.commit(); } catch (e) { throw await used().catch(() => false) ? new Error('taken') : e; }
-      me = { uid: own(), name, admin: (await F.getDoc(ref('admins', own()))).exists(), seen: Date.now(), joined: new Date(), nameAt: null, days: await attend(own(), {}) };
+      const admin = (await F.getDoc(ref('admins', own()))).exists();
+      me = { uid: own(), name, admin, seen: Date.now(), joined: new Date(), nameAt: null, postAt: null, days: await attend(own(), {}, admin) };
       onUser({ state: 'in', me });
     },
     hidden: async () => [...await rows('posts', F.where('hidden', '==', true), F.limit(50)), ...await rows('comments', F.where('hidden', '==', true), F.limit(50))],
     async add({ parent, replyTo, to = [], title, body, tag, video, photos = [], thumb, lv }) {
       const col = parent ? 'comments' : 'posts', t = Date.now();
       const id = `${String(parent ? t : 9999999999999 - t).padStart(13, '0')}${rand()}`;
-      const stamp = await limit.write(me.uid, `${col}_${id}`, me.admin), batch = F.writeBatch(db);
-      batch.set(ref(col, id), { uid: me.uid, name: me.name, staff: me.admin, ...(lv && { lv }), ...(parent ? { parent, ...(replyTo && { replyTo }), ...(to.length && { to }) } : { board: 'user', title, tag, ...(video && { video }), ...(photos.length && { photos: photos.length, ...(thumb && { thumb: F.Bytes.fromUint8Array(thumb) }) }) }), body, createdAt: now(), hidden: false, reports: 0 });
-      photos.forEach((x, i) => batch.set(ref('photos', `${id}_${i}`), { uid: me.uid, data: F.Bytes.fromUint8Array(x), createdAt: now() }));
-      batch.update(ref('users', me.uid), stamp);
-      await batch.commit();
+      await either(await limit.write(me.uid, `${col}_${id}`, me.admin), async (stamp) => {
+        const batch = F.writeBatch(db);
+        batch.set(ref(col, id), { uid: me.uid, name: me.name, staff: me.admin, ...(lv && { lv }), ...(parent ? { parent, ...(replyTo && { replyTo }), ...(to.length && { to }) } : { board: 'user', title, tag, ...(video && { video }), ...(photos.length && { photos: photos.length, ...(thumb && { thumb: F.Bytes.fromUint8Array(thumb) }) }) }), body, createdAt: now(), hidden: false, reports: 0 });
+        photos.forEach((x, i) => batch.set(ref('photos', `${id}_${i}`), { uid: me.uid, data: F.Bytes.fromUint8Array(x), createdAt: now() }));
+        batch.update(ref('users', me.uid), stamp);
+        await batch.commit();
+      });
+      if (!parent) me.postAt = new Date();
+    },
+    // 협업 문의(contact)와 제보(tip). 한 사람이 종류마다 하루에 한 번 보냅니다. 관리자는 제한이 없습니다. 별명을 정하지 않아도 보낼 수 있습니다.
+    // 다시 가입해도 이어서 세도록 Google 계정을 되돌릴 수 없게 바꾼 값으로 기록합니다.
+    async sentToday(kind) {
+      if (me?.admin ?? (await F.getDoc(ref('admins', own()))).exists()) return false;
+      return (await F.getDocFromServer(ref('gate', `${kind}_${await keyOf(auth.currentUser)}`))).data()?.day >= Number(dayNo());
+    },
+    async send(kind, values) {
+      const id = rand() + rand() + rand(), batch = F.writeBatch(db);
+      batch.set(ref(`${kind}s`, id), { ...values, state: 'new', createdAt: now() });
+      batch.set(ref('gate', `${kind}_${await keyOf(auth.currentUser)}`), { at: now(), id, day: Number(dayNo()) });
+      try { await batch.commit(); } catch (e) {
+        // 새 규칙을 올리기 전에는 예전 모양으로 저장합니다. 새 규칙을 올린 뒤에는 지워도 됩니다.
+        if (e.code !== 'permission-denied' || await store.sentToday(kind).catch(() => false) || !await (await import('./send-old.js')).sendForm(config, `${kind}s`, kind, values)) throw e;
+      }
     },
     // 숨긴 글의 사진은 로그인한 관리자만 읽을 수 있어 여기서 읽습니다.
     photos: async (x) => (await Promise.all(Array.from({ length: x.photos ?? 0 }, (_, i) => F.getDoc(ref('photos', `${x.id}_${i}`))))).filter((d) => d.exists()).map((d) => `data:image/jpeg;base64,${d.data().data.toBase64()}`),
@@ -126,10 +148,10 @@ export async function connect(config, onUser) {
     async like(x, on) {
       const post = ref('posts', x.id), like = ref('likes', `${x.id}_${me.uid}`);
       // 여러 사람이 동시에 눌러도 숫자가 맞게, 지금 숫자를 읽고 바꿉니다. 바뀐 숫자를 돌려줍니다.
-      const user = ref('users', me.uid), strict = on && await limit.strict();
+      const user = ref('users', me.uid);
       return F.runTransaction(db, async (tx) => {
         const n = ((await tx.get(post)).data().likes ?? 0) + (on ? 1 : -1);
-        if (strict) tx.update(user, limit.like((await tx.get(user)).data(), x.id));
+        if (on) tx.update(user, limit.like((await tx.get(user)).data(), x.id, me.admin));
         if (on) tx.set(like, { uid: me.uid, createdAt: now() }); else tx.delete(like);
         tx.update(post, { likes: n, hot: n >= 3 }); // 3은 board.js의 HOT, firestore.rules와 같아야 합니다.
         return n;
@@ -189,15 +211,13 @@ export async function connect(config, onUser) {
     async report(x) {
       const id = `${x.col}_${x.id}_${me.uid}`, target = ref(x.col, x.id), user = ref('users', me.uid);
       const [was, mine] = (await Promise.all([target, user].map((r) => F.getDocFromServer(r)))).map((d) => d.data());
-      const stamp = limit.report(mine, id), reports = was.reports + 1;
-      const save = (to, more) => { const batch = F.writeBatch(db); batch.set(ref('reports', id), { col: x.col, target: x.id, uid: me.uid, createdAt: now() }); batch.update(target, { reports, ...to }); if (more) batch.update(user, more); return batch.commit(); };
+      const stamp = limit.report(mine, id, me.admin), batch = F.writeBatch(db);
       // valid는 글을 숨기는 데 세는 신고입니다. 새 계정의 신고는 관리자에게만 보입니다.
       const counts = trusted(mine.joinedAt.toMillis()), valid = (was.valid ?? 0) + (counts ? 1 : 0);
-      try { await save({ valid, hidden: counts && valid >= 3 && !x.staff }, stamp); } catch (e) {
-        // 새 규칙을 올리기 전에는 예전 모양으로 저장합니다. 새 규칙을 올린 뒤에는 지워도 됩니다.
-        if (e.code !== 'permission-denied') throw e;
-        await save({ hidden: reports >= 3 && !x.staff });
-      }
+      batch.set(ref('reports', id), { col: x.col, target: x.id, uid: me.uid, createdAt: now() });
+      batch.update(target, { reports: was.reports + 1, valid, hidden: counts && valid >= 3 && !x.staff });
+      batch.update(user, stamp);
+      await batch.commit();
     },
     restore: (x) => F.updateDoc(ref(x.col, x.id), { hidden: false, reports: 0, ...(x.valid && { valid: 0 }) }),
     // days가 0이면 영구 제한입니다. 이미 제한한 사람이면 새 기간으로 바꾸고, 전에 보낸 제보는 지워집니다.

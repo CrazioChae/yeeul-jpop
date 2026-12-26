@@ -3,7 +3,7 @@ import { createCipheriv, createDecipheriv, createECDH, createHash, hkdfSync, ran
 import { firestore } from '../site/assets/design.js';
 
 const b64 = (x) => Buffer.from(x).toString('base64url'), un64 = (x) => Buffer.from(x, 'base64url');
-const SITE = 'https://craziochae.github.io/yeeul-jpop/';
+export const SITE = 'https://craziochae.github.io/yeeul-jpop/';
 // 알려진 알림 서버로만 보냅니다.
 const HOSTS = /(^|\.)(googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com|push\.apple\.com)$/;
 

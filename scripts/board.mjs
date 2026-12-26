@@ -1,46 +1,142 @@
-// 게시판 저장소(Firebase)가 멈췄을 때 보일 최근 글 목록을 site/data/board.json에 만듭니다. 화면에서는 board-read.js의 saved가 읽습니다.
-// 배포할 때(.github/workflows/site.yml)만 만들고 저장소에는 커밋하지 않습니다. 커밋하면 지운 글이 공개 기록에 계속 남습니다.
+// 게시판과 디자인을 홈페이지 파일로 옮깁니다(동기화). 로그인하지 않은 방문자는 저장소 대신 이 파일을 봅니다(site/assets/board-file.js).
+//   node scripts/board.mjs           바뀐 것만 읽어 site/data/board.json, board-talk.json에 저장. 홈페이지와 다르면 GITHUB_OUTPUT에 changed=true
+//   node scripts/board.mjs --check   바뀐 것이 있는지만 확인(5분마다, .github/workflows/live.yml)
+//   node scripts/board.mjs --photos  글의 사진을 site/data/board/에 저장(배포하기 바로 전)
+// 파일은 배포할 때만 만들고 저장소에는 커밋하지 않습니다. 커밋하면 지운 글이 공개 기록에 계속 남습니다.
 // 누구나 보는 글만 읽고, 회원 식별 번호와 신고 수는 넣지 않습니다.
-import { appendFile, readFile, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { reader } from '../site/assets/board-read.js';
+import { rest, soon } from '../site/assets/board-read.js';
+import { sanitize } from '../site/assets/design.js';
+import { robotToken } from './robot.mjs';
 
-const FILE = new URL('../site/data/board.json', import.meta.url);
-const KEEP = ['id', 'board', 'name', 'staff', 'lv', 'title', 'tag', 'body', 'video', 'photos', 'thumb', 'sources', 'cover', 'likes', 'pin', 'at', 'editedAt'];
+const DATA = new URL('../site/data/', import.meta.url);
+export const POSTS = 100; // 게시판마다 담는 글
+export const TALK = 500; // 담는 댓글
+const STEP = 8; // 이만큼 이하면 나누지 않고 바로 다시 읽습니다.
+const BUDGET = 5000; // 전체를 다시 읽는 데 하루에 쓰는 읽기 횟수
+const RUN = 18e5; // 자동 실행 간격(30분)
+const POST = ['id', 'board', 'name', 'staff', 'lv', 'title', 'tag', 'body', 'video', 'photos', 'thumb', 'sources', 'cover', 'likes', 'pin', 'at', 'editedAt'];
+const COMMENT = ['id', 'parent', 'replyTo', 'name', 'staff', 'lv', 'body', 'at'];
+const pick = (keys) => (x) => JSON.parse(JSON.stringify(Object.fromEntries(keys.filter((k) => x[k] != null).map((k) => [k, x[k]]))));
 
-export const trim = (x) => Object.fromEntries(KEEP.filter((k) => x[k] != null).map((k) => [k, x[k]]));
-// 좋아요 수만 달라졌을 때는 다시 배포하지 않습니다.
-export const same = (a, b) => { const flat = (xs) => JSON.stringify(xs.map((x) => ({ ...x, likes: 0 }))); return flat(a) === flat(b); };
-
-export async function recent(read, now = Date.now()) {
-  const got = await Promise.all(['user', 'news'].flatMap((board) => [read.list(null, board).then((x) => x.items), read.pins(board)]));
-  const posts = [...new Map(got.flat().map((x) => [x.id, x])).values()].filter((x) => x.at <= now).sort((a, b) => a.id.localeCompare(b.id));
-  return JSON.parse(JSON.stringify(posts.map(trim)));
+// 알고 있는 글(xs, 번호 순)을 저장소와 맞춥니다. 먼저 개수만 묻고, 다르면 반씩 나눠 어긋난 곳만 다시 읽습니다. 지우거나 숨긴 글과 다시 보인 글을 이렇게 찾습니다.
+async function mend(xs, from, before, { count, rows }) {
+  if (await count({ from, before, limit: xs.length + 1 }) === xs.length) return xs;
+  if (xs.length <= STEP) return rows({ from, before });
+  const half = xs.length >> 1, mid = xs[half].id;
+  return [...await mend(xs.slice(0, half), from, mid, { count, rows }), ...await mend(xs.slice(half), mid, before, { count, rows })];
 }
 
-// 저장할 목록과, 다시 배포해야 하는지를 정합니다. now는 방금 읽은 글, old는 지금 홈페이지에 있는 목록입니다. 읽지 못했으면 null, 홈페이지에 아직 없으면 old가 []입니다.
-export function choose(now, old) {
-  if (!now) return { posts: old, changed: false }; // 저장소가 멈춘 동안에는 있던 목록을 지킵니다.
-  return { posts: now, changed: !!old && !same(now, old) };
+// 저장소(api)에서 바뀐 것만 읽어 old를 고친 새 목록을 돌려줍니다. full이면 처음부터 다시 읽습니다.
+export async function sync(api, old, { full = !old, now = Date.now() } = {}) {
+  const post = pick(POST), comment = pick(COMMENT), shown = { hidden: false };
+  const list = async (board) => {
+    const where = { ...shown, board }, known = full ? [] : old.posts.filter((x) => x.board === board);
+    const rows = async (range) => (await api.rows('posts', where, { limit: POSTS, ...range })).map(post);
+    const all = () => rows({ from: soon(now) });
+    if (!known.length) return all();
+    const fresh = await rows({ from: soon(now), before: known[0].id });
+    if (fresh.length === POSTS) return fresh;
+    const kept = await mend(known, known[0].id, `${known.at(-1).id}0`, { rows, count: (range) => api.count('posts', where, range) });
+    // 글을 많이 지워 자리가 남으면 더 오래된 글로 채웁니다.
+    return known.length === POSTS && kept.length < POSTS * 0.9 ? all() : [...fresh, ...kept].slice(0, POSTS);
+  };
+  const talk = async () => {
+    const known = full ? [] : old.comments;
+    const rows = async (range) => (await api.rows('comments', shown, { limit: 100, ...range })).map(comment);
+    if (!known.length) {
+      const got = [];
+      for (let last; got.length < TALK;) {
+        const xs = await rows({ desc: true, ...(last && { after: last }) });
+        got.push(...xs);
+        if (xs.length < 100) break;
+        last = xs.at(-1).id;
+      }
+      return got.reverse().slice(-TALK);
+    }
+    const kept = await mend(known, known[0].id, `${known.at(-1).id}0`, { rows, count: (range) => api.count('comments', shown, range) });
+    const fresh = [];
+    for (let last = known.at(-1).id; ;) {
+      const xs = await rows({ after: last });
+      fresh.push(...xs);
+      if (xs.length < 100) break;
+      last = xs.at(-1).id;
+    }
+    return [...kept, ...fresh].slice(-TALK);
+  };
+  // 색인(firebase/firestore.indexes.json)이 없으면 고친 글은 전체를 다시 읽을 때 반영됩니다.
+  const edited = async () => (full ? [] : (await api.rows('posts', shown, { edited: new Date(Date.parse(old.at) - 6e4), limit: 100 }).catch((e) => { if (e.message !== 'board 400') throw e; console.warn('고친 글을 찾는 색인이 없습니다.'); return []; })).map(post));
+  const design = async () => { const d = await api.call('/settings/design'); return d && sanitize(JSON.parse(d.fields.json.stringValue)); };
+  const [user, news, comments, pins, edits, look] = await Promise.all([list('user'), list('news'), talk(), api.rows('posts', { ...shown, pin: true }, { limit: 10 }).then((xs) => xs.map(post)), edited(), design()]);
+  const newer = new Map([...edits, ...pins].map((x) => [x.id, x])), pinned = new Set(pins.map((x) => x.id));
+  const posts = [...user, ...news].map((x) => { const y = { ...newer.get(x.id) ?? x, pin: true }; if (!pinned.has(x.id)) delete y.pin; return y; });
+  return { at: new Date(now).toISOString(), design: look, posts, pins, comments };
 }
 
-async function main() {
+// 읽은 때만 다르면 같은 목록입니다. 칸의 순서는 보지 않습니다.
+const sorted = (x) => (Array.isArray(x) ? x.map(sorted) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, sorted(x[k])])) : x);
+export const same = (a, b) => { const flat = (x) => JSON.stringify(sorted({ ...x, at: 0 })); return !!a && !!b && flat(a) === flat(b); };
+// 좋아요 수, 별명, 말머리처럼 개수로 알 수 없는 것은 전체를 다시 읽어야 바뀝니다. 글이 늘어도 하루 BUDGET번 안에서 읽도록 간격을 벌립니다.
+export function due(old, now = Date.now()) {
+  if (!old) return true;
+  const gap = ((old.posts.length + old.comments.length) / BUDGET) * 864e5;
+  return gap <= RUN || Math.floor(now / gap) !== Math.floor((now - RUN) / gap);
+}
+// 화면이 읽는 모양: 댓글은 글을 펼칠 때만 받도록 따로 두고, 목록에는 글마다 개수만 넣습니다.
+export function files({ comments, ...x }) {
+  const talk = {};
+  for (const { parent } of comments) talk[parent] = (talk[parent] ?? 0) + 1;
+  return { board: { ...x, talk }, 'board-talk': comments };
+}
+
+const read = async (name) => JSON.parse(await readFile(new URL(`${name}.json`, DATA), 'utf8'));
+async function main(mode) {
   const { firebase, board } = JSON.parse(await readFile(new URL('../channel.config.json', import.meta.url), 'utf8'));
   if (!board?.open || !firebase?.projectId) return console.log('게시판을 열지 않아 만들지 않았습니다.');
   const [owner, repo] = (process.env.GITHUB_REPOSITORY ?? '').split('/');
-  const live = async () => {
-    if (!repo) return null;
-    const res = await fetch(`https://${owner}.github.io/${repo}/data/board.json?t=${Date.now()}`, { signal: AbortSignal.timeout(10000) });
-    if (res.status === 404) return [];
+  const site = async (path) => {
+    const res = await fetch(`https://${owner}.github.io/${repo}/data/${path}?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) });
+    if (res.status === 404) return null;
     if (!res.ok) throw new Error(`홈페이지 ${res.status}`);
-    return res.json();
+    return res;
   };
-  const miss = (what) => (e) => { console.warn(`${what} 읽지 못했습니다: ${e.message}`); return null; };
-  const { posts, changed } = choose(await recent(reader(firebase)).catch(miss('게시판을')), await live().catch(miss('지금 홈페이지의 목록을')));
-  if (!posts) return console.log('목록을 만들지 못했습니다.');
-  await writeFile(FILE, JSON.stringify(posts));
-  if (changed && process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, 'changed=true\n');
-  return console.log(`최근 글 ${posts.length}개를 저장했습니다.${changed ? ' 바뀐 글이 있어 다시 배포합니다.' : ''}`);
+  const refresh = process.env.BOARD_SYNC_TOKEN;
+  const token = refresh ? await robotToken(firebase, refresh).then((x) => { console.log('동기화 계정으로 읽습니다.'); return x; }, (e) => { console.warn(`동기화 계정으로 로그인하지 못했습니다: ${e.message}`); return null; }) : null;
+  const api = rest(firebase, () => token);
+  if (mode === '--photos') return photos(api, site);
+
+  const check = mode === '--check';
+  // 지금 홈페이지에 있는 목록. 처음이거나 홈페이지가 응답하지 않으면 없는 것으로 보고 저장소에서 모두 읽습니다.
+  const old = await Promise.all(['board', 'board-talk'].map(async (x) => (await site(`${x}.json`))?.json())).then(([x, comments]) => (x?.posts && comments ? { at: x.at, design: x.design, posts: x.posts, pins: x.pins, comments } : null)).catch((e) => { if (check) throw e; console.warn(`지금 홈페이지의 목록을 읽지 못했습니다: ${e.message}`); return null; });
+  const out = (line) => process.env.GITHUB_OUTPUT && appendFile(process.env.GITHUB_OUTPUT, `${line}\n`);
+  let now;
+  try { now = await sync(api, old, { full: !old || (!check && due(old)) }); } catch (e) {
+    if (!old) throw e; // 보일 것이 하나도 없으면 배포를 멈춰 지금 홈페이지를 지킵니다.
+    console.warn(`게시판을 읽지 못해 있던 목록을 그대로 씁니다: ${e.message}`);
+    await out('failed=true');
+    now = old;
+  }
+  const changed = !same(now, old);
+  if (changed) await out('changed=true');
+  if (!check) for (const [name, x] of Object.entries(files(now))) await writeFile(new URL(`${name}.json`, DATA), JSON.stringify(x));
+  return console.log(`글 ${now.posts.length}개, 댓글 ${now.comments.length}개. ${changed ? '바뀐 것이 있습니다.' : '바뀐 것이 없습니다.'}`);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await main();
+// 사진은 바뀌지 않으므로 홈페이지에 있던 것을 그대로 쓰고, 없는 것만 저장소에서 읽습니다.
+async function photos(api, site) {
+  const { posts, pins } = await read('board'), dir = new URL('board/', DATA), many = [...new Map([...posts, ...pins].map((x) => [x.id, x])).values()].filter((x) => x.photos);
+  await mkdir(dir, { recursive: true });
+  let fresh = 0;
+  while (many.length) {
+    await Promise.all(many.splice(0, 8).map(async (x) => {
+      const names = Array.from({ length: x.photos }, (_, i) => `${x.id}_${i}.jpg`);
+      const had = await Promise.all(names.map((name) => site(`board/${name}`).then(async (res) => res && Buffer.from(await res.arrayBuffer()), () => null)));
+      const got = had.every(Boolean) ? had : (await api.photos(x).catch((e) => { console.warn(`사진을 읽지 못했습니다: ${e.message}`); return []; })).map((data, i) => { if (data && !had[i]) fresh++; return had[i] ?? (data && Buffer.from(data, 'base64')); });
+      await Promise.all(got.map((data, i) => data && writeFile(new URL(names[i], dir), data)));
+    }));
+  }
+  console.log(`새 사진 ${fresh}장을 저장했습니다.`);
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await main(process.argv[2]);

@@ -5,8 +5,10 @@ node_modules/
 .news-off
 .news-work/
 
-# 게시판이 멈췄을 때 보일 최근 글. 지운 글이 공개 기록에 남지 않게 배포할 때만 만듭니다.
+# 로그인하지 않은 방문자에게 보일 게시판 글과 사진. 지운 글이 공개 기록에 남지 않게 배포할 때만 만듭니다.
 /site/data/board.json
+/site/data/board-talk.json
+/site/data/board/
 /.claude/
 
 # 채널주에게만 전달하는 문서. 공개 저장소에 올리지 않습니다.

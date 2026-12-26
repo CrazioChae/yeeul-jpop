@@ -1,11 +1,13 @@
 // 구글 로그인 게시판. 글은 누구나 보고, 로그인한 사람과 운영자가 글과 댓글을 씁니다. 목록은 community.js가 그립니다.
 // 아티스트 소식도 같은 모양으로 보입니다. 소식은 관리자 페이지에서 검수한 뒤 올립니다(admin.js).
-// 로그인은 account.js, 저장은 board-firebase.js, 읽기는 board-read.js, 권한은 firebase/firestore.rules가 맡습니다.
+// 로그인은 account.js, 저장은 board-firebase.js, 권한은 firebase/firestore.rules가 맡습니다.
+// 읽기는 로그인하면 저장소(board-read.js), 로그인하지 않으면 홈페이지 파일(board-file.js)입니다.
 import { board, boardOn, feeds, findVideo, focusIn, makeRow, openPanel, postNo, put, reveal, setHiddenMode, showTabs, topic } from './community.js';
 import { gate, gone, me, open, start, store, watch } from './account.js';
 import { MAX, shrink, tiny } from './photo.js';
 import { klipy, splitGifs } from './gif.js';
 import { suggestTag } from './tag.js';
+import { nextPost } from './limit.js';
 import { coverBox } from './cover-box.js';
 import { $, ask, badge, button, config, el, flag, fmt, levelOf, problem, run, say, staffMark, t, toast } from './ui.js';
 import { musicLinks } from './music.js';
@@ -25,7 +27,9 @@ const linkTo = (id) => `${location.pathname}?post=${id}`;
 // 목록과 글에 쓰는 하트와 말풍선
 const icon = (name) => el('span', { className: `bd-ico is-${name}`, ariaHidden: 'true' });
 const hint = (text) => el('span', { className: 'bd-sr', textContent: text });
-let read;
+let read, live, file; // read는 지금 읽는 곳: live(저장소) 또는 file(홈페이지 파일)
+let known; // 로그인했는지 알게 되면 끝나는 약속
+const settled = new Promise((ok) => { known = ok; });
 // 글과 댓글에 지금 출석 등급을 함께 적습니다.
 const add = async (x) => store.add({ ...x, lv: levelOf(me?.days ?? 0) });
 const field = (label, input) => el('label', {}, el('span', { textContent: label }), input);
@@ -170,11 +174,23 @@ function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done })
       },
     });
   }
+  // 한 시간 안에 글을 올렸으면 언제 다시 올릴 수 있는지 미리 알리고, 그때가 되면 안내를 지웁니다.
+  const wait = el('p', { className: 'bd-note', hidden: true });
+  let timer;
+  const tell = () => {
+    clearTimeout(timer);
+    const until = !me?.admin && nextPost(me?.postAt);
+    wait.hidden = !until;
+    if (!until) return;
+    wait.textContent = `${t('알림/글 간격이 모자랄 때')} ${fmt.format(until)}`;
+    timer = setTimeout(tell, until - Date.now() + 500);
+  };
+  tell();
   const topRow = el('div', { className: 'bd-composer-top' }, picker.group, hint);
   const foot = el('div', { className: 'bd-foot' },
     el('div', { className: 'bd-foot-left' }, photos.trigger, photos.input, rulesBtn),
     el('div', { className: 'bd-foot-right' }, cancel, ok));
-  const form = el('form', { className: 'bd-form bd-composer' }, topRow, title, body, el('p', { className: 'bd-lyrics' }, `${t('알림/가사 안내')} `, el('a', { href: '#lyrics-why', textContent: t('버튼/가사 설명 보기') })), photos.picks, foot, photos.note);
+  const form = el('form', { className: 'bd-form bd-composer' }, wait, topRow, title, body, el('p', { className: 'bd-lyrics' }, `${t('알림/가사 안내')} `, el('a', { href: '#lyrics-why', textContent: t('버튼/가사 설명 보기') })), photos.picks, foot, photos.note);
   form.addEventListener('paste', photos.paste);
   form.onsubmit = (e) => {
     e.preventDefault();
@@ -190,6 +206,7 @@ function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done })
       topic.clear();
       byHand = false;
       suggest();
+      tell();
       await done();
       say('알림/올린 뒤');
     });
@@ -417,9 +434,9 @@ board.shown = (rows, plain) => {
   hotOn = plain;
   drawHot();
   rows.forEach(({ dataset: { id } }) => {
-    if (counts.has(id) || !drawn.has(id) || drawn.get(id).saved) return;
+    if (counts.has(id) || !drawn.has(id)) return;
     counts.set(id, 0);
-    read.count(id).then((n) => { counts.set(id, n); drawn.get(id)?.(); }, (e) => { console.warn(e.message); });
+    drawn.get(id).from.count(id).then((n) => { counts.set(id, n); drawn.get(id)?.(); }, (e) => { console.warn(e.message); });
   });
 };
 
@@ -431,14 +448,14 @@ function postRow(x) {
     const n = counts.get(x.id);
     nums.replaceChildren(...[['heart', '버튼/좋아요', x.likes], ['talk', '칸 이름/댓글', n > 99 ? '99+' : n]].flatMap(([name, key, v]) => (v ? [el('span', {}, icon(name), hint(t(key)), String(v))] : [])));
   };
-  drawNums.saved = !!x.saved;
+  drawNums.from = x.saved ? file : read;
   drawn.set(x.id, drawNums);
   drawNums();
   const like = likeButton(x, drawNums), shareBtn = iconAction('share', t('버튼/공유'), () => share(x));
-  const expandedSet = new Set();
+  const expandedSet = new Set(), from = x.saved ? file : read;
 
   const load = async () => {
-    const xs = await read.comments(x.id);
+    const xs = await from.comments(x.id);
     countBadge.textContent = xs.length ? String(xs.length) : '';
     counts.set(x.id, xs.length);
     drawNums();
@@ -497,15 +514,9 @@ function postRow(x) {
   box.addEventListener('toggle', async () => {
     if (!box.open || done) return;
     done = true;
-    // 저장해 둔 글에는 댓글이 없고, 사진은 목록에 쓰는 작은 것만 있습니다.
-    if (x.saved) {
-      if (pics) drawPhotos(pics, { photos: async () => (x.thumb ? [`data:image/jpeg;base64,${x.thumb}`] : []) }, x);
-      comments.replaceChildren(el('li', { className: 'bd-empty', textContent: t('알림/저장해 둔 글의 댓글') }));
-      return;
-    }
     comments.replaceChildren(el('li', { className: 'bd-empty', textContent: t('알림/불러오는 중') }));
-    like.check().catch((e) => console.warn(e.code ?? e.message));
-    if (pics) drawPhotos(pics, read, x).catch((e) => { console.warn(e.message); done = false; pics.textContent = t('알림/사진을 불러오지 못했을 때'); });
+    if (!x.saved) like.check().catch((e) => console.warn(e.code ?? e.message));
+    if (pics) drawPhotos(pics, from, x).catch((e) => { console.warn(e.message); done = false; pics.textContent = t('알림/사진을 불러오지 못했을 때'); });
     if (x.video && !said.videos.some((v) => v.id === x.video)) findVideo(x.video).then((v) => v && video.replaceChildren(el('a', { href: `https://youtu.be/${v.id}`, target: '_blank', rel: 'noopener' }, el('img', { src: `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`, alt: '', width: 80, height: 45 }), el('span', { textContent: v.title }))));
     try { await load(); } catch (e) { console.warn(e.message); done = false; comments.replaceChildren(el('li', { className: 'bd-empty', textContent: t('알림/불러오지 못했을 때') })); }
   });
@@ -524,13 +535,19 @@ const show = (name, first = false) => {
 };
 async function load(name, { append = false, first = false } = {}) {
   const feed = feeds[name];
-  if (feed.loading) return;
+  if (feed.loading) return undefined;
   feed.loading = true;
+  await settled;
+  const from = read;
+  // 글 하나만 여는 주소면 그 글만 불러옵니다. 파일에 없으면 방금 올라온 글일 수 있습니다.
+  const one = async (src) => { const x = await src.get(postNo); feed.none = src === file ? '알림/파일에 글이 없을 때' : '알림/글을 볼 수 없을 때'; if (x) document.title = `${x.title} | ${document.title.split(' | ').at(-1)}`; return { items: x ? [x] : [] }; };
+  const fetchFrom = async (src) => {
+    const got = await Promise.all([postNo ? one(src) : src.list(append ? feed.last : null, name), append || postNo ? feed.pinned : src.pins(name), append || postNo || name !== 'user' ? feed.hots : src.hots()]);
+    [...got[0].items, ...got[1], ...got[2]].forEach((x) => { x.tag = tagNow[x.tag] ?? x.tag; });
+    return got;
+  };
   try {
-    // 글 하나만 여는 주소면 그 글만 불러옵니다.
-    const one = async () => { const x = await read.get(postNo); feed.none = '알림/글을 볼 수 없을 때'; if (x) document.title = `${x.title} | ${document.title.split(' | ').at(-1)}`; return { items: x ? [x] : [] }; };
-    const [got, pins, top] = await Promise.all([postNo ? one() : read.list(append ? feed.last : null, name), append || postNo ? feed.pinned : read.pins(name), append || postNo || name !== 'user' ? feed.hots : read.hots()]);
-    [...got.items, ...pins, ...top].forEach((x) => { x.tag = tagNow[x.tag] ?? x.tag; });
+    const [got, pins, top] = await fetchFrom(from);
     feed.pinned = pins;
     feed.hots = top;
     if (!append) counts.clear();
@@ -539,23 +556,33 @@ async function load(name, { append = false, first = false } = {}) {
     feed.oldest = got.oldest ? dayKey.format(got.oldest) : '';
     feed.next = got.more ? () => load(name, { append: true }) : null;
     feed.failed = feed.saved = false;
+    feed.from = from;
   } catch (e) {
     // 게시판 글을 못 불러와도 유튜브 글은 그대로 볼 수 있습니다.
     console.warn(e.message);
     feed.next = null;
-    // 처음부터 불러오지 못했으면 저장해 둔 최근 글을 보입니다. 이미 보이는 글이 있으면 그대로 둡니다.
-    const kept = feed.posts.length || feed.pinned.length ? [] : ((await read.saved?.().catch((err) => console.warn(err.message))) ?? []).filter((x) => (postNo ? x.id === postNo : boardOf(x) === name));
-    if (kept.length) {
-      kept.forEach((x) => { x.tag = tagNow[x.tag] ?? x.tag; });
-      Object.assign(feed, { posts: kept, pinned: postNo ? [] : kept.filter((x) => x.pin), saved: true });
+    // 저장소가 멈췄으면 홈페이지 파일에 있는 글을 읽기만 하게 보입니다. 저장소에서 읽어 둔 글이 있으면 그대로 둡니다.
+    if (live && from === live && feed.from !== live) {
+      const [got, pins, top] = await fetchFrom(file).catch((err) => { console.warn(err.message); return [{ items: [] }, [], []]; });
+      [...got.items, ...pins, ...top].forEach((x) => { x.saved = true; });
+      Object.assign(feed, { posts: got.items, pinned: pins, hots: top, saved: got.items.length > 0 });
     }
     feed.failed = !feed.saved;
   }
   feed.loading = false;
+  if (from !== read) return load(name, { first }); // 읽는 사이에 로그인 상태가 바뀌었으면 다시 읽습니다.
   const opening = postNo && !feed.ready;
   feed.ready = true;
   show(name, first);
   if (opening) $('#posts').scrollIntoView({ block: 'start', behavior: 'instant' }); // 주소로 연 글이 바로 보이게 합니다.
+  return undefined;
+}
+// 로그인하면 저장소에서, 로그아웃하면 홈페이지 파일에서 다시 읽습니다.
+function readFrom(src) {
+  const moved = read !== src;
+  read = src;
+  known();
+  if (moved) for (const name of Object.keys(feeds)) if (feeds[name].ready) load(name);
 }
 const syncHiddenTab = () => {
   const showTab = !!me?.admin && board.now === 'user' && !postNo;
@@ -636,6 +663,7 @@ if (hiddenTab) hiddenTab.onclick = () => toggleHidden();
 
 function onUser(u, was) {
   board.signed = !!me || u.state === 'banned'; // 로그인한 사람에게는 로그인 안내를 보이지 않습니다.
+  if (config) readFrom(['out', 'left'].includes(u.state) ? file : live);
   showTabs();
   syncHiddenTab();
   $('#board-news-go').hidden = board.now !== 'news' || !me?.admin;
@@ -671,8 +699,13 @@ if (boardOn) {
   board.signed = !!config && !!flag();
   showTabs();
   gone.after = () => load('user');
-  if (config) read = (await import('./board-read.js')).reader(config);
-  else read = await open();
+  if (config) {
+    const [{ reader }, { filed }] = await Promise.all([import('./board-read.js'), import('./board-file.js')]);
+    live = reader(config, () => store?.token());
+    read = file = filed();
+    // 전에 로그인한 기기면 로그인을 확인할 때까지 기다립니다. 오래 걸리면 파일을 먼저 보입니다.
+    if (flag()) setTimeout(known, 5000); else known();
+  } else { read = await open(); known(); }
   watch(onUser);
   start(view);
   change();

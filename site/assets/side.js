@@ -85,6 +85,9 @@ function draw(u) {
   return undefined;
 }
 
+// 예전에 방문자 수와 문의 간격을 세려고 기기에 남긴 날짜입니다. 이제 쓰지 않으므로 지웁니다.
+try { for (const key of ['yeeul-visit', 'yeeul-contact']) localStorage.removeItem(key); } catch { /* 저장소를 막아 둔 브라우저 */ }
+
 let watching = false;
 function show() {
   dlg.showModal();

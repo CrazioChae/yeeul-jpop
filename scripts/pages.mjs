@@ -3,7 +3,7 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { loadNotices, loadPosts } from './posts.mjs';
 import { inline, open, unused } from './text.mjs';
-import { readDesign, sanitize } from '../site/assets/design.js';
+import { sanitize } from '../site/assets/design.js';
 import { ics } from '../site/assets/cal-event.js';
 import { photo as ytPhoto } from './yt-post.mjs';
 
@@ -33,7 +33,8 @@ const fbConfig = ['apiKey', 'authDomain', 'projectId', 'appId'].every((x) => fir
 const boardConfig = board.open === true ? fbConfig : null;
 if (board.open === true && !fbConfig) throw new Error('channel.config.json: 게시판을 열려면 firebase의 값 4개를 모두 넣어 주세요.');
 // 기본 디자인은 theme에 있습니다. 배포할 때는 관리자 페이지에서 저장한 디자인을 미리 넣어 처음 온 사람에게도 깜박임 없이 보이게 합니다.
-const saved = fbConfig && process.env.GITHUB_ACTIONS ? await readDesign(fbConfig).catch((e) => console.warn(`디자인을 불러오지 못했습니다: ${e.message}`)) : null;
+// 저장한 디자인은 scripts/board.mjs가 먼저 가져옵니다.
+const saved = boardConfig && process.env.GITHUB_ACTIONS ? JSON.parse(await readFile(new URL('../site/data/board.json', import.meta.url), 'utf8')).design : null;
 const theme = sanitize(saved ?? themeCfg);
 // 협업 문의를 관리자 메일로 바로 보내는 주소입니다. 비어 있으면 방문자의 메일 앱을 엽니다. 켜는 방법은 contact/README.md에 있습니다.
 const contactUrl = contact.url?.trim() ?? '';
@@ -227,23 +228,24 @@ const reportFormHtml = `<div class="tool"><form id="rform">
 </label>
 <label><span>${c('제보 양식/주소 칸 이름')} <small>${c('제보 양식/주소 칸 설명')}</small></span><input id="rlink" type="url" autocomplete="off" maxlength="500" placeholder="https://"></label>
 <label><span>${c('제보 양식/내용 칸 이름')}</span><textarea id="rnote" rows="4" maxlength="1000" required placeholder="${c.plain('제보 양식/내용 칸 예시')}"></textarea></label>
-<div class="btn-row"><button class="btn btn-accent" id="rsend">${c(fbConfig ? '제보 양식/보내기 버튼' : '제보 양식/메일 보내기 버튼')}</button><button class="btn btn-ghost" type="button" id="rcopy" hidden>${c('제보 양식/복사 버튼')}</button></div>
+<div class="btn-row"><button class="btn btn-accent" id="rsend">${c(boardConfig ? '제보 양식/보내기 버튼' : '제보 양식/메일 보내기 버튼')}</button><button class="btn btn-ghost" type="button" id="rcopy" hidden>${c('제보 양식/복사 버튼')}</button></div>
 </form><div class="out" id="rout" role="status"></div></div>`;
 
 const reportTexts = {
   mail: MAIL,
-  db: fbConfig,
+  db: !!boardConfig, // 로그인한 사람만 양식으로 보내므로, 게시판을 켰을 때만 씁니다.
+  sendButton: c.text('제보 양식/보내기 버튼'),
   mailButton: c.text('제보 양식/메일 보내기 버튼'),
+  checking: c.text('제보 양식/로그인을 확인하는 중'), login: c.text('제보 양식/로그인 안내'), loginLink: c.text('제보 양식/로그인 버튼'), already: c.text('제보 양식/오늘 이미 보냈을 때'),
   sent: c.text('제보 양식/보낸 뒤 안내'),
   failed: c.text('제보 양식/보내지 못했을 때'),
   opened: c.text('제보 양식/메일 앱을 연 뒤 안내'),
   copied: c.text('제보 양식/복사한 뒤 안내'),
 };
 
-const themeInit = `<script>(function(){var d=document.documentElement;try{var s=window.name==='design-preview'?{}:JSON.parse(localStorage.getItem('yeeul-design')||'{}');['accent','size','back','texture'].forEach(function(k){if(/^[a-z]+$/.test(s[k]||''))d.dataset[k]=s[k];});var t=localStorage.getItem('yeeul-theme');if(t!=='dark'&&t!=='light')t=s.theme||'${theme.theme}';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.dataset.theme=t==='dark'?'dark':'light';}catch(e){d.dataset.theme='light';}if(window.self!==window.top){d.classList.add('in-mobile-frame');}})();</script>`;
+const themeInit = `<script>(function(){var d=document.documentElement;try{var s=window.name==='design-preview'?{}:JSON.parse(localStorage.getItem('yeeul-design')||'{}');${fbConfig ? 'if(!(s.until>Date.now()))s={};' : ''}['accent','size','back','texture'].forEach(function(k){if(/^[a-z]+$/.test(s[k]||''))d.dataset[k]=s[k];});var t=localStorage.getItem('yeeul-theme');if(t!=='dark'&&t!=='light')t=s.theme||'${theme.theme}';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.dataset.theme=t==='dark'?'dark':'light';}catch(e){d.dataset.theme='light';}if(window.self!==window.top){d.classList.add('in-mobile-frame');}})();</script>`;
 
 // 관리자 페이지에서 바꾼 디자인을 불러옵니다.
-const designHead = fbConfig ? `\n<script type="module" src="assets/design-load.js" id="design-load" data-config="${escText(JSON.stringify(fbConfig))}"></script>` : '';
 
 const uiScript = `<script>(function(){var ag=document.getElementById('admin-go');if(ag)try{ag.hidden=!localStorage.getItem('yeeul-admin');}catch(e){}var b=document.getElementById('theme-toggle');var meta=document.querySelector('meta[name="theme-color"]');function sync(){var dark=document.documentElement.dataset.theme==='dark';if(b){b.setAttribute('aria-checked',String(dark));b.setAttribute('aria-label',dark?'라이트 모드로 전환':'다크 모드로 전환');}if(meta)meta.content=dark?'#12141b':'#f6f5f1';}sync();document.addEventListener('yeeul-theme',sync);if(b){b.addEventListener('click',function(){var next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;try{localStorage.setItem('yeeul-theme',next);}catch(e){}sync();});}
 var topBtn=document.getElementById('scroll-top');if(topBtn){var onScroll=function(){topBtn.classList.toggle('show',window.scrollY>360);};window.addEventListener('scroll',onScroll,{passive:true});onScroll();topBtn.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});});}
@@ -325,7 +327,7 @@ const page = ({ file, tab, title, desc, body, texts, script = '', head = '' }) =
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+JP:wght@700;900&family=Noto+Sans+KR:wght@400;600;700;900&display=swap">
 ${themeInit}
-<link rel="stylesheet" href="assets/style.css">${head}${designHead}
+<link rel="stylesheet" href="assets/style.css">${head}
 </head>
 <body data-tab="${tab}">
 <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -806,7 +808,7 @@ ${l.body({ '협업 문의': 'sponsor' })}
 });
 
 const must = `<em class="must">${co('양식/필수 표시')}</em>`;
-const contactOn = !!(contactUrl || fbConfig);
+const contactOn = !!(contactUrl || boardConfig); // 게시판을 켜야 로그인할 수 있고, 로그인한 사람의 문의만 저장합니다.
 const agreeHtml = `<div class="cagree"><p>${co('양식/동의 안내')}</p><label><input type="checkbox" id="cagree" required><span>${co('양식/동의')} ${must}</span></label></div>`;
 page({
   file: 'contact.html',
@@ -837,8 +839,9 @@ ${contactOn ? agreeHtml : ''}
 </form><div class="out" id="cout" role="status" tabindex="-1"></div></div>
 </div></div>`,
   texts: {
-    mail: MAIL, url: contactUrl, db: fbConfig, mailButton: co.text('양식/메일 앱 버튼'),
-    sending: co.text('알림/보내는 중'), sent: co.text('알림/보낸 뒤'), failed: co.text('알림/보내지 못했을 때'), opened: co.text('알림/메일 앱을 연 뒤'), copied: co.text('알림/복사한 뒤'), wait: co.text('알림/30분이 지나지 않았을 때'),
+    mail: MAIL, url: contactUrl, db: !!boardConfig, sendButton: co.text('양식/보내기 버튼'), mailButton: co.text('양식/메일 앱 버튼'),
+    checking: co.text('알림/로그인을 확인하는 중'), login: co.text('알림/로그인 안내'), loginLink: co.text('알림/로그인 버튼'), already: co.text('알림/오늘 이미 보냈을 때'),
+    sending: co.text('알림/보내는 중'), sent: co.text('알림/보낸 뒤'), failed: co.text('알림/보내지 못했을 때'), opened: co.text('알림/메일 앱을 연 뒤'), copied: co.text('알림/복사한 뒤'),
   },
   script: '<script type="module" src="assets/contact.js"></script>',
 });

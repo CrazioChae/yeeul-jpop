@@ -22,7 +22,7 @@ GitHub Actions([.github/workflows/site.yml](.github/workflows/site.yml))가 30�
 
 ## 라이브 표시와 알림
 
-[.github/workflows/live.yml](.github/workflows/live.yml)이 5분마다 채널이 라이브 중인지 확인합니다. 시작하거나 끝나면 다시 배포합니다. GitHub의 예약 실행만으로는 30분 넘게 늦을 수 있어 [Google Apps Script로 시간을 맞춥니다](auto/README.md). 바로 반영하려면 "새 영상 반영과 홈페이지 배포"를 직접 실행합니다.
+[.github/workflows/live.yml](.github/workflows/live.yml)이 5분마다 채널이 라이브 중인지, 게시판에 바뀐 글이 있는지 확인합니다. 바뀌었으면 다시 배포합니다. GitHub의 예약 실행만으로는 30분 넘게 늦을 수 있어 [Google Apps Script로 시간을 맞춥니다](auto/README.md). 바로 반영하려면 "새 영상 반영과 홈페이지 배포"를 직접 실행합니다.
 
 방문자가 켜는 브라우저 알림은 새 영상과 라이브 시작을 알립니다. 홈페이지를 탭에 열어 둔 동안에만 오고, 새 영상은 홈페이지에 자동 등록된 뒤에 옵니다. 닫아 두어도 받는 알림은 YouTube 구독 알림으로 안내합니다.
 

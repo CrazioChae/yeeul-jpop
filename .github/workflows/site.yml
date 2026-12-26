@@ -58,10 +58,12 @@ jobs:
         run: node scripts/posts.mjs
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-      - name: 게시판이 멈췄을 때 보일 최근 글 저장
+      - name: 게시판에서 바뀐 글 가져오기
+        # 저장소를 읽지 못하면 지금 홈페이지에 있는 글을 그대로 씁니다. 그것도 없으면 배포를 멈춥니다.
         id: board
-        continue-on-error: true
         run: node scripts/board.mjs
+        env:
+          BOARD_SYNC_TOKEN: ${{ secrets.BOARD_SYNC_TOKEN }}
       - name: 문구를 화면에 반영
         id: pages
         # 문구에 잘못된 곳이 있으면 마지막으로 정상이던 화면을 그대로 씁니다.
@@ -75,6 +77,12 @@ jobs:
           GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+      - name: 글의 사진 가져오기
+        if: steps.save.outputs.changed == 'true' || steps.board.outputs.changed == 'true' || !(github.event_name == 'schedule' || inputs.auto == true)
+        continue-on-error: true
+        run: node scripts/board.mjs --photos
+        env:
+          BOARD_SYNC_TOKEN: ${{ secrets.BOARD_SYNC_TOKEN }}
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
         if: steps.save.outputs.changed == 'true' || steps.board.outputs.changed == 'true' || !(github.event_name == 'schedule' || inputs.auto == true)
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
@@ -84,6 +92,13 @@ jobs:
       - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         id: deploy
         if: steps.save.outputs.changed == 'true' || steps.board.outputs.changed == 'true' || !(github.event_name == 'schedule' || inputs.auto == true)
+      - name: 게시판을 읽지 못하면 하루에 한 번 알리기
+        # 실패하면 GitHub이 메일을 보냅니다. 무료 한도가 다시 찬 뒤인 오전 10시쯤(한국 시간)에만 알립니다.
+        if: steps.board.outputs.failed == 'true'
+        run: |
+          if [ "$(date -u +%H)" != 01 ] || [ "$(date -u +%M)" -ge 30 ]; then exit 0; fi
+          echo '게시판을 동기화하지 못하고 있습니다. "게시판에서 바뀐 글 가져오기" 단계를 확인해 주세요. 방법은 firebase/README.md에 있습니다.'
+          exit 1
       - name: 문구에 잘못된 곳이 있으면 알리기
         if: steps.pages.outcome == 'failure' && !(github.event_name == 'schedule' || inputs.auto == true)
         run: |

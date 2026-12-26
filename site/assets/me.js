@@ -62,7 +62,7 @@ function lists() {
 }
 
 function renameForm(me) {
-  const until = me.nameAt && new Date(me.nameAt.getTime() + RENAME), name = el('input', { maxLength: 12, required: true, autocomplete: 'off', value: me.name });
+  const until = !me.admin && me.nameAt && new Date(me.nameAt.getTime() + RENAME), name = el('input', { maxLength: 12, required: true, autocomplete: 'off', value: me.name });
   const ok = el('button', { className: 'btn btn-accent btn-sm', textContent: t('회원/별명 저장') });
   const form = el('form', { className: 'bd-form me-rename' }, el('label', {}, el('span', { textContent: `${t('칸 이름/별명')} ` }, el('small', { textContent: t('칸 이름/별명 설명') })), name), el('p', { className: 'bd-note', textContent: t('회원/별명 바꾸기 안내') }),
     until > new Date() ? el('p', { className: 'bd-note', textContent: `${t('회원/별명을 바꿀 수 있는 때')}: ${endFmt.format(until)}` }) : null, el('div', { className: 'btn-row' }, ok));

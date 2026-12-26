@@ -543,8 +543,10 @@ async function design(live) {
     act.draw();
     show();
   }
+  // 방문자에게는 다음 배포 때 보입니다. 이 기기에는 그때까지 먼저 보입니다.
+  const early = (x) => { try { localStorage.setItem('yeeul-design', JSON.stringify({ ...x, until: Date.now() + 15 * 6e4 })); } catch { /* 저장소를 막아 둔 브라우저 */ } };
   function online() {
-    const save = button('적용', () => confirm(t('알림/적용 확인')) && run(save, async () => { await store.saveDesign(d, base); prev = base; base = { ...d }; }).then(() => { if (!same()) return; draw(); say('적용한 뒤'); }), 'btn btn-main');
+    const save = button('적용', () => confirm(t('알림/적용 확인')) && run(save, async () => { await store.saveDesign(d, base); early(d); prev = base; base = { ...d }; }).then(() => { if (!same()) return; draw(); say('적용한 뒤'); }), 'btn btn-main');
     const undo = button('이전 디자인', () => { d = sanitize(prev); draw(); say('이전 디자인을 불러온 뒤'); });
     return { kids: [el('p', { textContent: t('디자인/적용 안내') }), state, el('div', { className: 'btn-row' }, save), el('div', { className: 'btn-row' }, undo, reset)], draw: () => { save.disabled = same(); undo.disabled = !prev; } };
   }

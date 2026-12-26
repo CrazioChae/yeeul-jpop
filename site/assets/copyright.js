@@ -1,4 +1,4 @@
-import { sendForm } from './send.js';
+import { noteFor, sender, sendForm, stateOf } from './send.js';
 import { toast } from './ui.js';
 const $ = (s) => document.querySelector(s);
 // 화면에 나오는 글은 문구/*.md에서 옵니다. 여기서 고쳐도 바뀌지 않습니다.
@@ -49,14 +49,21 @@ if (rform) {
   ].filter(Boolean).join('\r\n');
 
   const out = $('#rout'), send = $('#rsend'), rcopy = $('#rcopy');
-  let mail = !TXT.db;
-  // 관리자 페이지로 보낼 수 없을 때는 메일 앱을 엽니다.
-  const useMail = () => { mail = true; send.textContent = TXT.mailButton; rcopy.hidden = false; };
-  if (mail) useMail();
+  let mail = false;
+  // 로그인한 사람은 하루에 한 번 관리자 페이지로 보내고, 그 밖에는 메일 앱을 엽니다.
+  const note = noteFor(rform, TXT);
+  const draw = (state) => {
+    mail = !['form', 'wait'].includes(state);
+    send.disabled = state === 'wait';
+    send.textContent = mail ? TXT.mailButton : TXT.sendButton;
+    rcopy.hidden = !mail;
+    note(state);
+  };
+  if (TXT.db) sender('tip', draw); else draw('mail');
   rform.onsubmit = async (e) => {
     e.preventDefault();
-    const note = $('#rnote').value.trim();
-    if (!note) return;
+    const text = $('#rnote').value.trim();
+    if (!text) return;
     if (mail) {
       location.href = `mailto:${MAIL}?subject=${encodeURIComponent(subject())}&body=${encodeURIComponent(body())}`;
       toast(TXT.opened);
@@ -64,9 +71,9 @@ if (rform) {
     }
     if (send.disabled) return;
     send.disabled = true;
-    const ok = await sendForm(TXT.db, 'tips', 'tip', { topic: topicValue(), link: $('#rlink').value.trim(), note }).catch(() => false);
-    send.disabled = false;
-    if (ok) { rform.reset(); syncPicks(); toast(TXT.sent); } else { useMail(); toast(TXT.failed, { err: true }); }
+    const ok = await sendForm('tip', { topic: topicValue(), link: $('#rlink').value.trim(), note: text }).then(() => true, () => false), state = await stateOf('tip');
+    draw(ok || state === 'sent' ? state : 'fail');
+    if (ok) { rform.reset(); syncPicks(); toast(TXT.sent); } else toast(state === 'sent' ? TXT.already : TXT.failed, { err: true }); // 다른 탭에서 이미 보냈으면 그렇다고 알립니다.
   };
   rcopy.onclick = async () => {
     if (!rform.reportValidity()) return;

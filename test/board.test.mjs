@@ -1,38 +1,123 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { choose, recent, same, trim } from '../scripts/board.mjs';
-import { reader } from '../site/assets/board-read.js';
+import { POSTS, TALK, due, files, same, sync } from '../scripts/board.mjs';
+import { robotMail } from '../scripts/robot.mjs';
+import { filed } from '../site/assets/board-file.js';
 
-const post = (id, x = {}) => ({ id, col: 'posts', uid: 'secret-uid', name: '별명', staff: false, board: 'user', title: '제목', tag: '자유', body: '내용', hidden: false, reports: 2, valid: 1, hot: false, likes: 1, createdAt: new Date(1000), at: new Date(1000), ...x });
+const NOW = Date.parse('2026-12-26T06:00:00Z');
+const no = (ms, back) => String(back ? 9999999999999 - ms : ms).padStart(13, '0');
+const post = (ago, x = {}) => ({ id: `${no(NOW - ago * 6e4, true)}abcdefgh`, col: 'posts', uid: 'secret-uid', name: '별명', staff: false, board: 'user', title: `글 ${ago}`, tag: '자유', body: '내용', hidden: false, reports: 2, valid: 1, likes: 0, at: new Date(NOW - ago * 6e4), ...x });
+const talk = (ago, parent, x = {}) => ({ id: `${no(NOW - ago * 6e4)}abcdefgh`, col: 'comments', uid: 'secret-uid', to: ['other-uid'], name: '별명', staff: false, parent, body: `댓글 ${ago}`, hidden: false, reports: 0, at: new Date(NOW - ago * 6e4), ...x });
+// 저장소 흉내. 읽은 문서 수를 셉니다(결과가 없어도 한 번에 1).
+function store(posts, comments, design = null) {
+  const db = { posts, comments, reads: 0, down: false };
+  const find = (col, where, { from, after, before, desc, edited, limit = Infinity }) => {
+    if (db.down) throw new Error('board 429');
+    const xs = db[col].filter((x) => Object.entries(where).every(([k, v]) => x[k] === v) && (!edited || x.editedAt > edited)).sort((a, b) => (a.id < b.id ? -1 : 1));
+    if (desc) xs.reverse();
+    const past = (id, y) => (desc ? id < y : id > y);
+    return xs.filter((x) => (!from || !past(from, x.id)) && (!after || past(x.id, after)) && (!before || past(before, x.id))).slice(0, limit);
+  };
+  db.api = {
+    rows: async (col, where, range) => { const xs = find(col, where, range); db.reads += Math.max(1, xs.length); return xs; },
+    count: async (col, where, range) => { assert.ok(range.limit); db.reads++; return find(col, where, range).length; },
+    call: async () => { db.reads++; return design && { fields: { json: { stringValue: JSON.stringify(design) } } }; },
+  };
+  return db;
+}
+const many = (n, f) => Array.from({ length: n }, (_, i) => f(i + 10));
+const titles = (x) => x.posts.map((p) => p.title);
 
-test('예비 글 목록에는 회원 번호와 신고 수를 넣지 않는다', () => {
-  assert.deepEqual(Object.keys(trim(post('1'))).sort(), ['at', 'board', 'body', 'id', 'likes', 'name', 'staff', 'tag', 'title']);
+test('회원 번호와 신고 수를 넣지 않고, 숨긴 글과 아직 때가 되지 않은 소식은 뺀다', async () => {
+  const db = store([post(1), post(2, { hidden: true }), post(-60, { board: 'news', title: '예약' }), post(3, { board: 'news' })], [talk(1, 'x'), talk(2, 'x', { hidden: true })]);
+  const got = await sync(db.api, null, { now: NOW });
+  assert.deepEqual(titles(got), ['글 1', '글 3']);
+  assert.equal(got.comments.length, 1);
+  assert.doesNotMatch(JSON.stringify(got), /uid|reports|valid|hidden/);
 });
-test('두 게시판의 최근 글과 고정한 글을 겹치지 않게 모으고, 예약한 소식은 뺀다', async () => {
-  const read = { list: async (_, board) => ({ items: board === 'user' ? [post('1'), post('2')] : [post('0', { board, at: new Date(9000) }), post('3', { board })] }), pins: async (board) => (board === 'user' ? [post('2', { pin: true }), post('9', { pin: true })] : []) };
-  const got = await recent(read, 5000);
-  assert.deepEqual(got.map((x) => x.id), ['1', '2', '3', '9']);
-  assert.ok(!JSON.stringify(got).includes('secret-uid'));
+test('바뀐 것이 없으면 몇 번만 읽고 같은 목록이 된다', async () => {
+  const db = store([...many(90, (i) => post(i)), ...many(60, (i) => post(i, { board: 'news' }))], many(300, (i) => talk(i, 'x')));
+  const old = await sync(db.api, null, { now: NOW });
+  assert.ok(db.reads > 400);
+  db.reads = 0;
+  const now = await sync(db.api, old, { now: NOW + 3e5 });
+  assert.ok(same(now, old));
+  assert.ok(db.reads <= 10, `읽기 ${db.reads}`);
 });
-test('저장소가 멈추면 있던 목록을 지키고, 글이 바뀌었을 때만 다시 배포한다', () => {
-  const a = [trim(post('1'))], liked = [trim(post('1', { likes: 5 }))], b = [trim(post('2'))];
-  assert.ok(same(a, liked));
-  assert.deepEqual(choose(null, a), { posts: a, changed: false });
-  assert.deepEqual(choose(null, null), { posts: null, changed: false });
-  assert.deepEqual(choose(liked, a), { posts: liked, changed: false });
-  assert.deepEqual(choose(b, a), { posts: b, changed: true });
-  assert.deepEqual(choose([], a), { posts: [], changed: true });
-  assert.deepEqual(choose(b, []), { posts: b, changed: true });
-  assert.deepEqual(choose(b, null), { posts: b, changed: false });
+test('새 글, 고친 글, 지우거나 숨긴 글, 다시 보인 글, 고정을 조금만 읽어 맞춘다', async () => {
+  const db = store([...many(90, (i) => post(i)), post(5000, { hidden: true })], many(300, (i) => talk(i, 'x')), { accent: 'cobalt' });
+  let old = await sync(db.api, null, { now: NOW });
+  const step = async (change, reads) => {
+    change();
+    db.reads = 0;
+    const now = await sync(db.api, old, { now: Date.parse(old.at) + 3e5 }), whole = await sync(store(db.posts, db.comments, { accent: 'cobalt' }).api, null, { now: Date.parse(old.at) + 3e5 });
+    assert.ok(same(now, whole), '처음부터 읽은 것과 같아야 한다');
+    assert.ok(!same(now, old), '바뀐 것을 알아야 한다');
+    assert.ok(db.reads <= reads, `읽기 ${db.reads}`);
+    old = now;
+  };
+  await step(() => { db.posts.push(post(-3)); }, 15);
+  await step(() => { Object.assign(db.posts[40], { title: '고침', editedAt: new Date(Date.parse(old.at) + 6e4) }); }, 15);
+  await step(() => { db.posts.splice(50, 1); }, 30);
+  await step(() => { db.posts[20].hidden = true; }, 30);
+  await step(() => { db.posts[20].hidden = false; }, 30);
+  await step(() => { db.comments.splice(120, 1); }, 35);
+  await step(() => { db.comments.push(talk(-30, 'x')); }, 15);
+  await step(() => { db.posts[30].pin = true; }, 15);
+  await step(() => { db.posts[30].pin = false; }, 15);
+  await step(() => { db.posts.splice(0, 30); }, 60);
 });
-test('화면은 저장한 목록을 날짜와 함께 읽는다', async (t) => {
-  t.mock.method(globalThis, 'fetch', async (url) => { assert.equal(url, 'data/board.json'); return new Response(JSON.stringify([trim(post('1', { editedAt: new Date(2000) }))])); });
-  const [x] = await reader({ projectId: 'x' }).saved();
-  assert.ok(x.at instanceof Date && x.editedAt instanceof Date && x.saved === true && x.col === 'posts');
+test('고친 글을 찾는 색인이 없어도 나머지는 맞춘다', async () => {
+  const db = store(many(20, (i) => post(i)), []), old = await sync(db.api, null, { now: NOW }), { rows } = db.api;
+  db.api.rows = (col, where, range) => (range.edited ? Promise.reject(new Error('board 400')) : rows(col, where, range));
+  db.posts.push(post(-3));
+  assert.equal((await sync(db.api, old, { now: NOW + 3e5 })).posts.length, 21);
+  db.down = true;
+  await assert.rejects(sync(db.api, old, { now: NOW + 3e5 }), /429/);
 });
-test('예비 글 목록은 커밋하지 않는다', async () => {
-  const [ignore, auto] = await Promise.all(['../.gitignore', '../scripts/auto-data.sh'].map((p) => readFile(new URL(p, import.meta.url), 'utf8')));
-  assert.match(ignore, /^\/site\/data\/board\.json\r?$/m);
-  assert.ok(!auto.includes('board.json'));
+test('기기의 시계가 늦어 번호가 섞인 글도 찾는다', async () => {
+  const db = store(many(50, (i) => post(i)), []);
+  const old = await sync(db.api, null, { now: NOW });
+  db.posts.push(post(12.5));
+  assert.ok(titles(await sync(db.api, old, { now: NOW + 3e5 })).includes('글 12.5'));
+});
+test('정한 개수까지만 담고, 많이 지우면 더 오래된 글로 채운다', async () => {
+  const db = store(many(POSTS + 60, (i) => post(i)), many(TALK + 150, (i) => talk(i, 'x')));
+  const old = await sync(db.api, null, { now: NOW });
+  assert.deepEqual([old.posts.length, old.comments.length], [POSTS, TALK]);
+  assert.equal(old.comments.at(-1).body, '댓글 10');
+  db.posts.splice(0, 40);
+  assert.equal((await sync(db.api, old, { now: NOW + 3e5 })).posts.length, POSTS);
+});
+test('전체를 다시 읽는 데 하루 5,000번쯤만 쓴다', () => {
+  const old = (n) => ({ posts: Array(n).fill(0), comments: [] });
+  assert.ok(due(null));
+  for (const n of [7, 100, 300, 700]) {
+    let runs = 0;
+    for (let at = NOW; at < NOW + 7 * 864e5; at += 18e5) if (due(old(n), at)) runs++;
+    assert.ok((runs / 7) * n <= 5500 && runs >= 7, `${n}개: 하루 ${runs / 7}번`);
+  }
+});
+test('파일을 읽은 화면은 저장소를 읽은 화면과 같은 모양이다', async (t) => {
+  const a = post(1, { likes: 4, photos: 2, editedAt: new Date(NOW) }), pinned = post(9000, { pin: true, title: '고정' });
+  const db = store([a, pinned, ...many(30, (i) => post(i)), post(2, { board: 'news' })], [talk(1, a.id), talk(2, a.id)]);
+  const made = files(await sync(db.api, null, { now: NOW }));
+  t.mock.method(globalThis, 'fetch', async (url) => new Response(JSON.stringify(made[url.match(/^data\/(.+)\.json$/)[1]])));
+  const read = filed(), first = await read.list(null, 'user'), next = await read.list(first.last, 'user');
+  assert.deepEqual([first.items.length, first.more, next.items.length, next.more], [20, true, 12, false]);
+  assert.ok(first.items[0].at instanceof Date && first.items[0].editedAt instanceof Date);
+  assert.deepEqual((await read.pins('user')).map((x) => x.title), ['고정']);
+  assert.deepEqual((await read.pins('news')), []);
+  assert.deepEqual((await read.hots()).map((x) => x.id), [a.id]);
+  assert.equal((await read.get(a.id)).title, '글 1');
+  assert.equal(await read.get('없는 글'), null);
+  assert.deepEqual([await read.count(a.id), await read.count(pinned.id), (await read.comments(a.id)).length], [2, 0, 2]);
+  assert.deepEqual(await read.photos(a), [`data/board/${a.id}_0.jpg`, `data/board/${a.id}_1.jpg`]);
+});
+test('게시판 파일은 커밋하지 않고, 동기화 계정의 주소는 규칙과 같다', async () => {
+  const [ignore, auto, rules, config] = await Promise.all(['../.gitignore', '../scripts/auto-data.sh', '../firebase/firestore.rules', '../channel.config.json'].map((p) => readFile(new URL(p, import.meta.url), 'utf8')));
+  for (const path of ['board.json', 'board-talk.json', 'board/']) assert.ok(ignore.split(/\r?\n/).includes(`/site/data/${path}`), path);
+  assert.ok(!auto.includes('board'));
+  assert.ok(rules.includes(`request.auth.token.email == '${robotMail(JSON.parse(config).firebase.projectId)}'`));
 });
