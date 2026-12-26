@@ -96,8 +96,8 @@ html[data-theme="dark"] .cb-tags .cb-tag-hidden { color: #fde68a; border-color: 
 .cb-body { display: grid; justify-items: start; gap: 14px; padding: 4px 12px 20px 84px; }
 .cb-body p { margin: 0; font-size: var(--t-body); line-height: 1.65; white-space: pre-line; overflow-wrap: anywhere; }
 /* 긴 글은 14줄까지만 보이고 "더보기"로 펼칩니다(community.js). */
-.is-fold .cb-body > p:first-of-type:not(.is-full, .bd-src) { max-height: 23.1em; overflow: hidden; }
-.is-fold .cb-body > p:not(.is-full):has(+ .cb-fold) { -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
+.is-fold .cb-body > p:first-of-type:not(.is-full, .bd-src), .is-fold .bd-flow > p:not(.is-full) { max-height: 23.1em; overflow: hidden; }
+.is-fold :is(.cb-body, .bd-flow) > p:not(.is-full):has(+ .cb-fold) { -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
 .cb-body > p[hidden] + .cb-fold { display: none; }
 .cb-body img { width: auto; max-width: min(100%, 360px); max-height: 420px; border-radius: 10px; display: block; }
 @media (max-width: 680px) {
@@ -121,7 +121,15 @@ html[data-theme="dark"] .cb-tags .cb-tag-hidden { color: #fde68a; border-color: 
 .bd-video a { display: flex; align-items: center; gap: 10px; font-size: var(--t-sm); font-weight: 700; color: var(--accent-text); }
 .bd-video img { width: 80px; height: 45px; border-radius: 6px; object-fit: cover; }
 .bd-video:empty { display: none; }
-/* 글에 넣은 유튜브 영상 */
+/* 글에 넣은 유튜브 영상. 링크를 적은 자리에 나옵니다. */
+.bd-flow { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 14px; width: 100%; }
+.bd-flow > p { scroll-margin-top: 90px; }
+/* 글을 쓰는 동안 보이는 영상 자리 */
+.bd-peek { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 8px; padding: 12px; border: 1px dashed var(--paper-line); border-radius: 10px; }
+.bd-peek > p:not(.bd-note) { margin: 0; max-width: 100%; font-size: var(--t-sm); line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.bd-peek-video { position: relative; display: block; }
+.bd-peek-video img { display: block; width: 192px; max-width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; background: var(--paper-line); }
+.bd-peek-video::after { content: ""; position: absolute; inset: 0; margin: auto; width: 40px; height: 28px; border-radius: 8px; background: rgba(0, 0, 0, .72) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 28'%3E%3Cpath fill='%23fff' d='M16 8l10 6-10 6z'/%3E%3C/svg%3E") center / contain no-repeat; }
 .bd-players { display: grid; gap: 12px; width: 100%; }
 .bd-players iframe { width: min(100%, 640px); height: auto; aspect-ratio: 16 / 9; border: 0; border-radius: 12px; background: #000; display: block; }
 .bd-players iframe.is-short { width: min(100%, 300px); aspect-ratio: 9 / 16; }

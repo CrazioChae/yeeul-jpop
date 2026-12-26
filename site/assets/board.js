@@ -92,13 +92,35 @@ function tagPicker(value, onPick) {
 const titleInput = (value = '') => el('input', { maxLength: 60, required: true, autocomplete: 'off', placeholder: t('칸 이름/제목'), ariaLabel: t('칸 이름/제목'), className: 'bd-title-in', value });
 const bodyInput = (value = '') => el('textarea', { rows: 5, maxLength: 1000, required: true, placeholder: t('칸 이름/내용'), ariaLabel: t('칸 이름/내용'), className: 'bd-body-in', value });
 
+// 글과 영상을 적은 순서대로 놓습니다. 영상 자리에 넣을 것은 make가 만듭니다.
+const inOrder = (parts, make) => parts.map((p) => (p.video ? make(p.video) : el('p', { textContent: p.text })));
+// 글을 쓰는 동안 유튜브 영상이 어디에 나오는지 작은 그림으로 보입니다.
+function videoPeek(body) {
+  const box = el('div', { className: 'bd-peek', hidden: true }), pics = new Map();
+  const pic = ({ id }) => {
+    if (!pics.has(id)) pics.set(id, el('span', { className: 'bd-peek-video' }, el('img', { src: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`, alt: t('칸 이름/유튜브 영상'), width: 192, height: 108 })));
+    return pics.get(id);
+  };
+  let last = '';
+  const draw = () => {
+    const { parts, videos } = splitVideos(body.value), now = videos.length ? JSON.stringify(parts) : '';
+    if (now === last) return;
+    last = now;
+    box.hidden = !now;
+    box.replaceChildren(...(now ? [el('p', { className: 'bd-note', textContent: t('알림/영상 자리 안내') }), ...inOrder(parts, pic)] : []));
+  };
+  body.addEventListener('input', draw);
+  draw();
+  return { box, draw };
+}
+
 const canCover = (x) => x.board === 'news' && me.admin; // 앨범 표지를 고칠 수 있는 글
 // 내 글 고치기. 제목, 내용, 말머리를 바꿉니다. 관리자가 올린 소식은 앨범 표지도 바꿉니다.
 function editForm(x, done, cancel) {
   const picker = tagPicker(x.tag ?? ''), title = titleInput(x.title), body = bodyInput(x.body);
   const ok = el('button', { className: 'btn btn-accent btn-sm', textContent: t('버튼/고친 글 저장') });
   const pic = canCover(x) ? coverBox(x.cover, { t, run: (btn, fn) => run(btn, fn, '알림/앨범을 찾지 못했을 때'), none: () => say('알림/앨범을 찾지 못했을 때') }) : null;
-  const form = el('form', { className: 'bd-form bd-edit' }, picker.group, title, body, pic?.node, x.photos ? el('p', { className: 'bd-note', textContent: t('알림/사진은 고칠 수 없을 때') }) : null, el('div', { className: 'btn-row' }, button(t('버튼/취소'), cancel), ok));
+  const form = el('form', { className: 'bd-form bd-edit' }, picker.group, title, body, videoPeek(body).box, pic?.node, x.photos ? el('p', { className: 'bd-note', textContent: t('알림/사진은 고칠 수 없을 때') }) : null, el('div', { className: 'btn-row' }, button(t('버튼/취소'), cancel), ok));
   form.onsubmit = (e) => {
     e.preventDefault();
     const to = { title: title.value.trim(), body: body.value.trim(), tag: picker.value };
@@ -156,7 +178,7 @@ function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done })
   suggest();
   const ok = el('button', { className: 'btn btn-accent btn-sm', textContent: t('버튼/글 올리기') });
   const cancel = button(t('버튼/취소'), () => openPanel(false), 'btn btn-ghost btn-sm');
-  const photos = photoPicker((on) => { ok.disabled = on; });
+  const photos = photoPicker((on) => { ok.disabled = on; }), peek = videoPeek(body);
   const rulesTitle = rulesEl?.querySelector('summary')?.textContent ?? '';
   let rulesBtn = null;
   if (rulesEl) {
@@ -190,7 +212,7 @@ function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done })
   const foot = el('div', { className: 'bd-foot' },
     el('div', { className: 'bd-foot-left' }, photos.trigger, photos.input, rulesBtn),
     el('div', { className: 'bd-foot-right' }, cancel, ok));
-  const form = el('form', { className: 'bd-form bd-composer' }, wait, topRow, title, body, el('p', { className: 'bd-lyrics' }, `${t('알림/가사 안내')} `, el('a', { href: '#lyrics-why', textContent: t('버튼/가사 설명 보기') })), photos.picks, foot, photos.note);
+  const form = el('form', { className: 'bd-form bd-composer' }, wait, topRow, title, body, peek.box, el('p', { className: 'bd-lyrics' }, `${t('알림/가사 안내')} `, el('a', { href: '#lyrics-why', textContent: t('버튼/가사 설명 보기') })), photos.picks, foot, photos.note);
   form.addEventListener('paste', photos.paste);
   form.onsubmit = (e) => {
     e.preventDefault();
@@ -202,6 +224,7 @@ function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done })
     run(ok, async () => {
       await add({ ...x, photos: await photos.read(), thumb: await photos.thumb() });
       form.reset();
+      peek.draw();
       photos.clear();
       topic.clear();
       byHand = false;
@@ -473,15 +496,17 @@ function postRow(x) {
   };
   const reply = x.saved ? null : me ? composer({ parent: x.id, owner: x.uid, done: load }) : button(t('버튼/댓글 로그인'), () => openPanel());
   // 고치는 동안에는 글과 단추 대신 고치는 칸을 보입니다.
-  // 유튜브 링크는 영상으로 보입니다.
-  const said = splitVideos(x.body), players = said.videos.length ? el('div', { className: 'bd-players' }) : null;
-  const text = el('p', { textContent: said.text, hidden: !said.text });
+  // 유튜브 링크는 그 자리에 영상으로 보입니다. 접으면 플레이어를 없애 소리가 계속 나지 않게 합니다.
+  const said = splitVideos(x.body), players = new Map(said.videos.map((v) => [v, el('div', { className: 'bd-players' })]));
+  const text = players.size ? el('div', { className: 'bd-flow' }, ...inOrder(said.parts, (v) => players.get(v))) : el('p', { textContent: said.text, hidden: !said.text });
+  const play = (on) => players.forEach((spot, v) => spot.replaceChildren(...(on ? [el('iframe', { className: v.short ? 'is-short' : '', src: playerUrl(v), title: t('칸 이름/유튜브 영상'), loading: 'lazy', allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowFullscreen: true, referrerPolicy: 'strict-origin-when-cross-origin' })] : [])));
   const startEdit = () => {
     const act = text.parentElement.querySelector(':scope > .bd-act');
     const old = canCover(x) ? cover : null; // 고치는 칸에 표지가 나오므로 글의 표지는 잠깐 숨깁니다.
-    const back = () => { form.remove(); act.hidden = false; text.hidden = !said.text; if (old) old.style.display = ''; };
+    const back = () => { form.remove(); act.hidden = false; text.hidden = !players.size && !said.text; play(box.open); if (old) old.style.display = ''; };
     const form = editForm(x, () => show(boardOf(x)), back);
     text.hidden = act.hidden = true;
+    play(false);
     if (old) old.style.display = 'none';
     text.before(form);
     form.querySelector('.bd-title-in').focus();
@@ -501,7 +526,7 @@ function postRow(x) {
   const node = makeRow({
     key: dayKey.format(x.at), id: x.id, tag: x.tag ?? '', title: x.title, pics: x.photos ? `${t('칸 이름/사진 이름')} ${x.photos}` : '', who: who(x), date: dayKey.format(x.at).slice(0, 10),
     pin: x.pin ? t('알림/고정 표시') : '', thumb: x.thumb && `data:image/jpeg;base64,${x.thumb}`, nums,
-    body: [cover, text, pics, players, video, sources, el('div', { className: 'bd-act' }, el('time', { className: 'bd-meta', dateTime: x.at.toISOString(), textContent: `${fmt.format(x.at)}${x.editedAt ? ` (${t('알림/고친 표시')})` : ''}` }), x.saved ? null : like.button, shareBtn, ...(editBtn ? [editBtn] : []), ...actions(x, async () => { const f = feeds[boardOf(x)]; for (const k of ['posts', 'pinned', 'hots']) f[k] = f[k].filter((y) => y.id !== x.id); show(boardOf(x)); })),
+    body: [cover, text, pics, video, sources, el('div', { className: 'bd-act' }, el('time', { className: 'bd-meta', dateTime: x.at.toISOString(), textContent: `${fmt.format(x.at)}${x.editedAt ? ` (${t('알림/고친 표시')})` : ''}` }), x.saved ? null : like.button, shareBtn, ...(editBtn ? [editBtn] : []), ...actions(x, async () => { const f = feeds[boardOf(x)]; for (const k of ['posts', 'pinned', 'hots']) f[k] = f[k].filter((y) => y.id !== x.id); show(boardOf(x)); })),
       el('div', { className: 'bd-replies' }, el('div', { className: 'bd-replies-head' }, el('h3', { textContent: t('버튼/댓글 보기') }), countBadge), comments, reply)],
   });
   // 채널 영상으로 쓴 글은 영상 그림을 목록에 보입니다.
@@ -509,8 +534,7 @@ function postRow(x) {
   if (!x.photos && said.videos.length) pictureOf(said.videos[0].id);
   else if (x.video && !x.photos) findVideo(x.video).then((v) => v && pictureOf(v.id));
   const box = node.firstElementChild;
-  // 접으면 플레이어를 없애 소리가 계속 나지 않게 합니다.
-  if (players) box.addEventListener('toggle', () => players.replaceChildren(...(box.open ? said.videos.map((v) => el('iframe', { className: v.short ? 'is-short' : '', src: playerUrl(v), title: t('칸 이름/유튜브 영상'), loading: 'lazy', allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowFullscreen: true, referrerPolicy: 'strict-origin-when-cross-origin' })) : [])));
+  if (players.size) box.addEventListener('toggle', () => play(box.open && !text.hidden));
   let done = false;
   box.addEventListener('toggle', async () => {
     if (!box.open || done) return;
