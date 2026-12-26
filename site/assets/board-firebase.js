@@ -1,4 +1,6 @@
 import { dayNo } from './design.js';
+import { limits } from './limit.js';
+import { sweeper } from './sweep.js';
 // 게시판 로그인과 저장(Firebase). 읽기는 board-read.js가 합니다. 이용자가 동의 칸을 누르거나 전에 로그인한 적이 있을 때만 불러옵니다.
 const CDN = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
 
@@ -18,6 +20,7 @@ export async function connect(config, onUser) {
   const ref = (col, id) => F.doc(db, col, id);
   const own = () => auth.currentUser.uid;
   const now = F.serverTimestamp;
+  const limit = limits(F, db);
   // 띄어쓰기, 밑줄, 대소문자만 다른 별명은 같은 별명으로 봅니다. firestore.rules의 nameKey와 같아야 합니다.
   const nameRef = (name) => ref('names', name.replace(/[ _]/g, '').toLowerCase());
   // 탈퇴하면 계정 번호(uid)가 새로 생기므로, 이용 제한과 탈퇴 기록은 Google 계정을 되돌릴 수 없게 바꾼 값으로 구분합니다. firestore.rules의 myKey와 같아야 합니다.
@@ -29,15 +32,12 @@ export async function connect(config, onUser) {
   const rand = () => [...crypto.getRandomValues(new Uint8Array(8))].map((n) => 'abcdefghijkmnpqrstuvwxyz23456789'[n % 32]).join('');
   const item = (col) => (d) => ({ id: d.id, col, ...d.data(), at: d.data().createdAt?.toDate() ?? new Date() });
   const rows = async (col, ...where) => (await F.getDocs(F.query(F.collection(db, col), ...where))).docs.map(item(col));
-  // 글에 넣은 사진은 photos 저장소에 "글 번호_순서"로 둡니다.
-  const drop = (batch, id, n = 0) => { for (let i = 0; i < n; i++) batch.delete(ref('photos', `${id}_${i}`)); };
-  const wipe = async (col, ...where) => {
-    for (;;) {
-      const { docs } = await F.getDocs(F.query(F.collection(db, col), ...where, F.limit(10)));
-      if (!docs.length) return;
-      const batch = F.writeBatch(db);
-      docs.forEach((d) => { batch.delete(d.ref); drop(batch, d.id, d.data().photos); });
-      await batch.commit();
+  const { drop, wipe, member } = sweeper(F, db);
+  // 저장소가 거절하면 긴급 잠금 때문인지 보고, 그렇다면 그 까닭을 알립니다.
+  const guarded = (fn) => async (...args) => {
+    try { return await fn(...args); } catch (e) {
+      if (e.code === 'permission-denied' && await F.getDocFromServer(ref('settings', 'guard')).then((d) => d.exists(), () => false)) throw new Error('locked');
+      throw e;
     }
   };
 
@@ -87,7 +87,7 @@ export async function connect(config, onUser) {
     } catch { onUser({ state: 'error' }); }
   });
 
-  return {
+  const store = {
     login: () => A.signInWithPopup(auth, provider),
     logout: () => A.signOut(auth),
     async join(name) {
@@ -105,10 +105,10 @@ export async function connect(config, onUser) {
     async add({ parent, replyTo, to = [], title, body, tag, video, photos = [], thumb, lv }) {
       const col = parent ? 'comments' : 'posts', t = Date.now();
       const id = `${String(parent ? t : 9999999999999 - t).padStart(13, '0')}${rand()}`;
-      const batch = F.writeBatch(db);
+      const stamp = await limit.write(me.uid, `${col}_${id}`, me.admin), batch = F.writeBatch(db);
       batch.set(ref(col, id), { uid: me.uid, name: me.name, staff: me.admin, ...(lv && { lv }), ...(parent ? { parent, ...(replyTo && { replyTo }), ...(to.length && { to }) } : { board: 'user', title, tag, ...(video && { video }), ...(photos.length && { photos: photos.length, ...(thumb && { thumb: F.Bytes.fromUint8Array(thumb) }) }) }), body, createdAt: now(), hidden: false, reports: 0 });
       photos.forEach((x, i) => batch.set(ref('photos', `${id}_${i}`), { uid: me.uid, data: F.Bytes.fromUint8Array(x), createdAt: now() }));
-      batch.update(ref('users', me.uid), { lastAt: now() });
+      batch.update(ref('users', me.uid), stamp);
       await batch.commit();
     },
     // 숨긴 글의 사진은 로그인한 관리자만 읽을 수 있어 여기서 읽습니다.
@@ -126,8 +126,10 @@ export async function connect(config, onUser) {
     async like(x, on) {
       const post = ref('posts', x.id), like = ref('likes', `${x.id}_${me.uid}`);
       // 여러 사람이 동시에 눌러도 숫자가 맞게, 지금 숫자를 읽고 바꿉니다. 바뀐 숫자를 돌려줍니다.
+      const user = ref('users', me.uid), strict = on && await limit.strict();
       return F.runTransaction(db, async (tx) => {
         const n = ((await tx.get(post)).data().likes ?? 0) + (on ? 1 : -1);
+        if (strict) tx.update(user, limit.like((await tx.get(user)).data(), x.id));
         if (on) tx.set(like, { uid: me.uid, createdAt: now() }); else tx.delete(like);
         tx.update(post, { likes: n, hot: n >= 3 }); // 3은 board.js의 HOT, firestore.rules와 같아야 합니다.
         return n;
@@ -135,9 +137,9 @@ export async function connect(config, onUser) {
     },
     // 글을 고치는 것도 글쓰기처럼 20초에 한 번입니다.
     async edit(x, { title, body, tag, cover }) {
-      const batch = F.writeBatch(db);
+      const stamp = await limit.write(me.uid, `edit_${x.id}`, me.admin), batch = F.writeBatch(db);
       batch.update(ref('posts', x.id), { title, body, tag, editedAt: now(), ...(cover !== undefined && { cover: cover ?? F.deleteField() }) });
-      batch.update(ref('users', me.uid), { lastAt: now() });
+      batch.update(ref('users', me.uid), stamp);
       await batch.commit();
     },
     retag: (x, tag) => F.updateDoc(ref('posts', x.id), { tag }),
@@ -182,7 +184,8 @@ export async function connect(config, onUser) {
       const xs = await titled(await rows('comments', ...toMe(), F.orderBy(F.documentId(), 'desc'), F.limit(20)));
       return xs.filter((x) => x.title).map((x) => ({ ...x, fresh: x.at > me.seen }));
     },
-    async seen() { await F.updateDoc(ref('users', me.uid), { seenAt: now() }); me.seen = Date.now(); },
+    // 확인한 때는 5분에 한 번만 저장됩니다. 그 안에 다시 확인하면 저장소가 거절하므로 이 화면에서만 확인한 것으로 둡니다.
+    async seen() { me.seen = Date.now(); await F.updateDoc(ref('users', me.uid), { seenAt: now() }).catch((e) => { if (e.code !== 'permission-denied') throw e; }); },
     async report(x) {
       const batch = F.writeBatch(db);
       batch.set(ref('reports', `${x.col}_${x.id}_${me.uid}`), { col: x.col, target: x.id, uid: me.uid, createdAt: now() });
@@ -197,6 +200,8 @@ export async function connect(config, onUser) {
       if (!key) throw new Error('noKey');
       await F.setDoc(ref('bans', key), { at: now(), name: x.name, ...(days && { until: F.Timestamp.fromMillis(Date.now() + days * 864e5) }) });
     },
+    // 관리자가 한 회원의 글과 댓글을 모두 지웁니다.
+    sweep: (x) => member(x.uid),
     // 제한된 사람의 제보. 제한 기록에 한 번만 붙일 수 있고, 제한이 풀리면 함께 지워집니다.
     appeal: async (text) => F.updateDoc(ref('bans', await keyOf(auth.currentUser)), { appeal: text, appealAt: now() }),
     async leave() {
@@ -232,4 +237,6 @@ export async function connect(config, onUser) {
       await A.deleteUser(auth.currentUser);
     },
   };
+  for (const key of ['join', 'add', 'edit', 'like', 'rename', 'report']) store[key] = guarded(store[key]);
+  return store;
 }

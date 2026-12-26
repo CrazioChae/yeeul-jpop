@@ -27,6 +27,7 @@ export async function connect(_, onUser) {
     { key: 'a', name: '견본 이용자 1', at: ago(5), until: ago(-67), appeal: '견본 제보입니다. 다른 사람이 먼저 쓴 글을 확인해 주세요.', appealAt: ago(1) },
     { key: 'b', name: '견본 이용자 2', at: ago(50), until: null, appeal: '' },
   ];
+  let lockedAt = null;
   let drafts = [{ id: 'n1', title: '견본 아티스트, 내년 봄 새 앨범 발매', body: '견본 소식입니다.\n실제 기사가 아닙니다.', tag: '정보', sources: ['https://example.com/news'], at: ago(3) }], key = null, booked = [], pc = { state: 'ready', n: 1, doneAt: ago(3) };
   setTimeout(() => onUser({ state: 'in', email: '', uid: '' }));
   return {
@@ -45,6 +46,10 @@ export async function connect(_, onUser) {
     makeNewsKey: async () => { key = { key: '0'.repeat(64), at: new Date() }; },
     bans: async () => bans,
     unban: async (key) => { bans = bans.filter((x) => x.key !== key); },
+    sweep: async () => {},
+    locked: async () => lockedAt,
+    lock: async () => { lockedAt = new Date(); },
+    unlock: async () => { lockedAt = null; },
     lefts: async () => [{ key: 'c', name: '견본 탈퇴자', at: ago(20) }],
     black: async (x) => { bans = [{ ...x, at: new Date(), until: null, appeal: '' }, ...bans]; },
     visits: async () => 12,

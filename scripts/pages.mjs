@@ -868,7 +868,7 @@ ${contactOn ? `${co.body()}\n\n` : ''}${fbConfig ? `${ad.body()}\n\n` : ''}${boa
 });
 
 /* 관리자 페이지. 메뉴에 넣지 않고 검색에도 나오지 않게 합니다. 협업 문의는 로그인한 관리자에게만 Firebase가 보내 줍니다. */
-const adTexts = { config: fbConfig, theme, tags: boardTags, words: boardTexts.words, t: Object.fromEntries(['화면 위쪽/로그인 안내', '화면 위쪽/오늘 방문자', '화면 위쪽/오늘 방문자 설명', '화면 위쪽/제보 안내', '화면 위쪽/이용 제한 안내', '화면 위쪽/소식 안내', '화면 위쪽/소식 불러오기 안내', '화면 위쪽/소식 자동화 안내', '화면 위쪽/켜지 않았을 때', '화면 위쪽/견본 안내', ...['버튼', '상태', '협업 문의', '디자인', '칸 이름', '고르기', '알림'].flatMap((x) => ad.keys(x))].map((x) => [x, ad.text(x)])) };
+const adTexts = { config: fbConfig, theme, tags: boardTags, words: boardTexts.words, t: Object.fromEntries(['화면 위쪽/로그인 안내', '화면 위쪽/오늘 방문자', '화면 위쪽/오늘 방문자 설명', '화면 위쪽/제보 안내', '화면 위쪽/이용 제한 안내', '화면 위쪽/긴급 잠금 안내', '화면 위쪽/소식 안내', '화면 위쪽/소식 불러오기 안내', '화면 위쪽/소식 자동화 안내', '화면 위쪽/켜지 않았을 때', '화면 위쪽/견본 안내', ...['버튼', '상태', '협업 문의', '디자인', '칸 이름', '고르기', '알림'].flatMap((x) => ad.keys(x))].map((x) => [x, ad.text(x)])) };
 pages.push(['admin.html', `<!doctype html>
 <html lang="ko" data-theme="dark">
 <head>

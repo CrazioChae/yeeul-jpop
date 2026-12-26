@@ -32,7 +32,7 @@ export const badge = (lv) => (grades[lv - 1] ? el('span', { className: 'lv', tex
 const out = $('#board-out') ?? document.body.appendChild(el('div', { className: 'bd-toast', id: 'board-out', hidden: true, role: 'status', ariaLive: 'polite' }));
 let toastTimer = null, answer = null;
 const ERROR_KEYS = new Set([
-  '알림/저장하지 못했을 때', '알림/불러오지 못했을 때', '알림/로그인하지 못했을 때',
+  '알림/저장하지 못했을 때', '알림/하루 개수를 넘었을 때', '알림/글쓰기를 멈췄을 때', '알림/불러오지 못했을 때', '알림/로그인하지 못했을 때',
   '알림/막을 단어가 있을 때', '알림/연락처가 있을 때', '알림/별명을 쓸 수 없을 때',
   '알림/별명이 겹칠 때', '알림/이미 신고했을 때', '알림/아직 제한할 수 없을 때',
   '알림/사진이 너무 많을 때', '알림/사진이 너무 클 때', '알림/사진을 열 수 없을 때',
@@ -86,7 +86,7 @@ export function ask(msg, yes = t('메뉴/확인')) {
 }
 
 // 처리하는 동안 단추를 잠그고, 실패하면 알립니다.
-const KNOWN = { already: '알림/이미 신고했을 때', taken: '알림/별명이 겹칠 때', noKey: '알림/아직 제한할 수 없을 때', photoBig: '알림/사진이 너무 클 때', photoType: '알림/사진을 열 수 없을 때', partly: '회원/예전 글의 별명을 다 바꾸지 못했을 때' };
+const KNOWN = { daily: '알림/하루 개수를 넘었을 때', locked: '알림/글쓰기를 멈췄을 때', already: '알림/이미 신고했을 때', taken: '알림/별명이 겹칠 때', noKey: '알림/아직 제한할 수 없을 때', photoBig: '알림/사진이 너무 클 때', photoType: '알림/사진을 열 수 없을 때', partly: '회원/예전 글의 별명을 다 바꾸지 못했을 때' };
 export async function run(btn, fn, fail = '알림/저장하지 못했을 때') {
   if (btn.disabled) return;
   btn.disabled = true;

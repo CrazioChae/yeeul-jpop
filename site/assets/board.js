@@ -197,11 +197,19 @@ function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done })
   return form;
 }
 
-// 이용 제한: 기간을 골라 제한합니다.
-function banTool(x) {
+// 이용 제한: 기간을 골라 제한합니다. 칸을 표시하면 그 사람의 글과 댓글도 모두 지웁니다.
+function banTool(x, refresh) {
   const days = el('select', { ariaLabel: t('칸 이름/제한 기간') }, ...BAN_DAYS.map((d) => el('option', { value: d, textContent: d ? `${d}일` : t('칸 이름/영구 제한') })));
-  const ok = button(t('버튼/제한하기'), async () => await ask(`${x.name} · ${days.selectedOptions[0].textContent}\n${t('알림/이용 제한 확인')}`, t('버튼/제한하기')) && run(ok, async () => { await store.ban(x, Number(days.value)); box.hidden = true; open.setAttribute('aria-expanded', 'false'); say('알림/이용을 제한한 뒤'); }));
-  const box = el('span', { className: 'bd-ban', hidden: true }, days, ok);
+  const all = el('input', { type: 'checkbox' });
+  const ok = button(t('버튼/제한하기'), async () => await ask(`${x.name} · ${days.selectedOptions[0].textContent}\n${t(all.checked ? '알림/제한하고 글 지우기 확인' : '알림/이용 제한 확인')}`, t('버튼/제한하기')) && run(ok, async () => {
+    const wipe = all.checked;
+    await store.ban(x, Number(days.value));
+    if (wipe) { await store.sweep(x); await refresh(); }
+    box.hidden = true;
+    open.setAttribute('aria-expanded', 'false');
+    say(wipe ? '알림/제한하고 글을 지운 뒤' : '알림/이용을 제한한 뒤');
+  }));
+  const box = el('span', { className: 'bd-ban', hidden: true }, days, el('label', { className: 'bd-check' }, all, el('span', { textContent: t('칸 이름/글 모두 지우기') })), ok);
   const open = button(t('버튼/이용 제한'), () => { box.hidden = !box.hidden; open.setAttribute('aria-expanded', String(!box.hidden)); if (!box.hidden) days.focus(); }, 'bd-link');
   open.setAttribute('aria-expanded', 'false');
   return [open, box];
@@ -245,7 +253,7 @@ function actions(x, refresh) {
       return run(b, async () => { await store.pin(x, !x.pin); await load(boardOf(x), { first: !x.pin }); say(x.pin ? '알림/고정을 푼 뒤' : '알림/고정한 뒤'); });
     }, '', x.pin ? 'is-on' : '');
   }
-  if (me.admin && x.uid !== me.uid) list.push(...(x.col === 'posts' && !x.hidden ? tagTool(x) : []), ...banTool(x));
+  if (me.admin && x.uid !== me.uid) list.push(...(x.col === 'posts' && !x.hidden ? tagTool(x) : []), ...banTool(x, refresh));
   return list;
 }
 // 관리자는 파란 체크, 다른 이용자는 글을 쓸 때의 등급. 등급이 생기기 전에 쓴 글은 첫 등급으로 보입니다.

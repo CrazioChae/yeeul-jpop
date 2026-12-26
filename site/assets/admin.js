@@ -11,7 +11,7 @@ const fmt = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateStyle
 let store = null, turn, toastTimer;
 
 const ERR_KEYS = new Set([
-  '저장하지 못했을 때', '로그인하지 못했을 때', '불러오지 못했을 때', '복사하지 못했을 때',
+  '저장하지 못했을 때', '다 지우지 못했을 때', '로그인하지 못했을 때', '불러오지 못했을 때', '복사하지 못했을 때',
   '소식 출처가 잘못됐을 때', '소식에 쓸 수 없는 내용이 있을 때', '별명이 없을 때', '권한이 없을 때',
   '예약 시각이 잘못됐을 때', '이미 올라간 예약일 때', '앨범을 찾지 못했을 때', '요청 off', '요청 gone', '요청 busy', '요청 asked',
 ]);
@@ -98,6 +98,25 @@ function navBadge(key, n) {
   if (key in waits) { waits[key] = n; setNavBadge(byKey.제보, waits.제보 + waits.신고); } else setNavBadge(byKey[key], n);
 }
 
+// 잠근 것을 잊지 않게 어느 메뉴에서나 보입니다.
+const lockNote = el('div', { className: 'box box-warn', hidden: true }, el('p', { textContent: t('알림/잠겨 있을 때') }));
+const showLock = (at) => { lockNote.hidden = !at; };
+
+/* 긴급 잠금: 도배가 일어나면 관리자 말고는 아무도 쓰지 못하게 합니다. */
+function lockBox(at) {
+  const lock = button('긴급 잠금', () => confirm(t('알림/긴급 잠금 확인')) && run(lock, async () => { await store.lock(); redraw(new Date()); say('잠근 뒤'); }), 'btn btn-danger');
+  const free = button('잠금 풀기', () => confirm(t('알림/잠금 풀기 확인')) && run(free, async () => { await store.unlock(); redraw(null); say('잠금을 푼 뒤'); }), 'btn btn-main');
+  const node = box('칸 이름/긴급 잠금', el('p', { textContent: t('화면 위쪽/긴급 잠금 안내') }), el('p', { className: 'ad-lock-at' }), el('div', { className: 'btn-row' }, lock, free));
+  const redraw = (when) => {
+    showLock(when);
+    node.querySelector('.ad-lock-at').textContent = when ? `${t('칸 이름/잠근 때')} · ${fmt.format(when)}` : '';
+    lock.hidden = !!when;
+    free.hidden = !when;
+  };
+  redraw(at);
+  return node;
+}
+
 function showTabs(email) {
   const tabs = [['협업 문의', contacts], ['제보', tips], ['이용 제한', bans], ['소식 검수', news], ['디자인', design]].map(([key, draw]) => {
     const ico = el('span', { className: 'nav-ico', innerHTML: ICONS[key] ?? '' });
@@ -118,14 +137,14 @@ function showTabs(email) {
     return b;
   });
   const today = el('strong', { textContent: '…' });
-  if (store) store.visits().then((n) => { today.textContent = n >= 10000 ? '10,000명 이상' : `${n.toLocaleString('ko-KR')}명`; }, (e) => { console.warn(e.code ?? e.message); today.textContent = '-'; });
+  if (store) store.visits().then((n) => { today.textContent = n >= 3000 ? '3,000명 이상' : `${n.toLocaleString('ko-KR')}명`; }, (e) => { console.warn(e.code ?? e.message); today.textContent = '-'; });
   const visits = store ? [el('div', { className: 'ad-visits' },
     el('div', { className: 'ad-visits-top' }, el('span', { textContent: t('화면 위쪽/오늘 방문자') }), today),
     el('small', { textContent: t('화면 위쪽/오늘 방문자 설명') }))] : [];
   const who = email ? [el('div', { className: 'ad-who' },
     el('div', { className: 'ad-who-id' }, el('span', { className: 'ad-avatar', textContent: email[0]?.toUpperCase() || 'A', ariaHidden: 'true' }), el('span', { className: 'ad-who-mail', textContent: email })),
     button('로그아웃', () => store.logout(), 'btn btn-ghost btn-sm'))] : [];
-  nav.replaceChildren(...visits, el('nav', { className: 'ad-nav-list', ariaLabel: t('화면 위쪽/큰 제목') }, ...tabs), ...who);
+  nav.replaceChildren(lockNote, ...visits, el('nav', { className: 'ad-nav-list', ariaLabel: t('화면 위쪽/큰 제목') }, ...tabs), ...who);
   // 새 제보와 소식 초안을 놓치지 않게 메뉴에 수를 보입니다.
   if (store) {
     store.contacts.fresh().then((n) => navBadge('협업 문의', n), () => {});
@@ -133,6 +152,7 @@ function showTabs(email) {
     store.flagged().then((xs) => navBadge('신고', xs.length), () => {});
     store.bans().then((xs) => navBadge('이용 제한', xs.filter((x) => x.appeal).length), () => {});
     store.drafts().then((xs) => navBadge('소식 검수', xs.length), () => {});
+    store.locked().then(showLock, () => {});
   }
   byKey[!config && !local ? '디자인' : { '#tips': '제보', '#bans': '이용 제한', '#news': '소식 검수' }[location.hash] ?? '협업 문의'].click();
 }
@@ -281,7 +301,7 @@ async function tips(live) {
 /* 이용 제한: 제한한 사람과 그 사람이 보낸 제보를 보고 풉니다. 제한은 커뮤니티의 글과 댓글에서 합니다. */
 async function bans(live) {
   if (!store) return main.replaceChildren(empty('화면 위쪽/켜지 않았을 때'));
-  const [xs, gone] = await Promise.all([store.bans(), store.lefts()]);
+  const [xs, gone, lockedAt] = await Promise.all([store.bans(), store.lefts(), store.locked().catch(() => null)]);
   if (!live()) return undefined;
   const list = el('div', { className: 'ad-list' });
   const countNode = badgeCount(0);
@@ -296,6 +316,7 @@ async function bans(live) {
   };
   list.append(...xs.sort((a, b) => !!b.appeal - !!a.appeal).map((x) => {
     const free = button('제한 풀기', () => confirm(`${x.name || x.key}\n${t('알림/제한 풀기 확인')}`) && run(free, async () => { await store.unban(x.key); node.remove(); none(); say('제한을 푼 뒤'); }));
+    const wipe = button('쓴 글 모두 지우기', () => confirm(`${x.name || x.key}\n${t('알림/쓴 글 모두 지우기 확인')}`) && run(wipe, async () => { await store.sweep(x.key); say('쓴 글을 모두 지운 뒤'); }, '다 지우지 못했을 때'), 'btn btn-danger');
     const kv = (key, value) => el('div', { className: 'ad-kv' }, el('dt', { textContent: t(`칸 이름/${key}`) }), el('dd', { textContent: value }));
     const pills = [
       x.appeal ? el('span', { className: 'ad-state', dataset: { state: 'new' }, textContent: t('칸 이름/제보') }) : null,
@@ -304,7 +325,7 @@ async function bans(live) {
     const node = line(pills, x.name || x.key, x.until ? `${t('칸 이름/제한 끝')} · ${fmt.format(x.until)}` : '', x.at, [
       el('dl', { className: 'ad-dl' }, kv('제한한 때', fmt.format(x.at)), kv('제한 끝', x.until ? fmt.format(x.until) : t('칸 이름/영구 제한')), kv('제보', x.appeal ? fmt.format(x.appealAt) : t('칸 이름/제보 없음'))),
       x.appeal ? el('p', { className: 'ad-body ad-appeal-body', textContent: x.appeal }) : null,
-      el('div', { className: 'btn-row' }, free)], `ad-ban${x.appeal ? ' has-appeal' : ''}`);
+      el('div', { className: 'btn-row' }, free, wipe)], `ad-ban${x.appeal ? ' has-appeal' : ''}`);
     node.words = () => `${x.name} ${x.key} ${x.appeal ?? ''}`;
     return node;
   }));
@@ -318,7 +339,7 @@ async function bans(live) {
     node.words = () => `${x.name} ${x.key}`;
     return node;
   });
-  side.replaceChildren(el('div', { className: 'box' }, el('p', { textContent: t('화면 위쪽/이용 제한 안내') })));
+  side.replaceChildren(lockBox(lockedAt), el('div', { className: 'box' }, el('p', { textContent: t('화면 위쪽/이용 제한 안내') })));
   main.replaceChildren(el('div', { className: 'ad-contacts' },
     panelHead('버튼/이용 제한', countNode),
     ...pages(list).nodes,

@@ -44,6 +44,7 @@ export async function connect(_, onUser) {
     report: async (x) => { if (reported.has(x.id)) throw new Error('already'); reported.add(x.id); },
     restore: async (x) => { all.find((y) => y.id === x.id).hidden = false; },
     ban: async () => {},
+    sweep: async (x) => { const gone = new Set(show((y) => y.uid === x.uid).map((y) => y.id)); all = all.filter((y) => !gone.has(y.id) && !gone.has(y.parent)); },
     leave: async () => { all = all.filter((x) => x.uid !== 'me'); me.name = ''; onUser({ state: 'out' }); },
   };
 }

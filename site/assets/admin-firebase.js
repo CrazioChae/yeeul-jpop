@@ -3,6 +3,8 @@ const CDN = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
 
 import { desk } from './desk.js';
 import { dayNo } from './design.js';
+import { limits } from './limit.js';
+import { sweeper } from './sweep.js';
 
 export async function connect(config, onUser) {
   const [{ initializeApp }, A, F] = await Promise.all(['app', 'auth', 'firestore'].map((x) => import(`${CDN}${x}.js`)));
@@ -13,7 +15,7 @@ export async function connect(config, onUser) {
   auth.languageCode = 'ko';
   const provider = new A.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
-  const design = F.doc(db, 'settings', 'design');
+  const design = F.doc(db, 'settings', 'design'), guard = F.doc(db, 'settings', 'guard');
   const PAGE = 30, YEAR = 365 * 864e5;
   // 받은 글: 협업 문의(contacts)와 제보(tips)
   const inbox = (name) => {
@@ -72,6 +74,12 @@ export async function connect(config, onUser) {
     lefts: async () => (await F.getDocs(F.query(F.collection(db, 'left'), F.where('at', '>', F.Timestamp.fromMillis(Date.now() - 7 * 864e5)), F.orderBy('at', 'desc'), F.limit(100)))).docs.map((d) => ({ key: d.id, name: d.data().name ?? '', at: d.data().at.toDate() })),
     black: (x) => F.setDoc(F.doc(db, 'bans', x.key), { at: F.serverTimestamp(), name: x.name }),
     unban: (key) => F.deleteDoc(F.doc(db, 'bans', key)),
+    // 제한한 사람의 글과 댓글을 모두 지웁니다. 제한 기록에는 계정 번호가 없어 회원 기록에서 찾습니다. 탈퇴했으면 글도 이미 지워져 있습니다.
+    async sweep(key) { for (const d of (await F.getDocs(F.query(F.collection(db, 'users'), F.where('key', '==', key), F.limit(10)))).docs) await sweeper(F, db).member(d.id); },
+    // 긴급 잠금: 잠근 때를 돌려줍니다. 잠그지 않았으면 null입니다.
+    locked: async () => (await F.getDocFromServer(guard)).data()?.at.toDate() ?? null,
+    lock: () => F.setDoc(guard, { at: F.serverTimestamp() }),
+    unlock: () => F.deleteDoc(guard),
     // 아티스트 소식 초안. 새것부터 보입니다.
     drafts: async () => (await F.getDocs(F.query(F.collection(db, 'drafts'), F.where('state', '==', 'new'), F.limit(100)))).docs.map((d) => ({ id: d.id, ...d.data(), at: d.data().createdAt.toDate() })).sort((a, b) => b.at - a.at),
     desk: desk(F, db),
@@ -81,9 +89,9 @@ export async function connect(config, onUser) {
       const uid = auth.currentUser.uid, user = await F.getDoc(F.doc(db, 'users', uid)), now = F.serverTimestamp();
       if (!user.exists()) throw new Error('noName');
       const id = `${String(9999999999999 - (when ?? Date.now())).padStart(13, '0')}${[...crypto.getRandomValues(new Uint8Array(8))].map((n) => 'abcdefghijkmnpqrstuvwxyz23456789'[n % 32]).join('')}`;
-      const batch = F.writeBatch(db);
+      const stamp = await limits(F, db).write(uid, `posts_${id}`, true), batch = F.writeBatch(db);
       batch.set(F.doc(db, 'posts', id), { uid, name: user.data().name, staff: true, board: 'news', title, tag, body, sources, ...(cover && { cover }), createdAt: when ? F.Timestamp.fromMillis(when) : now, hidden: false, reports: 0 });
-      batch.update(user.ref, { lastAt: now });
+      batch.update(user.ref, stamp);
       if (draft?.id) batch.update(F.doc(db, 'drafts', draft.id), { state: 'posted', doneAt: now, ...(when && { post: id }) });
       await batch.commit();
     },
