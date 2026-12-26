@@ -259,6 +259,21 @@ test('오래된 글이 많아도 바뀐 것만 조금 읽어 검색용 목록을
   await step(() => { const x = deep(300); Object.assign(x, { title: '같은 번호로 다시 씀', at: new Date(Date.parse(old.at) + 6e4) }); }, 15);
   await step(() => { db.posts.splice(db.posts.indexOf(deep(200)), 60); }, 250);
 });
+test('최근 글과 오래된 글을 다시 읽는 때가 달라도 빠뜨리지 않는다', async () => {
+  for (const [full, whole] of [[true, false], [false, true], [true, true], [false, false]]) {
+    const db = store([...many(POSTS + 200, (i) => post(i)), ...many(5, (i) => post(i + 0.25, { board: 'news' }))], []), user = db.posts.filter((x) => x.board === 'user');
+    const old = again(await sync(db.api, null, { now: NOW })), now = NOW + 3e5, name = `full ${full}, whole ${whole}`;
+    db.posts.splice(db.posts.indexOf(user[40]), 1); // 최근 글을 하나 지우고
+    Object.assign(user[POSTS + 50], { title: '고친 오래된 글', editedAt: new Date(NOW + 6e4) }); // 오래된 글을 고치고
+    Object.assign(user[POSTS + 60], { title: '다시 쓴 오래된 글', at: new Date(NOW + 6e4) }); // 같은 번호로 다시 쓰고
+    db.posts.push(post(-3)); // 새 글을 씀
+    const got = await sync(db.api, old, { full, whole, now }), search = files(got)['board-search'];
+    assert.deepEqual(search.map((x) => x.id).sort(), db.posts.map((x) => x.id).sort(), name);
+    for (const title of ['고친 오래된 글', '다시 쓴 오래된 글', '글 -3']) assert.ok(search.some((x) => x.title === title), `${name}: ${title}`);
+    db.posts.splice(db.posts.findIndex((x) => x.title === '글 -3'), 1);
+    assert.equal(files(await sync(db.api, again(got), { full, whole, now: now + 3e5 }))['board-search'].length, db.posts.length, `${name}: 지우기만 했을 때`);
+  }
+});
 test('검색용 목록이 없으면 오래된 글을 새로 읽고, 정한 개수를 넘으면 더 읽지 않는다', async () => {
   const db = store(many(POSTS + 230, (i) => post(i)), []), full = await sync(db.api, null, { now: NOW }), made = files(full);
   assert.equal(past([made.board, made['board-talk'], undefined]).older, undefined);

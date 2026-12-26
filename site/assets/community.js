@@ -149,7 +149,8 @@ function arrange() {
   forget();
   listEl.replaceChildren(...rows);
   guard(listEl);
-  chips.forEach((b) => { b.hidden = !!b.dataset.tag && !rows.some((r) => r.dataset.tag === b.dataset.tag); });
+  // 아직 불러오지 않은 글이 있으면 그 글에만 있는 말머리도 고를 수 있게 모두 보입니다.
+  chips.forEach((b) => { b.hidden = !!b.dataset.tag && !feeds[board.now]?.older && !rows.some((r) => r.dataset.tag === b.dataset.tag); });
   draw();
 }
 export const showTabs = () => {

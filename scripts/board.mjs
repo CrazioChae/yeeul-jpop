@@ -37,9 +37,9 @@ async function mend(xs, from, before, { count, rows }) {
 export async function sync(api, old, { full = !old, whole = full || !old.older, now = Date.now() } = {}) {
   const post = pick(POST), words = pick(WORDS), comment = pick(COMMENT), shown = { hidden: false };
   // 마지막으로 읽은 뒤에 고친 글(edited)이나 쓴 글(made). 색인(firebase/firestore.indexes.json)이 없으면 전체를 다시 읽을 때 반영됩니다.
-  const later = async (col, key) => {
+  const later = async (col, key, need) => {
     const got = new Map();
-    if (!full) for (let from = Date.parse(old.at) - 6e4; ;) {
+    if (need) for (let from = Date.parse(old.at) - 6e4; ;) {
       const xs = await api.rows(col, shown, { [key]: new Date(from), ...(key === 'made' && { until: new Date(now + 6e4) }), limit: 100 }).catch((e) => { if (e.message !== 'board 400') throw e; console.warn(`바뀐 글을 찾는 색인이 없습니다: ${col} ${key}`); return []; }), n = got.size;
       for (const x of xs) got.set(x.id, x);
       if (xs.length < 100 || got.size === n) break;
@@ -47,7 +47,7 @@ export async function sync(api, old, { full = !old, whole = full || !old.older, 
     }
     return [...got.values()];
   };
-  const [edits, posted, said] = await Promise.all([later('posts', 'edited'), later('posts', 'made'), later('comments', 'made')]).then(([a, b, c]) => [a.map(post), b.map(post), c.map(comment)]);
+  const [edits, posted, said] = await Promise.all([later('posts', 'edited', !full || !whole), later('posts', 'made', !full || !whole), later('comments', 'made', !full)]).then(([a, b, c]) => [a.map(post), b.map(post), c.map(comment)]);
   const list = async (board) => {
     const where = { ...shown, board }, known = full ? [] : old.posts.filter((x) => x.board === board);
     const rows = async (range) => (await api.rows('posts', where, { limit: POSTS, ...range })).map(post);
@@ -64,7 +64,8 @@ export async function sync(api, old, { full = !old, whole = full || !old.older, 
   // 최근 글(near) 다음의 오래된 글. 지우거나 숨긴 글을 검색에서 빼도록, 확인할 때마다 개수를 맞춥니다.
   const rest = async (board, near) => {
     const last = near.at(-1)?.id, known = whole ? [] : [...full ? [] : old.posts, ...old.older].filter((x) => x.board === board && x.id > last);
-    if (near.length < POSTS && !known.length) return [];
+    // 최근 글을 지운 바로 뒤에는 최근 글이 POSTS보다 조금 적을 수 있습니다. 그래서 처음부터 읽을 때는 개수만 보고 멈추지 않습니다.
+    if (!last || (near.length < POSTS && !known.length && !whole)) return [];
     const where = { ...shown, board }, rows = async (range) => (await api.rows('posts', where, { limit: 100, ...range })).map(post);
     if (!whole) {
       const end = known.length < OLDER ? 'z' : `${known.at(-1).id}0`;
