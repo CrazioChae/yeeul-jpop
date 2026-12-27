@@ -90,8 +90,8 @@ export function whenBox({ t }) {
     draw();
   };
   toggle(false);
-  const label = el('span', { textContent: t('칸 이름/예약 시각') }), node = el('div', { className: 'ad-field ad-when' }, label, el('div', { className: 'ad-when-bar' }, open, clear), panel);
-  node.setAttribute('role', 'group');
-  node.ariaLabel = label.textContent;
-  return { node, get, open: () => { toggle(true); open.focus(); } };
+  open.title = panel.ariaLabel = t('칸 이름/예약 시각');
+  panel.setAttribute('role', 'group');
+  // nodes는 누르는 단추들, panel은 눌렀을 때 펼쳐지는 달력과 시간입니다.
+  return { nodes: [open, clear], panel, get, open: () => { toggle(true); open.focus(); } };
 }

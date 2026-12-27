@@ -494,16 +494,18 @@ html[data-theme="dark"] .bd-ico-btn.is-danger:focus-visible { color: #fca5a5; }
 .me-switch input:disabled { opacity: .5; cursor: default; }
 
 /* 소식의 앨범 표지 */
-.bd-cover { display: grid; grid-template-columns: minmax(0, 280px) auto; justify-content: start; gap: 8px 10px; width: 100%; margin: 4px 0 14px; }
+.bd-cover { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 280px) auto; justify-content: start; gap: 10px; width: 100%; margin: 4px 0 14px; }
 .bd-cover > img { width: 100%; max-width: none; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 12px; border: 1px solid var(--paper-line); }
 .bd-cover figcaption { grid-column: 1 / -1; font-size: var(--t-sm); color: var(--ink-soft); overflow-wrap: anywhere; }
-.bd-apple { grid-column: 1 / -1; justify-self: start; padding: 4px 4px 4px 0; line-height: 0; }
-.bd-apple img { width: auto; height: 40px; }
-.bd-listen { display: flex; flex-direction: column; gap: 4px; }
-.bd-listen .bd-ico-btn { width: 40px; height: 40px; }
-.bd-listen img { width: 32px; height: 32px; object-fit: contain; border-radius: 8px; }
-.bd-listen img[src$="spotify.svg"] { box-sizing: border-box; padding: 4px; background: #fff; }
-/* 이름은 아이콘 옆에 보입니다. 좁은 화면에서는 잘리지 않게 앨범 쪽에 보입니다. */
-.bd-listen .bd-ico-btn::after { left: calc(100% + 6px); bottom: 50%; z-index: 2; transform: translate(-4px, 50%); }
-.bd-listen .bd-ico-btn:is(:hover, :focus-visible)::after { transform: translate(0, 50%); }
-@media (max-width: 720px) { .bd-listen .bd-ico-btn::after { left: auto; right: calc(100% + 6px); } }
+/* 음원 서비스 다섯 칸. --h는 한 칸의 높이로, 다섯 칸과 사이(높이의 1/4)를 더하면 표지 높이와 같습니다. 폭은 Apple Music 배지의 비율(121:41)입니다. */
+.bd-listen { --h: clamp(30px, calc((100cqw - 10px) / 8.95), 46.7px); display: grid; grid-template-columns: calc(var(--h) * 121 / 41); grid-auto-rows: var(--h); align-content: space-between; gap: 4px; }
+.bd-listen a { display: flex; border-radius: calc(var(--h) * .17); }
+.bd-listen a:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 2px; }
+.bd-apple img { width: 100%; height: 100%; }
+/* Apple Music 배지와 같은 검은 바탕, 회색 테두리, 왼쪽 아이콘, 흰 글자. 라이트와 다크에서 같습니다. */
+.bd-tile { align-items: center; gap: calc(var(--h) * .15); padding: 0 calc(var(--h) * .1) 0 calc(var(--h) * .17); border: 1px solid #a6a6a6; background: #000; color: #fff; text-decoration: none; }
+.bd-tile:hover { border-color: #fff; background: #1c1c1e; }
+.bd-tile img { flex: none; width: calc(var(--h) * .64); height: calc(var(--h) * .64); object-fit: contain; border-radius: 22%; }
+.bd-tile span { font: 800 max(12px, calc(var(--h) * .3))/1.15 var(--font); letter-spacing: -.02em; }
+/* 아주 좁은 화면에서는 표지 아래에 두 칸씩 둡니다. */
+@container (max-width: 268px) { .bd-listen { --h: min(40px, calc((100cqw - 10px) / 5.92)); grid-column: 1 / -1; grid-template-columns: repeat(2, calc(var(--h) * 121 / 41)); gap: 10px; } }

@@ -302,6 +302,24 @@ const liveHtml = `<section class="live" id="live" aria-label="${c.plain('라이�
 </dialog>
 <script type="application/json" id="live-text">${JSON.stringify({ ...liveText, icon: AVATAR }).replace(/</g, '\\u003c')}</script>`;
 
+// 라이트와 다크를 바꾸는 단추. 홈페이지와 관리자 페이지가 같이 씁니다.
+// 해와 달. 홈페이지의 모드 스위치와 관리자 페이지의 모드 단추가 함께 씁니다.
+const [sun, moon] = ['<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>', '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'];
+const themeSwitch = `<button class="theme-switch" id="theme-toggle" type="button" role="switch" aria-checked="false" aria-label="다크 모드로 전환">
+        <span class="sw-track" aria-hidden="true">
+          <span class="sw-icon sw-sun">${sun}</span>
+          <span class="sw-icon sw-moon">${moon}</span>
+          <span class="sw-thumb"></span>
+        </span>
+        <span class="sw-label"><span class="lbl-light">라이트</span><span class="lbl-dark">다크</span></span>
+      </button>`;
+
+// PC에서 휴대폰 크기로 바꿔 보는 단추(uiScript). 휴대폰에서는 나오지 않습니다.
+const mobileButton = `<button class="mobile-btn" id="mobile-preview-btn" type="button" aria-label="모바일 화면으로 보기" title="모바일 화면(390px)으로 보기">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+        <span>모바일</span>
+      </button>`;
+
 // 모든 화면을 만든 뒤 한꺼번에 저장합니다. 문서에 잘못된 곳이 있으면 아무것도 바꾸지 않습니다.
 const pages = [];
 const page = ({ file, tab, title, desc, body, texts, script = '', head = '' }) => {
@@ -345,18 +363,8 @@ ${themeInit}
     </a>
     <nav class="topnav" aria-label="주 메뉴">${desktopNav}</nav>
     <div class="top-actions">
-      <button class="mobile-btn" id="mobile-preview-btn" type="button" aria-label="모바일 화면으로 보기" title="모바일 화면(390px)으로 보기">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-        <span>모바일</span>
-      </button>
-      <button class="theme-switch" id="theme-toggle" type="button" role="switch" aria-checked="false" aria-label="다크 모드로 전환">
-        <span class="sw-track" aria-hidden="true">
-          <span class="sw-icon sw-sun"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg></span>
-          <span class="sw-icon sw-moon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span>
-          <span class="sw-thumb"></span>
-        </span>
-        <span class="sw-label"><span class="lbl-light">라이트</span><span class="lbl-dark">다크</span></span>
-      </button>
+      ${mobileButton}
+      ${themeSwitch}
       ${ext(YT + '?sub_confirmation=1', c('위쪽 버튼/구독 버튼'), 'btn btn-accent btn-sub')}
     </div>
   </div>
@@ -876,36 +884,50 @@ ${contactOn ? `${co.body()}\n\n` : ''}${fbConfig ? `${ad.body()}\n\n` : ''}${boa
 });
 
 /* 관리자 페이지. 메뉴에 넣지 않고 검색에도 나오지 않게 합니다. 협업 문의는 로그인한 관리자에게만 Firebase가 보내 줍니다. */
-const adTexts = { config: fbConfig, theme, tags: boardTags, words: boardTexts.words, t: Object.fromEntries(['화면 위쪽/로그인 안내', '화면 위쪽/오늘 방문자', '화면 위쪽/오늘 방문자 설명', '화면 위쪽/제보 안내', '화면 위쪽/볼 수 없는 사진 안내', '화면 위쪽/이용 제한 안내', '화면 위쪽/긴급 잠금 안내', '화면 위쪽/소식 안내', '화면 위쪽/소식 불러오기 안내', '화면 위쪽/소식 자동화 안내', '화면 위쪽/켜지 않았을 때', '화면 위쪽/견본 안내', ...['버튼', '상태', '협업 문의', '디자인', '칸 이름', '고르기', '알림'].flatMap((x) => ad.keys(x))].map((x) => [x, ad.text(x)])) };
+const adTexts = { config: fbConfig, theme, tags: boardTags, words: boardTexts.words, t: Object.fromEntries(['화면 위쪽/큰 제목', '화면 위쪽/소개 글', '화면 위쪽/로그인 안내', '화면 위쪽/오늘 방문자', '화면 위쪽/오늘 방문자 설명', '화면 위쪽/제보 안내', '화면 위쪽/볼 수 없는 사진 안내', '화면 위쪽/이용 제한 안내', '화면 위쪽/긴급 잠금 안내', '화면 위쪽/소식 불러오기 안내', '화면 위쪽/소식 자동화 안내', '화면 위쪽/켜지 않았을 때', '화면 위쪽/견본 안내', ...['버튼', '상태', '협업 문의', '디자인', '칸 이름', '고르기', '알림'].flatMap((x) => ad.keys(x))].map((x) => [x, ad.text(x)])) };
+const adName = ad.plain('화면 위쪽/큰 제목');
 pages.push(['admin.html', `<!doctype html>
-<html lang="ko" data-theme="dark">
+<html lang="ko" data-theme="light" data-accent="${theme.accent}" data-size="${theme.size}" data-back="${theme.back}" data-texture="${theme.texture}">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#f6f5f1">
 <title>${ad.plain('검색 정보/브라우저 탭 제목')}</title>
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&display=swap">
+${themeInit}
+<link rel="stylesheet" href="assets/style.css">
 <link rel="stylesheet" href="assets/admin.css">
 </head>
-<body>
-<aside class="side">
-  <div class="side-brand">
-    <div class="head"><h1>${ad('화면 위쪽/큰 제목')}</h1><span class="badge">${ad('화면 위쪽/작은 영문 제목')}</span></div>
-    <p class="desc">${ad('화면 위쪽/소개 글')}</p>
+<body class="ad">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="admin.html">
+      <span class="ad-mark" aria-hidden="true">${ad('화면 위쪽/로고 글자')}</span>
+      <span class="brand-text"><strong>${ad('화면 위쪽/큰 제목')}</strong><small>${ad('화면 위쪽/작은 영문 제목')}</small></span>
+    </a>
+    <nav class="topnav" id="ad-nav" aria-label="${adName}"></nav>
+    <div class="top-actions" id="ad-tools">
+      ${mobileButton}
+      <button class="ad-mode" id="theme-toggle" type="button" role="switch" aria-checked="false" aria-label="다크 모드로 전환"><span class="ad-to-light">${sun}라이트</span><span class="ad-to-dark">${moon}다크</span></button>
+      <a class="btn btn-ghost ad-home" href="./" title="${ad.plain('화면 위쪽/돌아가기')}" aria-label="${ad.plain('화면 위쪽/돌아가기')}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>${ad('화면 위쪽/홈페이지')}</span></a>
+    </div>
   </div>
-  <div id="ad-nav"></div>
-  <div id="ad-side"></div>
-  <div class="side-foot">
-    <a class="btn btn-ghost side-back" href="./">${ad('화면 위쪽/돌아가기')}</a>
+</header>
+<main class="ad-paper" id="ad-page" data-view="auth">
+  <div class="ad-wrap">
+    <div id="ad-top"></div>
+    <div id="ad-main"></div>
   </div>
-</aside>
-<main class="main" id="ad-main"></main>
-<p class="status" id="ad-out" role="status" aria-live="polite"></p>
+</main>
+<nav class="bottom-nav" id="ad-bottom" aria-label="${adName}"></nav>
+<script type="application/json" id="member-text">${JSON.stringify({ t: Object.fromEntries(['메뉴/확인', '메뉴/취소', '메뉴/알림 닫기'].map((x) => [x, h.text(x)])) }).replace(/</g, '\\u003c')}</script>
 <script type="application/json" id="page-text">${JSON.stringify(adTexts).replace(/</g, '\\u003c')}</script>
+${uiScript}
 <script type="module" src="assets/admin.js"></script>
 </body>
 </html>

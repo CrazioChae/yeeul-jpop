@@ -543,16 +543,17 @@ function postRow(x) {
     form.querySelector('.bd-title-in').focus();
   };
   const sources = x.sources?.length ? el('p', { className: 'bd-src' }, el('span', { textContent: t('칸 이름/출처') }), ...x.sources.map((href) => el('a', { href, target: '_blank', rel: 'noopener nofollow', textContent: new URL(href).hostname.replace(/^www\./, '') }))) : null;
-  // 소식의 앨범 표지(cover.js)와 음원 서비스 아이콘(music.js). 마우스를 올리면 이름이 나옵니다. Apple Music은 표지 아래 공식 배지로만 보입니다.
+  // 소식의 앨범 표지(cover.js)와 음원 서비스(music.js). 맨 위는 Apple Music 공식 배지이고, 나머지는 배지와 같은 모양으로 만든 칸입니다.
+  const go = { target: '_blank', rel: 'noopener noreferrer nofollow' };
   const listen = ({ name, href, icon: src }) => {
     const label = name + t('버튼/다른 곳에서 듣기');
-    const a = el('a', { className: 'bd-ico-btn', href, target: '_blank', rel: 'noopener noreferrer nofollow', ariaLabel: label }, el('img', { src, alt: '', width: 32, height: 32, loading: 'lazy' }));
-    a.dataset.tip = label;
-    return a;
+    return el('a', { ...go, className: 'bd-tile', href, title: label, ariaLabel: label }, el('img', { src, alt: '', width: 32, height: 32, loading: 'lazy' }), el('span', { textContent: name }));
   };
   const cover = x.cover ? el('figure', { className: 'bd-cover' }, el('img', { src: x.cover.img, alt: x.cover.name, width: 600, height: 600, loading: 'lazy', referrerPolicy: 'no-referrer', onerror: () => cover.remove() }),
-    el('div', { className: 'bd-listen' }, ...musicLinks(x.cover).map(listen)), el('figcaption', { textContent: x.cover.name }),
-    el('a', { className: 'bd-apple', href: x.cover.link, target: '_blank', rel: 'noopener noreferrer nofollow' }, el('img', { src: appleBadge, alt: `Apple Music${t('버튼/앨범 듣기')}`, width: 118, height: 40, loading: 'lazy' }))) : null;
+    el('div', { className: 'bd-listen' },
+      el('a', { ...go, className: 'bd-apple', href: x.cover.link }, el('img', { src: appleBadge, alt: `Apple Music${t('버튼/앨범 듣기')}`, width: 121, height: 41, loading: 'lazy' })),
+      ...musicLinks(x.cover).map(listen)),
+    el('figcaption', { textContent: x.cover.name })) : null;
   const editBtn = me && me.uid === x.uid ? iconAction('edit', t('버튼/고치기'), startEdit) : null;
   const node = makeRow({
     ...head,

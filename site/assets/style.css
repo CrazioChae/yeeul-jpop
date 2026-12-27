@@ -574,6 +574,8 @@ input, select, textarea {
   color: var(--ink); font: 600 var(--t-sm)/1.4 var(--font);
   transition: border-color .15s, background-color .22s;
 }
+/* 여러 줄 칸은 모서리를 끌어 크기를 바꿀 수 없습니다. 글이 길면 칸 안에서 움직입니다. */
+textarea { resize: none; }
 input:focus, select:focus, textarea:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
 .toolbar input { flex: 1 1 240px; width: auto; }
 .toolbar select { flex: 0 1 190px; width: auto; }
@@ -1124,11 +1126,14 @@ h2 > .staff-mark, strong > .staff-mark { margin-left: 5px; }
   *, *::before { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
 
-@media (max-width: 350px) {
+@media (max-width: 385px) {
   .topbar-inner, .top-actions, .brand { gap: 6px; }
+  .btn-sub { padding: 0 8px; }
+}
+@media (max-width: 370px) { .brand-text strong { font-size: 14px; } }
+@media (max-width: 350px) {
   .brand-mark { display: none; } /* 메뉴 단추 자리 */
-  .brand-text strong { font-size: 14px; }
-  .btn-sub { padding: 0 8px; font-size: 12.5px; }
+  .btn-sub { font-size: 12.5px; }
 }
 
 /* LIVE — 구석의 작은 라이브 화면. YouTube 규정에 따라 영상은 200px보다 작아지지 않고, 단추는 영상 위에 덮지 않습니다. */

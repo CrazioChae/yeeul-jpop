@@ -59,14 +59,12 @@ function chart(list, t) {
   ];
 }
 
-export function visitsBox(load, t) {
-  const today = make('strong', { textContent: '…' }), body = make('div', { className: 'vs' });
-  load().then((list) => {
-    today.textContent = people(list.at(-1).n ?? 0);
-    body.append(...chart(list, t));
-  }).catch((e) => { console.warn(e.code ?? e.message); today.textContent = '-'; });
-  return make('div', { className: 'ad-visits' },
-    make('div', { className: 'ad-visits-top' }, make('span', { textContent: t('화면 위쪽/오늘 방문자') }), today),
-    body,
-    make('small', { textContent: t('화면 위쪽/오늘 방문자 설명') }));
+// 오늘 숫자를 보이는 단추. 누르면 show(그래프)로 창을 띄웁니다.
+export function visitsBox(load, t, show) {
+  const today = make('strong', { textContent: '…' });
+  let list = null;
+  const node = make('button', { type: 'button', className: 'ad-visits', disabled: true, onclick: () => show([make('div', { className: 'vs' }, ...chart(list, t)), make('p', { className: 'vs-note', textContent: t('화면 위쪽/오늘 방문자 설명') })]) },
+    make('span', { textContent: t('화면 위쪽/오늘 방문자') }), today, make('span', { className: 'ad-visits-more', textContent: t('칸 이름/최근 30일') }));
+  load().then((xs) => { list = xs; today.textContent = people(list.at(-1).n ?? 0); node.disabled = false; }).catch((e) => { console.warn(e.code ?? e.message); today.textContent = '-'; });
+  return node;
 }
