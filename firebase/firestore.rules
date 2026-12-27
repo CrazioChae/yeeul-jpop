@@ -21,7 +21,7 @@ service cloud.firestore {
     function waited(x) { return x.at < request.time - duration.value(7, 'd'); }
     // 가입한 때. 같은 Google 계정은 7일에 한 번만 가입합니다.
     function joinPath() { return /databases/$(db)/documents/joins/$(myKey()); }
-    // 긴급 잠금: 관리자 페이지에서 잠그면 settings/guard가 생기고, 풀 때까지 관리자만 씁니다. 읽기와 자기 글 지우기, 탈퇴는 그대로 됩니다.
+    // 긴급 잠금: 관리자 페이지에서 잠그면 settings/guard가 생기고, 풀 때까지 관리자만 쓰고 보냅니다. 읽기와 자기 글 지우기, 탈퇴는 그대로 됩니다.
     function open() { return !exists(/databases/$(db)/documents/settings/guard) || admin(); }
     function member() {
       return google() && exists(/databases/$(db)/documents/users/$(me())) && !banned() && open();
@@ -36,7 +36,8 @@ service cloud.firestore {
 
     function okName(name) {
       return name is string && name.matches('^[가-힣A-Za-z0-9ぁ-んァ-ヶ一-龥_ ]{2,12}$') && name.trim() == name
-        && (admin() || !nameKey(name).matches('.*(운영|관리자|예을|yeeul|admin).*'))
+        // 운영자로 보이는 별명은 관리자만 씁니다. letters.js의 STAFF와 같아야 합니다.
+        && (admin() || !nameKey(name).matches('.*(운영|관리자|매니저|스태프|스탭|공식|채널주|예을|제이팝듣는|運営|管理|公式|yeeul|admin|official|staff).*'))
         && getAfter(/databases/$(db)/documents/names/$(nameKey(name))).data.uid == me();
     }
     // 한국 날짜(1970년부터 센 날)로 오늘인지
@@ -89,7 +90,9 @@ service cloud.firestore {
     // 숨긴 글은 쓴 사람과 관리자만 봅니다.
     function canRead() { return ((google() || robot()) && resource.data.hidden == false) || (google() && (resource.data.uid == me() || admin())); }
     // 한 번에 너무 많이 읽어 무료 한도를 다 쓰지 못하게 합니다. 자동 실행은 개수를 셀 때 제한 없이 셉니다.
-    function canList() { return canRead() && (robot() || request.query.limit <= 100); }
+    // 앞의 글을 건너뛰는 읽기(offset)는 화면에서 쓰지 않으므로 받지 않습니다. 건너뛰지 않을 때의 값이 어떤 모양으로 와도 되게 여러 가지로 확인합니다.
+    function small() { return request.query.limit <= 100 && (request.query.get('offset', 0) in [0, null] || request.query.offset == 0 || request.query.offset == null || !('offset' in request.query)); }
+    function canList() { return canRead() && (robot() || small()); }
     // 신고: 한 사람이 한 번, 숫자는 1씩만. valid는 가입하고 24시간이 지난 회원의 신고만 센 수이고, 세 번째에서 숨깁니다. 새 계정을 여러 개 만들어 남의 글을 숨기지 못하게 합니다. 운영자 글은 숨기지 않습니다.
     function isReport(col, id) {
       let was = resource.data.get('valid', 0);
@@ -152,10 +155,11 @@ service cloud.firestore {
           && (resource.data.photos < 2 || !existsAfter(/databases/$(db)/documents/photos/$(id + '_1'))) && (resource.data.photos < 3 || !existsAfter(/databases/$(db)/documents/photos/$(id + '_2')))));
     }
 
-    // 글에 넣은 사진: 문서 번호는 "글 번호_순서"입니다. 글을 올릴 때만 함께 올리고, 숨긴 글의 사진은 쓴 사람과 관리자만 봅니다. 한 장은 250KB까지입니다.
+    // 글에 넣은 사진: 문서 번호는 "글 번호_순서"입니다. 글을 올릴 때만 함께 올립니다. 한 장은 250KB까지입니다.
+    // 사진은 자동 실행과 관리자만 읽습니다. 회원과 방문자는 자동 실행이 옮겨 둔 홈페이지 파일을 봅니다(board-read.js의 pictures).
     match /photos/{id} {
       function post() { return /databases/$(db)/documents/posts/$(id[0:21]); }
-      allow get: if ((google() || robot()) && get(post()).data.hidden == false) || (google() && (resource.data.uid == me() || admin()));
+      allow get: if (robot() && get(post()).data.hidden == false) || admin();
       allow create: if google() && id.matches('^[0-9]{13}[A-Za-z0-9]{8}_[0-2]$') && !exists(post())
         && getAfter(post()).data.uid == me() && int(id[22:23]) < getAfter(post()).data.photos
         && request.resource.data.keys().hasOnly(['uid', 'data', 'createdAt']) && request.resource.data.uid == me()
@@ -169,7 +173,7 @@ service cloud.firestore {
     match /likes/{id} {
       function post() { return /databases/$(db)/documents/posts/$(id[0:21]); }
       allow get: if google() && id == id[0:21] + '_' + me();
-      allow list: if google() && resource.data.uid == me() && request.query.limit <= 100;
+      allow list: if google() && resource.data.uid == me() && small();
       allow create: if member() && id.matches('^[0-9]{13}[A-Za-z0-9]{8}_.+$') && id == id[0:21] + '_' + me()
         && request.resource.data.keys().hasOnly(['uid', 'createdAt']) && request.resource.data.uid == me() && request.resource.data.createdAt == request.time
         && getAfter(post()).data.likes == get(post()).data.get('likes', 0) + 1;
@@ -299,7 +303,8 @@ service cloud.firestore {
     // 협업 문의(contact)와 제보(tip): 로그인한 사람이 종류마다 하루에 한 번 보내고 관리자만 봅니다. 로그인하지 않은 사람은 메일로 보냅니다.
     // 보낸 때와 문서 번호를 gate에 사람마다 적습니다. 문서 번호가 같아야 하므로 한 번의 요청에 하나만 보낼 수 있습니다.
     function gatePath(kind) { return /databases/$(db)/documents/gate/$(kind + '_' + myKey()); }
-    function sent(kind, id) { return google() && !banned() && getAfter(gatePath(kind)).data.at == request.time && getAfter(gatePath(kind)).data.id == id; }
+    // 긴급 잠금 중에는 받지 않고, 화면이 메일 앱으로 보내게 합니다.
+    function sent(kind, id) { return google() && !banned() && open() && getAfter(gatePath(kind)).data.at == request.time && getAfter(gatePath(kind)).data.id == id; }
     match /contacts/{id} {
       allow read, delete: if admin();
       allow create: if sent('contact', id) && request.resource.data.keys().hasOnly(['name', 'company', 'email', 'tel', 'type', 'message', 'state', 'createdAt'])

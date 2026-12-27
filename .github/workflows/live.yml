@@ -30,6 +30,7 @@ jobs:
         run: node scripts/board.mjs --check
         env:
           BOARD_SYNC_TOKEN: ${{ secrets.BOARD_SYNC_TOKEN }}
+          HIDE_POSTS: ${{ vars.HIDE_POSTS }}
       - name: 마지막으로 저장한 목록 가져오기
         run: bash scripts/auto-data.sh load
       - name: 지금 라이브 중인지 확인
@@ -40,7 +41,9 @@ jobs:
       - name: 바뀌었으면 홈페이지에 반영
         # 라이브를 확인하지 못했어도 게시판은 반영합니다.
         if: ${{ !cancelled() && (steps.live.outputs.changed == 'true' || steps.board.outputs.changed == 'true') }}
-        run: gh workflow run site.yml --ref main -f force=true
+        # 게시판만 바뀌었으면 영상 목록은 다시 읽지 않습니다.
+        run: gh workflow run site.yml --ref main -f force=true -f board="$ONLY_BOARD"
         env:
+          ONLY_BOARD: ${{ steps.live.outputs.changed != 'true' }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

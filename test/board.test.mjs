@@ -4,10 +4,12 @@ import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { POSTS, TALK, due, dueOlder, files, past, photos, release, same, sync } from '../scripts/board.mjs';
+import { POSTS, TALK, conceal, due, dueOlder, files, freed, hideIds, past, photos, release, same, sync } from '../scripts/board.mjs';
+import { plan } from '../scripts/hide.mjs';
 import { NEWS_PC, robotMail } from '../scripts/robot.mjs';
 import { filed } from '../site/assets/board-file.js';
-import { LARGE, OLDER, TINY, okPhoto, rest } from '../site/assets/board-read.js';
+import { LARGE, OLDER, TINY, okPhoto, pictures, rest } from '../site/assets/board-read.js';
+import { STAFF } from '../site/assets/letters.js';
 
 const NOW = Date.parse('2026-12-26T06:00:00Z');
 const no = (ms, back) => String(back ? 9999999999999 - ms : ms).padStart(13, '0');
@@ -145,11 +147,9 @@ test('저장소에서 읽을 때 보일 수 없는 사진은 뺀다', async (t) 
   const b64 = (x) => Buffer.from(x).toString('base64'), fields = (thumb) => ({ title: { stringValue: '글' }, thumb: { bytesValue: thumb } });
   const data = { a_0: b64(jpeg(1000, 1000)), a_1: b64(jpeg(30000, 30000)), a_2: b64('사진이 아님') };
   t.mock.method(globalThis, 'fetch', async (url) => { const id = url.match(/photos\/(\w+)/)[1]; return data[id] ? new Response(JSON.stringify({ fields: { data: { bytesValue: data[id] } } })) : new Response('', { status: 404 }); });
-  const { item, photo, photos } = rest({ projectId: 'demo', apiKey: 'x' });
+  const { item, photo } = rest({ projectId: 'demo', apiKey: 'x' });
   assert.equal(item('posts', { name: 'x/1', fields: fields(b64(jpeg(128, 128))) }).thumb, b64(jpeg(128, 128)));
   for (const bad of [b64(jpeg(7800, 7800)), b64('사진이 아님'), '!!']) assert.ok(!('thumb' in item('posts', { name: 'x/1', fields: fields(bad) })));
-  assert.deepEqual(await photos({ id: 'a', photos: 3 }), [data.a_0, undefined, undefined]);
-  assert.deepEqual(await photos({ id: 'b', photos: 1 }), [undefined]);
   assert.deepEqual([await photo('a_0'), await photo('a_1'), await photo('a_2'), await photo('a_3')], [data.a_0, '', '', undefined], '볼 수 없는 사진과 없는 사진을 가림');
 });
 test('사진은 한 번만 읽고, 같은 번호로 다시 쓴 글의 예전 사진은 쓰지 않는다', async (t) => {
@@ -165,11 +165,11 @@ test('사진은 한 번만 읽고, 같은 번호로 다시 쓴 글의 예전 사
   try {
     down.add('a_1');
     web = await step([x, z], [y]);
-    assert.deepEqual([shown(web), Object.keys(web).length], [['a_0.jpg', 'a_2.jpg', 'b_0.jpg'], 6], '읽지 못한 것은 비워 두고, 없는 사진은 빈 파일');
+    assert.deepEqual([shown(web), Object.keys(web).length, String(web['wait.json'])], [['a_0.jpg', 'a_2.jpg', 'b_0.jpg'], 7, '1'], '읽지 못한 것은 비워 두고, 없는 사진은 빈 파일');
     assert.deepEqual(flagged(web), [], '없는 사진과 읽지 못한 사진은 볼 수 없는 사진이 아님');
     down.clear(); list = { posts: [x, z], pins: [y] };
     web = await step([x, z], [y]);
-    assert.deepEqual([reads, shown(web).length], [['a_1'], 4], '읽지 못한 것만 다시 읽음');
+    assert.deepEqual([reads, shown(web).length, 'wait.json' in web], [['a_1'], 4, false], '읽지 못한 것만 다시 읽음');
     web = await step([x, z], [y]);
     assert.deepEqual(reads, []);
     // 같은 번호로 다시 쓴 글
@@ -194,6 +194,77 @@ test('사진은 한 번만 읽고, 같은 번호로 다시 쓴 글의 예전 사
     delete web['bad.json'];
     assert.deepEqual([flagged(await step([x, z], [y])), reads.sort()], [['b', 'c'], ['b_0', 'c_0', 'c_1']], '지난 목록이 없으면 빈 파일만 다시 읽음');
   } finally { await rm(dir, { recursive: true, force: true }); }
+});
+test('오래된 글의 사진도 파일로 옮기고, 자리가 모자라면 오래된 것부터 뺀다', async (t) => {
+  t.mock.method(console, 'log', () => {}); t.mock.method(console, 'warn', () => {});
+  const dir = await mkdtemp(join(tmpdir(), 'board-')), at = pathToFileURL(`${dir}/`), pic = (n) => Buffer.concat([Buffer.from(jpeg(10, 10)), Buffer.alloc(n)]), one = pic(0).length;
+  const x = (id) => ({ id, at: '1', photos: 1 }), list = { pins: [x('z')], posts: [x('a'), x('c')], older: [x('d'), x('e'), { id: 'f', at: '1' }] };
+  let web = {}, last = null, reads = [];
+  const api = { photo: async (name) => { reads.push(name); return pic(1000 - one).toString('base64'); } };
+  const site = async (path) => (path === 'board.json' ? last && new Response(JSON.stringify(last)) : path === 'board-search.json' ? last && new Response(JSON.stringify([...last.posts, ...last.older])) : web[path.slice(6)] ? new Response(web[path.slice(6)]) : null);
+  const step = async (opt) => { reads = []; await rm(dir, { recursive: true }); await photos(api, site, list, at, opt); const got = {}; for (const f of await readdir(dir)) got[f] = await readFile(join(dir, f)); web = got; last = list; return Object.keys(got).filter((k) => k !== 'bad.json').sort(); };
+  try {
+    assert.deepEqual([await step({ most: 3 }), reads], [['a_0.jpg', 'c_0.jpg', 'wait.json', 'z_0.jpg'], ['z_0', 'a_0', 'c_0']], '고정한 글, 최근 글 차례로 정한 수까지만 읽는다');
+    assert.equal(String(web['wait.json']), '2', '남은 수를 적어 다음에 다시 배포하게 한다');
+    assert.deepEqual([(await step()).length, reads], [5, ['d_0', 'e_0']], '남은 것은 다음에 읽고, 있던 것은 다시 읽지 않는다');
+    await step();
+    assert.deepEqual(reads, [], '오래된 글의 사진도 다시 읽지 않는다');
+    // 여덟 개씩 확인하므로 조금 넘을 수 있습니다.
+    for (let i = 0; i < 30; i++) list.older.push(x(`g${i + 10}`));
+    const few = await step({ space: 1e4 });
+    assert.ok(few.length >= 10 && few.length < 18 && few.includes('z_0.jpg') && few.includes('a_0.jpg') && !few.includes('g39_0.jpg'), few.join());
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
+test('사진은 홈페이지 파일의 주소로 보이고, 아직 없으면 까닭을 알린다', async (t) => {
+  const asked = [], code = {};
+  t.mock.method(globalThis, 'fetch', async (url, { method }) => { asked.push(`${method} ${url}`); return new Response(null, { status: code[url.match(/_(\d)/)[1]] ?? 200 }); });
+  const old = { id: 'a', photos: 2, at: new Date(Date.now() - 2 * 864e5) }, now = { ...old, at: new Date() };
+  assert.deepEqual([await pictures({ id: 'a' }), asked.length], [[], 0], '사진이 없는 글은 묻지 않는다');
+  assert.deepEqual(await pictures(old), ['data/board/a_0.jpg', 'data/board/a_1.jpg']);
+  assert.ok(asked.every((x) => x.startsWith('HEAD data/board/a_')));
+  assert.match((await pictures(now))[1], /^data\/board\/a_1\.jpg\?t=\d+$/, '새 글은 예전의 "없음" 응답을 피한다');
+  code[1] = 404;
+  assert.deepEqual(await pictures(old), ['data/board/a_0.jpg', '']);
+  await assert.rejects(pictures(now), /^Error: soon$/, '새 글은 사진이 다 옮겨질 때까지 기다린다');
+  code[0] = 404;
+  await assert.rejects(pictures(now), /^Error: soon$/);
+  await assert.rejects(pictures(old), /^Error: old$/);
+  code[0] = 503;
+  await assert.rejects(pictures(old), /503/);
+});
+test('비상 숨김은 저장소가 멈춰도 글을 모든 파일에서 빼고, 지울 때까지 이어진다', async () => {
+  const bad = post(3, { title: '나쁜 글', body: '나쁜 내용', name: '나쁜이', pin: true, photos: 2, thumb: 'AAAA' }), deep = post(9000, { title: '나쁜 옛글' }), said = talk(1, bad.id, { body: '나쁜 답' }), reply = talk(2, 'x', { body: '나쁜 댓글' });
+  const db = store([bad, deep, ...many(POSTS + 20, (i) => post(i)), ...many(POSTS + 20, (i) => post(i + 0.5, { board: 'news' }))], [said, reply, talk(3, 'x')]), ids = hideIds(`https://example.com/community.html?post=${bad.id}, ${deep.id} ${reply.id}`);
+  assert.equal(ids.size, 3);
+  assert.deepEqual([...hideIds(undefined), ...hideIds('off')], []);
+  let old = again(await sync(db.api, null, { now: NOW })), at = NOW;
+  const next = async (set = ids) => { at += 3e5; db.reads = 0; const back = freed(old, set); let now; try { now = await sync(db.api, old, { now: at, full: back, whole: back }); } catch { now = old; } now = conceal(now, set); const changed = !same(now, old); old = again(now); return { changed, made: files(now) }; };
+  db.down = true;
+  let got = await next();
+  assert.ok(got.changed);
+  assert.doesNotMatch(JSON.stringify(got.made), /나쁜|AAAA/);
+  assert.equal(got.made.board.gone.length, 4);
+  assert.deepEqual([got.made.board.pins.length, got.made.board.talk], [0, { x: 1 }]);
+  assert.ok(!(await next()).changed, '바뀐 것이 없으면 다시 배포하지 않는다');
+  db.down = false;
+  got = await next();
+  assert.deepEqual([got.changed, db.reads <= 16], [false, true], `저장소가 돌아와도 숨긴 채로 두고, 많이 읽지 않는다(${db.reads})`);
+  Object.assign(bad, { title: '나쁜 글 고침', editedAt: new Date(at + 6e4) });
+  assert.doesNotMatch(JSON.stringify((await next()).made), /나쁜/, '쓴 사람이 고쳐도 나오지 않는다');
+  // 숨김을 풀면 다시 읽고, 저장소에서 지우면 빈 자리도 없어집니다.
+  assert.match(JSON.stringify((await next(new Set([deep.id, reply.id]))).made), /나쁜 글 고침.*나쁜 답/s);
+  db.posts = db.posts.filter((x) => x !== deep); db.comments = db.comments.filter((x) => x !== reply);
+  got = await next(new Set([deep.id, reply.id]));
+  assert.ok(!got.made.board.gone && got.made['board-search'].length === db.posts.length);
+  db.down = true; await next(); db.down = true;
+  assert.doesNotMatch(JSON.stringify((await next(new Set())).made), /나쁜 글/, '저장소가 멈춘 동안 풀면 빈 글을 보이지 않고 기다린다');
+});
+test('비상 숨김 명령은 주소와 번호를 받고, 알 수 없는 말에는 멈춘다', () => {
+  const [a, b] = [post(1).id, post(2).id];
+  assert.deepEqual(plan('off', []), { show: true, ids: [] });
+  assert.deepEqual(plan(`${a}`, [`https://craziochae.github.io/yeeul-jpop/community.html?post=${b}`, a]), { ids: [a, b] });
+  assert.deepEqual(plan(`${a} ${b}`, ['off']), { ids: [] });
+  assert.deepEqual(plan(a, [b, '없는글']), { wrong: ['없는글'] });
 });
 test('고친 글을 찾는 색인이 없어도 나머지는 맞춘다', async () => {
   const db = store(many(20, (i) => post(i)), []), old = await sync(db.api, null, { now: NOW }), { rows } = db.api;
@@ -321,7 +392,7 @@ test('검색용 목록이 없으면 오래된 글을 새로 읽고, 정한 개�
 });
 test('로그인하지 않은 사람도 오래된 글을 찾고 주소로 연다', async (t) => {
   const db = store([...many(POSTS + 40, (i) => post(i)), post(3, { board: 'news', title: '소식' })], []), made = files(await sync(db.api, null, { now: NOW })), got = [];
-  t.mock.method(globalThis, 'fetch', async (url) => { const name = url.match(/^data\/(.+)\.json$/)[1]; got.push(name); return new Response(JSON.stringify(made[name])); });
+  t.mock.method(globalThis, 'fetch', async (url) => { const name = url.match(/^data\/(.+)\.json$/)?.[1]; if (!name) return new Response(null); got.push(name); return new Response(JSON.stringify(made[name])); });
   const read = filed(), near = await read.search('news');
   assert.deepEqual([near.length, got.join()], [1, 'board'], '오래된 글이 없으면 검색용 목록을 받지 않는다');
   let last, page;
@@ -330,14 +401,14 @@ test('로그인하지 않은 사람도 오래된 글을 찾고 주소로 연다'
   assert.deepEqual([all.length, all.filter((x) => x.part).length, all[0].at instanceof Date], [POSTS + 40, 40, true]);
   assert.deepEqual([(await read.get(all.at(-1).id)).part, (await read.get(all[0].id)).part, await read.get('없는 글')], [true, undefined, null]);
   assert.equal((await read.words('user')).length, POSTS + 40);
-  assert.deepEqual(await read.photos({ id: 'x', photos: 2, part: true }), ['', '']);
+  assert.deepEqual(await read.photos({ id: 'x', photos: 2, part: true, at: new Date(0) }), ['data/board/x_0.jpg', 'data/board/x_1.jpg']);
   assert.deepEqual(got, ['board', 'board-search'], '한 번씩만 받는다');
 });
 test('파일을 읽은 화면은 저장소를 읽은 화면과 같은 모양이다', async (t) => {
   const a = post(1, { likes: 4, photos: 2, editedAt: new Date(NOW) }), pinned = post(9000, { pin: true, title: '고정' });
   const db = store([a, pinned, ...many(30, (i) => post(i)), post(2, { board: 'news' })], [talk(1, a.id), talk(2, a.id)]);
   const made = files(await sync(db.api, null, { now: NOW }));
-  t.mock.method(globalThis, 'fetch', async (url) => new Response(JSON.stringify(made[url.match(/^data\/(.+)\.json$/)[1]])));
+  t.mock.method(globalThis, 'fetch', async (url) => new Response(JSON.stringify(made[url.match(/^data\/(.+)\.json$/)?.[1]] ?? '')));
   const read = filed(), first = await read.list(null, 'user'), next = await read.list(first.last, 'user');
   assert.deepEqual([first.items.length, first.more, next.items.length, next.more], [20, true, 12, false]);
   assert.ok(first.items[0].at instanceof Date && first.items[0].editedAt instanceof Date);
@@ -347,7 +418,7 @@ test('파일을 읽은 화면은 저장소를 읽은 화면과 같은 모양이�
   assert.equal((await read.get(a.id)).title, '글 1');
   assert.equal(await read.get('없는 글'), null);
   assert.deepEqual([await read.count(a.id), await read.count(pinned.id), (await read.comments(a.id)).length], [2, 0, 2]);
-  assert.deepEqual(await read.photos(a), [`data/board/${a.id}_0.jpg`, `data/board/${a.id}_1.jpg`]);
+  assert.deepEqual((await read.photos(a)).map((x) => x.split('?')[0]), [`data/board/${a.id}_0.jpg`, `data/board/${a.id}_1.jpg`]);
 });
 test('게시판 파일은 커밋하지 않고, 동기화 계정의 주소는 규칙과 같다', async () => {
   const [ignore, auto, rules, config] = await Promise.all(['../.gitignore', '../scripts/auto-data.sh', '../firebase/firestore.rules', '../channel.config.json'].map((p) => readFile(new URL(p, import.meta.url), 'utf8')));
@@ -355,4 +426,6 @@ test('게시판 파일은 커밋하지 않고, 동기화 계정의 주소는 규
   assert.ok(!auto.includes('board'));
   const id = JSON.parse(config).firebase.projectId;
   for (const mail of [robotMail(id), robotMail(id, NEWS_PC)]) assert.ok(rules.includes(`request.auth.token.email == '${mail}'`), mail);
+  // 운영자로 보이는 별명을 막는 말이 화면과 규칙에서 같습니다.
+  assert.equal(rules.match(/matches\('\.\*\((운영.+?)\)\.\*'\)/)[1], STAFF.source);
 });

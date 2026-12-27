@@ -1,11 +1,13 @@
 // 게시판과 디자인을 홈페이지 파일로 옮깁니다(동기화). 로그인하지 않은 방문자는 저장소 대신 이 파일을 봅니다(site/assets/board-file.js).
 //   node scripts/board.mjs           바뀐 것만 읽어 site/data/board.json, board-talk.json, board-search.json에 저장. 홈페이지와 다르면 GITHUB_OUTPUT에 changed=true
 //   node scripts/board.mjs --check   바뀐 것이 있는지만 확인(5분마다, .github/workflows/live.yml)
-//   node scripts/board.mjs --photos  글의 사진을 site/data/board/에 저장(배포하기 바로 전)
+//   node scripts/board.mjs --photos  글의 사진을 site/data/board/에 저장(배포하기 바로 전). LAST_SITE는 지난 배포의 파일을 풀어 둔 폴더(scripts/last-site.sh)
+// HIDE_POSTS에 적은 번호의 글과 댓글은 파일에 넣지 않습니다(비상 숨김, scripts/hide.mjs).
 // 앞의 두 가지는 읽기 전에, 정한 시각이 지난 예약 소식을 보이게 합니다.
 // 파일은 배포할 때만 만들고 저장소에는 커밋하지 않습니다. 커밋하면 지운 글이 공개 기록에 계속 남습니다.
 // 누구나 보는 글만 읽고, 회원 식별 번호와 신고 수는 넣지 않습니다.
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { LARGE, OLDER, okPhoto, rest, soon } from '../site/assets/board-read.js';
 import { sanitize } from '../site/assets/design.js';
@@ -14,6 +16,8 @@ import { robotToken } from './robot.mjs';
 const DATA = new URL('../site/data/', import.meta.url);
 export const POSTS = 100; // 게시판마다 담는 글
 export const TALK = 500; // 담는 댓글
+export const SPACE = 3e8; // 홈페이지에 두는 사진의 크기 합(바이트). 넘으면 오래된 글의 사진부터 뺍니다. GitHub Pages는 홈페이지 하나에 1GB까지입니다.
+const FRESH = 300; // 배포 한 번에 저장소에서 읽는 사진. 남은 것은 다음 배포에서 읽습니다.
 const STEP = 8; // 이만큼 이하면 나누지 않고 바로 다시 읽습니다.
 const BUDGET = 5000; // 전체를 다시 읽는 데 하루에 쓰는 읽기 횟수. 최근 글과 오래된 글에 따로 셉니다.
 const RUN = 18e5; // 자동 실행 간격(30분)
@@ -112,6 +116,17 @@ export async function release(api, config, now = Date.now()) {
   return due.length;
 }
 
+// 비상 숨김: 저장소가 멈춰 관리자 페이지에서 지울 수 없을 때, 정한 글과 댓글을 홈페이지 파일에서 뺍니다. 글을 숨기면 그 글의 댓글도 함께 뺍니다.
+// 개수로 바뀐 글을 찾으므로(mend) 번호만 있는 빈 자리(gone)를 남깁니다. 저장소에서 지우면 빈 자리도 없어집니다.
+export const hideIds = (text) => new Set((text ?? '').match(/\d{13}[A-Za-z0-9]{8}/g));
+const bare = pick(['id', 'board', 'parent', 'at']);
+export function conceal(x, ids) {
+  const off = (y) => !!y.gone || ids.has(y.id) || ids.has(y.parent), blank = (xs) => xs?.map((y) => (off(y) ? { ...bare(y), gone: true } : y));
+  return { ...x, posts: blank(x.posts), pins: x.pins.filter((y) => !off(y)), older: blank(x.older), comments: blank(x.comments) };
+}
+// 숨김을 푼 글이 있는지. 파일에 내용이 없으므로 저장소에서 처음부터 다시 읽어야 합니다.
+export const freed = (old, ids) => [old?.posts, old?.older, old?.comments].some((xs) => xs?.some((y) => y.gone && !ids.has(y.id) && !ids.has(y.parent)));
+
 // 읽은 때만 다르면 같은 목록입니다. 칸의 순서는 보지 않습니다.
 const sorted = (x) => (Array.isArray(x) ? x.map(sorted) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, sorted(x[k])])) : x);
 export const same = (a, b) => { const flat = (x) => JSON.stringify(sorted({ ...x, at: 0 })); return !!a && !!b && flat(a) === flat(b); };
@@ -120,17 +135,21 @@ const turn = (n, now) => { const gap = (n / BUDGET) * 864e5; return gap <= RUN |
 export const due = (old, now = Date.now()) => !old || turn(old.posts.length + old.comments.length, now);
 export const dueOlder = (old, now = Date.now()) => !old?.older || turn(old.older.length, now);
 // 화면이 읽는 모양: 댓글은 글을 펼칠 때만, 검색용 목록은 검색할 때만 받도록 따로 둡니다. 목록에는 글마다 댓글 수와, 게시판마다 검색용 목록에만 있는 글의 수(older)를 넣습니다.
-export function files({ comments, older, ...x }) {
+export function files({ comments: said, older: past, ...all }) {
+  const seen = (xs) => xs?.filter((y) => !y.gone), x = { ...all, posts: seen(all.posts) }, comments = seen(said), older = seen(past);
+  const gone = Object.entries({ posts: all.posts, older: past, comments: said }).flatMap(([list, xs]) => (xs ?? []).filter((y) => y.gone).map(({ gone: _, ...y }) => ({ ...y, list })));
   const talk = {}, more = {};
   for (const { parent } of comments) talk[parent] = (talk[parent] ?? 0) + 1;
   for (const { board } of older ?? []) more[board] = (more[board] ?? 0) + 1;
-  return { board: { ...x, talk, older: more }, 'board-talk': comments, 'board-search': [...x.posts.map(pick(WORDS)), ...older ?? []] };
+  return { board: { ...x, talk, older: more, ...(gone.length && { gone }) }, 'board-talk': comments, 'board-search': [...x.posts.map(pick(WORDS)), ...older ?? []] };
 }
 // 홈페이지에 있는 파일에서 지난 목록을 되살립니다. 검색용 목록이 아직 없으면 오래된 글은 저장소에서 새로 읽습니다.
 export function past([x, comments, search]) {
   if (!x?.posts || !comments) return null;
   const near = new Set(x.posts.map((y) => y.id));
-  return { at: x.at, design: x.design, posts: x.posts, pins: x.pins, back: x.back, comments, older: search && search.filter((y) => !near.has(y.id)) };
+  // 숨긴 글의 빈 자리를 sync가 만드는 차례(듣는이들의 방, 소식, 저마다 번호 순)대로 되돌려 놓습니다. 차례가 다르면 바뀐 것이 없어도 다시 배포합니다.
+  const back = (list, xs) => { const lost = (x.gone ?? []).filter((y) => y.list === list).map(({ list: _, ...y }) => ({ ...y, gone: true })); return lost.length ? [...xs, ...lost].sort((a, b) => (a.board === b.board ? (a.id < b.id ? -1 : 1) : a.board === 'user' ? -1 : 1)) : xs; };
+  return { at: x.at, design: x.design, posts: back('posts', x.posts), pins: x.pins, back: x.back, comments: back('comments', comments), older: search && back('older', search.filter((y) => !near.has(y.id))) };
 }
 
 const read = async (name) => JSON.parse(await readFile(new URL(`${name}.json`, DATA), 'utf8'));
@@ -147,49 +166,63 @@ async function main(mode) {
   const refresh = process.env.BOARD_SYNC_TOKEN;
   const token = refresh ? await robotToken(firebase, refresh).then((x) => { console.log('동기화 계정으로 읽습니다.'); return x; }, (e) => { console.warn(`동기화 계정으로 로그인하지 못했습니다: ${e.message}`); return null; }) : null;
   const api = rest(firebase, () => token);
-  if (mode === '--photos') return photos(api, site, await read('board'), new URL('board/', DATA));
+  // 사진은 지난 배포의 파일을 풀어 둔 폴더에서 이어 씁니다. 없으면 홈페이지에서 받습니다.
+  const last = process.env.LAST_SITE && join(process.env.LAST_SITE, 'data'), kept = last && await readFile(join(last, 'board.json')).then(() => true, () => false);
+  if (mode === '--photos') return photos(api, kept ? (path) => readFile(join(last, path)).then((b) => new Response(b), () => null) : site, { ...await read('board'), older: await read('board-search') }, new URL('board/', DATA));
 
   const check = mode === '--check';
   // 지금 홈페이지에 있는 목록. 처음이거나 홈페이지가 응답하지 않으면 없는 것으로 보고 저장소에서 모두 읽습니다.
   const old = await Promise.all(['board', 'board-talk', 'board-search'].map(async (x) => (await site(`${x}.json`))?.json())).then(past).catch((e) => { if (check) throw e; console.warn(`지금 홈페이지의 목록을 읽지 못했습니다: ${e.message}`); return null; });
   const out = (line) => process.env.GITHUB_OUTPUT && appendFile(process.env.GITHUB_OUTPUT, `${line}\n`);
   await release(api, firebase).then((n) => n && console.log(`예약한 소식 ${n}개를 올렸습니다.`), (e) => console.warn(`예약한 소식을 확인하지 못했습니다: ${e.message}`));
-  let now;
-  try { now = await sync(api, old, { full: !old || (!check && due(old)), whole: !old?.older || (!check && dueOlder(old)) }); } catch (e) {
+  const ids = hideIds(process.env.HIDE_POSTS), again = freed(old, ids);
+  let now, failed = false;
+  try { now = await sync(api, old, { full: !old || again || (!check && due(old)), whole: !old?.older || again || (!check && dueOlder(old)) }); } catch (e) {
     if (!old) throw e; // 보일 것이 하나도 없으면 배포를 멈춰 지금 홈페이지를 지킵니다.
     console.warn(`게시판을 읽지 못해 있던 목록을 그대로 씁니다: ${e.message}`);
     await out('failed=true');
+    failed = true;
     now = old;
   }
-  const changed = !same(now, old);
+  now = conceal(now, ids);
+  // 지난 배포에서 옮기지 못한 사진이 있으면 30분마다 도는 실행에서 다시 배포합니다. 저장소가 멈춘 동안에는 기다립니다.
+  const left = !check && !failed && await site('board/wait.json').then((res) => res?.json()).catch(() => 0);
+  if (left) console.log(`옮기지 못한 사진 ${left}장을 다시 읽습니다.`);
+  const changed = !!left || !same(now, old);
   if (changed) await out('changed=true');
   if (!check) for (const [name, x] of Object.entries(files(now))) await writeFile(new URL(`${name}.json`, DATA), JSON.stringify(x));
+  const n = [now.posts, now.older, now.comments].flatMap((xs) => xs ?? []).filter((y) => y.gone).length;
+  if (n) console.log(`비상 숨김: 글과 댓글 ${n}개를 파일에서 뺐습니다.`);
   return console.log(`글 ${now.posts.length}개, 댓글 ${now.comments.length}개, 검색에만 나오는 오래된 글 ${now.older?.length ?? 0}개. ${changed ? '바뀐 것이 있습니다.' : '바뀐 것이 없습니다.'}`);
 }
 
 // 사진은 바뀌지 않으므로 홈페이지에 있던 것을 그대로 쓰고, 없는 것만 저장소에서 읽습니다. 지난 배포에 같은 번호와 같은 때로 있던 글의 사진만 그대로 씁니다.
 // 보일 수 없는 사진 자리에는 빈 파일을 둡니다. 비워 두지 않으면 배포할 때마다 저장소에서 다시 읽습니다. 화면은 빈 사진을 지웁니다(board.js).
-export async function photos(api, site, { posts, pins }, dir) {
-  const last = await site('board.json').then((res) => res?.json()).catch(() => null), was = new Map([...last?.posts ?? [], ...last?.pins ?? []].map((x) => [x.id, x.at]));
-  const many = [...new Map([...posts, ...pins].map((x) => [x.id, x])).values()].filter((x) => x.photos);
+// 고정한 글, 최근 글, 오래된 글(older) 차례로 넣고, 크기 합이 space를 넘으면 멈춥니다. 로그인한 사람도 이 파일만 봅니다.
+export async function photos(api, site, { posts, pins, older = [] }, dir, { space = SPACE, most = FRESH } = {}) {
+  const [last, deep] = await Promise.all(['board.json', 'board-search.json'].map((x) => site(x).then((res) => res?.json()).catch(() => null))), was = new Map([...deep ?? [], ...last?.posts ?? [], ...last?.pins ?? []].map((x) => [x.id, x.at]));
+  const many = [...new Map([...pins, ...[...posts, ...older].sort((a, b) => (a.id < b.id ? -1 : 1))].map((x) => [x.id, x])).values()].filter((x) => x.photos);
   await mkdir(dir, { recursive: true });
   // 볼 수 없는 사진이 있는 글. 관리자 페이지에서 확인하고 지웁니다. 없는 사진도 빈 파일이므로, 지난 목록(known)을 모르면 빈 파일은 저장소에서 다시 읽어 가립니다. 같은 번호로 다시 쓴 글과 가리도록 쓴 때도 적습니다.
   const known = await site('board/bad.json').then((res) => res?.json()).catch(() => null), bad = new Map();
-  let fresh = 0;
+  let fresh = 0, asked = 0, size = 0, left = 0; // left: 이번에 옮기지 못해 다음에 다시 읽을 사진
   const keep = async (x, name) => {
     const old = was.has(x.id) && was.get(x.id) === x.at && await site(`board/${name}.jpg`).then(async (res) => res && Buffer.from(await res.arrayBuffer())).catch(() => null);
     const had = old && (old.length || known) ? old : null;
     if (had && !had.length && known.some(([id]) => id === x.id)) bad.set(x.id, x.at);
     // 읽지 못한 사진은 파일을 만들지 않고 다음 배포에서 다시 읽습니다.
+    if (!had && asked++ >= most) { left++; return; }
     const data = had || await api.photo(name).then((v) => { if (v) fresh++; if (v === '') bad.set(x.id, x.at); return Buffer.from(v ?? '', 'base64'); }, (e) => { console.warn(`사진을 읽지 못했습니다: ${e.message}`); return null; });
-    if (!data) return;
+    if (!data) { left++; return; }
     const ok = okPhoto(data, LARGE);
     if (!ok && data.length) bad.set(x.id, x.at);
+    if (ok) size += data.length;
     await writeFile(new URL(`${name}.jpg`, dir), ok ? data : '');
   };
-  while (many.length) await Promise.all(many.splice(0, 8).flatMap((x) => Array.from({ length: x.photos }, (_, i) => keep(x, `${x.id}_${i}`))));
+  while (many.length && size < space) await Promise.all(many.splice(0, 8).flatMap((x) => Array.from({ length: x.photos }, (_, i) => keep(x, `${x.id}_${i}`))));
   await writeFile(new URL('bad.json', dir), JSON.stringify([...bad].sort()));
-  console.log(`새 사진 ${fresh}장을 저장했습니다.${bad.size ? ` 볼 수 없는 사진이 있는 글 ${bad.size}개.` : ''}`);
+  if (left) await writeFile(new URL('wait.json', dir), String(left));
+  console.log(`새 사진 ${fresh}장을 저장했습니다. 모두 ${Math.ceil(size / 1e6)}MB.${many.length ? ` 자리가 모자라 오래된 글 ${many.length}개의 사진은 뺐습니다.` : ''}${bad.size ? ` 볼 수 없는 사진이 있는 글 ${bad.size}개.` : ''}`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await main(process.argv[2]);

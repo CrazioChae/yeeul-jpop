@@ -14,6 +14,7 @@
     "rules:login": "npx --yes firebase-tools@14.27.0 login",
     "rules:logout": "npx --yes firebase-tools@14.27.0 logout",
     "board:on": "node scripts/board-on.mjs",
+    "hide": "node scripts/hide.mjs",
     "news": "node scripts/news.mjs",
     "news:on": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/news-on.ps1",
     "news:pc": "node scripts/news-pc.mjs",

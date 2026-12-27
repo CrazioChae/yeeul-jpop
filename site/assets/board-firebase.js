@@ -1,5 +1,6 @@
 import { LARGE, okPhoto, soon } from './board-read.js';
 import { dayNo } from './design.js';
+import { STAFF } from './letters.js';
 import { levelOf, limits, quota, trusted } from './limit.js';
 import { sweeper } from './sweep.js';
 // 게시판 로그인과 저장(Firebase). 읽기는 board-read.js가 합니다. 이용자가 동의 칸을 누르거나 전에 로그인한 적이 있을 때만 불러옵니다.
@@ -24,13 +25,15 @@ export async function connect(config, onUser) {
   const now = F.serverTimestamp;
   const limit = limits(F, db);
   // 띄어쓰기, 밑줄, 대소문자만 다른 별명은 같은 별명으로 봅니다. firestore.rules의 nameKey와 같아야 합니다.
-  const nameRef = (name) => ref('names', name.replace(/[ _]/g, '').toLowerCase());
+  const nameKey = (name) => name.replace(/[ _]/g, '').toLowerCase(), nameRef = (name) => ref('names', nameKey(name));
+  const taken = async (used, name, e) => (await used().catch(() => false) ? new Error('taken') : e.code === 'permission-denied' && !me?.admin && STAFF.test(nameKey(name)) ? new Error('badName') : e);
   // 탈퇴하면 계정 번호(uid)가 새로 생기므로, 이용 제한과 탈퇴 기록은 Google 계정을 되돌릴 수 없게 바꾼 값으로 구분합니다. firestore.rules의 myKey와 같아야 합니다.
   const keyOf = async (u) => {
     const id = u.providerData.find((p) => p.providerId === 'google.com').uid;
     const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id));
     return [...new Uint8Array(hash)].map((n) => n.toString(16).padStart(2, '0')).join('');
   };
+  const shots = new Map(); // 이 화면에서 방금 올린 사진. 홈페이지 파일로 옮기기 전에 쓴 사람에게 바로 보입니다.
   const rand = () => [...crypto.getRandomValues(new Uint8Array(8))].map((n) => 'abcdefghijkmnpqrstuvwxyz23456789'[n % 32]).join('');
   const item = (col) => (d) => ({ id: d.id, col, ...d.data(), at: d.data().createdAt?.toDate() ?? new Date() });
   const rows = async (col, ...where) => (await F.getDocs(F.query(F.collection(db, col), ...where))).docs.map(item(col));
@@ -111,7 +114,7 @@ export async function connect(config, onUser) {
       batch.set(nameRef(name), { uid: own() });
       batch.set(ref('joins', key), { at: now() });
       // 확인하는 사이에 다른 사람이 먼저 쓴 별명이면 저장소가 거절합니다.
-      try { await batch.commit(); } catch (e) { throw await used().catch(() => false) ? new Error('taken') : e; }
+      try { await batch.commit(); } catch (e) { throw await taken(used, name, e); }
       const admin = (await F.getDoc(ref('admins', own()))).exists();
       me = { uid: own(), name, admin, seen: Date.now(), joined: new Date(), nameAt: null, postAt: null, days: await attend(own(), {}, admin), lvAt: null, mute: [] };
       record = { days: me.days };
@@ -129,6 +132,7 @@ export async function connect(config, onUser) {
       photos.forEach((x, i) => batch.set(ref('photos', `${id}_${i}`), { uid: me.uid, data: F.Bytes.fromUint8Array(x), createdAt: now() }));
       batch.update(ref('users', me.uid), stamp);
       await batch.commit();
+      if (photos.length) shots.set(id, photos.map((x) => URL.createObjectURL(new Blob([x], { type: 'image/jpeg' }))));
       if (!parent) { me.postAt = new Date(); record = { ...record, pDay: stamp.pDay, pN: stamp.pN }; }
     },
     // 협업 문의(contact)와 제보(tip). 한 사람이 종류마다 하루에 한 번 보냅니다. 관리자는 제한이 없습니다. 별명을 정하지 않아도 보낼 수 있습니다.
@@ -143,7 +147,8 @@ export async function connect(config, onUser) {
       batch.set(ref('gate', `${kind}_${await keyOf(auth.currentUser)}`), { at: now(), id, day: Number(dayNo()) });
       await batch.commit();
     },
-    // 숨긴 글의 사진은 로그인한 관리자만 읽을 수 있어 여기서 읽습니다. 볼 수 없는 사진은 빈 글자입니다.
+    shots: (id) => shots.get(id),
+    // 숨긴 글의 사진은 관리자만 볼 수 있어 저장소에서 읽습니다. 볼 수 없는 사진은 빈 글자입니다.
     photos: async (x) => (await Promise.all(Array.from({ length: x.photos ?? 0 }, (_, i) => F.getDoc(ref('photos', `${x.id}_${i}`))))).map((d) => (d.exists() && okPhoto(d.data().data.toUint8Array(), LARGE) ? `data:image/jpeg;base64,${d.data().data.toBase64()}` : '')),
     async remove(x) {
       if (x.col === 'posts') {
@@ -194,7 +199,7 @@ export async function connect(config, onUser) {
         const old = await F.getDocFromServer(was), batch = F.writeBatch(db);
         batch.update(ref('users', me.uid), { name, nameAt: now() });
         if (!same) { batch.set(next, { uid: me.uid }); if (old.data()?.uid === me.uid) batch.delete(was); }
-        try { await batch.commit(); } catch (e) { throw await used().catch(() => false) ? new Error('taken') : e; }
+        try { await batch.commit(); } catch (e) { throw await taken(used, name, e); }
         Object.assign(me, { name, nameAt: new Date() });
       }
       try {

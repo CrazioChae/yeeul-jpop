@@ -13,10 +13,15 @@ on:
         description: 자동 갱신(바뀐 것이 있을 때만 배포)
         type: boolean
         default: false
+      board:
+        description: 게시판만 반영(영상 목록은 저장해 둔 것을 씀)
+        type: boolean
+        default: false
   push:
     branches: [main]
 
 permissions:
+  actions: read # 지난 배포 묶음에서 사진을 이어 씁니다(scripts/last-site.sh).
   contents: write
   pages: write
   id-token: write
@@ -41,20 +46,24 @@ jobs:
       - run: node --test
       - name: 마지막으로 저장한 목록 가져오기
         run: bash scripts/auto-data.sh load
+      # 게시판이 바뀔 때마다 영상 목록을 다시 읽으면 YouTube의 하루 사용량이 모자랍니다. 영상은 30분마다 도는 실행이 읽습니다.
       - name: 새 영상 가져오기
         id: videos
+        if: inputs.board != true
         # 문구만 고쳐 올릴 때와 라이브를 반영할 때는 YouTube가 잠시 막혀도 배포를 계속합니다.
         continue-on-error: ${{ github.event_name == 'push' || inputs.force == true }}
         run: node scripts/update-videos.mjs
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
       - name: 지금 라이브 중인지 확인
+        if: inputs.board != true
         # 확인하지 못하면 마지막으로 확인한 상태를 그대로 둡니다.
         continue-on-error: true
         run: node scripts/live.mjs
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
       - name: YouTube 게시물 가져오기
+        if: inputs.board != true
         run: node scripts/posts.mjs
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
@@ -64,6 +73,7 @@ jobs:
         run: node scripts/board.mjs
         env:
           BOARD_SYNC_TOKEN: ${{ secrets.BOARD_SYNC_TOKEN }}
+          HIDE_POSTS: ${{ vars.HIDE_POSTS }}
       - name: 문구를 화면에 반영
         id: pages
         # 문구에 잘못된 곳이 있으면 마지막으로 정상이던 화면을 그대로 씁니다.
@@ -77,12 +87,21 @@ jobs:
           GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+      - name: 지난 배포의 사진 가져오기
+        if: steps.save.outputs.changed == 'true' || steps.board.outputs.changed == 'true' || !(github.event_name == 'schedule' || inputs.auto == true)
+        continue-on-error: true
+        run: bash scripts/last-site.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          LAST_SITE: ${{ runner.temp }}/last-site
       - name: 글의 사진 가져오기
         if: steps.save.outputs.changed == 'true' || steps.board.outputs.changed == 'true' || !(github.event_name == 'schedule' || inputs.auto == true)
         continue-on-error: true
         run: node scripts/board.mjs --photos
         env:
           BOARD_SYNC_TOKEN: ${{ secrets.BOARD_SYNC_TOKEN }}
+          LAST_SITE: ${{ runner.temp }}/last-site
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
         if: steps.save.outputs.changed == 'true' || steps.board.outputs.changed == 'true' || !(github.event_name == 'schedule' || inputs.auto == true)
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

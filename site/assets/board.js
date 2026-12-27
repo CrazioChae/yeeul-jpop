@@ -289,7 +289,7 @@ const photoSpots = () => {
 };
 async function drawPhotos(spots, get) {
   let urls;
-  try { urls = await get(); } catch (e) { spots.forEach(([box], i) => { box.textContent = i ? '' : t('알림/사진을 불러오지 못했을 때'); }); throw e; }
+  try { urls = await get(); } catch (e) { spots.forEach(([box], i) => { box.textContent = i ? '' : t(`알림/${{ soon: '사진을 옮기는 중일 때', old: '사진이 너무 오래됐을 때' }[e.message] ?? '사진을 불러오지 못했을 때'}`); }); throw e; }
   const order = urls.flatMap((src, i) => (src ? [i] : [])), all = order.map((i) => urls[i]);
   const label = { photo: t('칸 이름/사진 이름'), prev: t('버튼/이전 사진'), next: t('버튼/다음 사진'), close: t('버튼/사진 닫기') };
   spots.forEach(([box, nums]) => box.replaceChildren(...nums.filter((i) => urls[i]).map((i) => {
@@ -504,7 +504,7 @@ function postRow(x) {
     countBadge.textContent = xs.length ? String(xs.length) : '';
     counts.set(x.id, xs.length);
     drawNums();
-    // 오래된 글은 홈페이지 파일에 사진과 예전 댓글이 없습니다(board-file.js).
+    // 오래된 글은 홈페이지 파일에 예전 댓글이 없습니다(board-file.js).
     const none = (key) => el('li', { className: 'bd-empty', textContent: t(key) }), tail = x.part ? [none(x.saved ? '알림/불러오지 못했을 때' : '알림/오래된 글을 볼 때')] : [];
     if (!xs.length) {
       comments.replaceChildren(...(x.part ? tail : [none('알림/댓글이 없을 때')]));
@@ -526,7 +526,10 @@ function postRow(x) {
   const { spots, photos } = photoSpots(), rich = players.size || x.photos;
   const text = rich ? el('div', { className: 'bd-flow' }, ...inOrder(withPhotos(players.size ? said.parts : [{ text: said.text }], x.photos), { video: (v) => players.get(v), photos })) : el('p', { textContent: said.text, hidden: !said.text });
   let urls = null;
-  const getPhotos = () => { urls ??= from.photos(x).catch((e) => { urls = null; throw e; }); return urls; };
+  // 방금 올린 내 사진은 홈페이지 파일로 옮기기 전에도 이 화면에서 바로 보입니다.
+  // 관리자는 파일에 없는 사진도 저장소에서 봅니다.
+  const filePhotos = () => from.photos(x).catch((e) => { if (me?.admin && ['soon', 'old'].includes(e.message)) return store.photos(x); throw e; });
+  const getPhotos = () => { urls ??= Promise.resolve(store?.shots?.(x.id) ?? filePhotos()).catch((e) => { urls = null; throw e; }); return urls; };
   const play = (on) => players.forEach((spot, v) => spot.replaceChildren(...(on ? [el('iframe', { className: v.short ? 'is-short' : '', src: playerUrl(v), title: t('칸 이름/유튜브 영상'), loading: 'lazy', allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowFullscreen: true, referrerPolicy: 'strict-origin-when-cross-origin' })] : [])));
   const startEdit = () => {
     const act = text.parentElement.querySelector(':scope > .bd-act');

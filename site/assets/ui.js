@@ -90,7 +90,7 @@ export function ask(msg, yes = t('메뉴/확인'), { title = yes, danger = false
 }
 
 // 처리하는 동안 단추를 잠그고, 실패하면 알립니다.
-const KNOWN = { noPost: '알림/오늘 글을 다 썼을 때', noLike: '알림/오늘 좋아요를 다 눌렀을 때', daily: '알림/하루 개수를 넘었을 때', again: '알림/오늘 좋아요를 누른 글일 때', gap: '알림/글 간격이 모자랄 때', locked: '알림/글쓰기를 멈췄을 때', already: '알림/이미 신고했을 때', taken: '알림/별명이 겹칠 때', noKey: '알림/아직 제한할 수 없을 때', photoBig: '알림/사진이 너무 클 때', photoType: '알림/사진을 열 수 없을 때', partly: '회원/예전 글의 별명을 다 바꾸지 못했을 때' };
+const KNOWN = { noPost: '알림/오늘 글을 다 썼을 때', noLike: '알림/오늘 좋아요를 다 눌렀을 때', daily: '알림/하루 개수를 넘었을 때', again: '알림/오늘 좋아요를 누른 글일 때', gap: '알림/글 간격이 모자랄 때', locked: '알림/글쓰기를 멈췄을 때', already: '알림/이미 신고했을 때', taken: '알림/별명이 겹칠 때', badName: '알림/별명을 쓸 수 없을 때', noKey: '알림/아직 제한할 수 없을 때', photoBig: '알림/사진이 너무 클 때', photoType: '알림/사진을 열 수 없을 때', partly: '회원/예전 글의 별명을 다 바꾸지 못했을 때' };
 export function failed(e, fail = '알림/저장하지 못했을 때') {
   console.warn(e.code ?? e.message);
   if (e.until) toast(`${t(KNOWN[e.message])} ${fmt.format(e.until)}`, { err: true }); else say(KNOWN[e.message] ?? fail);

@@ -70,7 +70,7 @@ const leave = (uid, name, { user = true, key = true, left = user, id = leftId(ui
 
 // 가입
 await yes('가입', join_('eve', '이브 1'));
-for (const name of ['운영자', '예 을 이', 'YeEul', '관_리자', 'a', '열두자를넘는아주아주긴별명', '<b>x</b>', ' 앞칸']) await no(`별명 ${name}`, join_('new', name));
+for (const name of ['운영자', '예 을 이', 'YeEul', '관_리자', '채널주', '공식 계정', '스태프', '스탭', '매니저', '제이팝듣는', '運営', '管理者', '公式', 'Official', 'STAFF', 'a', '열두자를넘는아주아주긴별명', '<b>x</b>', ' 앞칸']) await no(`별명 ${name}`, join_('new', name));
 await no('남의 이름으로 가입', join_('new', '제드', { user: 'zed' }));
 await no('제한된 사람 재가입', (async () => { await raw((db) => F.deleteDoc(F.doc(db, 'users', 'ban'))); await join_('ban', '다시'); })());
 await no('이메일 가입자', join_('pw', '비번', { provider: 'password' }));
@@ -195,6 +195,18 @@ await yes('로그인하고 목록', Q(as('bob'), 'posts', open, F.limit(20)));
 await yes('로그인하고 댓글', Q(as('bob'), 'comments', F.where('parent', '==', p1), open, F.limit(100)));
 await no('개수 제한 없는 목록', Q(as('bob'), 'posts', open));
 await no('너무 많은 목록', Q(as('bob'), 'posts', open, F.limit(101)));
+// 앞의 글을 건너뛰는 읽기. 화면에서 쓰는 도구에는 없어 저장소에 바로 묻습니다. 시험 저장소는 서명하지 않은 로그인 증명을 받습니다.
+{
+  const part = (x) => Buffer.from(JSON.stringify(x)).toString('base64url');
+  const skip = async (uid, col, field, value, query) => {
+    const id = `${part({ alg: 'none' })}.${part({ iss: 'https://securetoken.google.com/demo-yeeul', aud: 'demo-yeeul', sub: uid, user_id: uid, iat: 0, exp: 4e9, auth_time: 0, firebase: { sign_in_provider: 'google.com', identities: { 'google.com': [gid(uid)] } } })}.`;
+    const res = await fetch('http://127.0.0.1:8080/v1/projects/demo-yeeul/databases/(default)/documents:runQuery', { method: 'POST', headers: { Authorization: `Bearer ${id}` }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: col }], where: { fieldFilter: { field: { fieldPath: field }, op: 'EQUAL', value } }, ...query } }) });
+    if (!res.ok) throw Object.assign(new Error((await res.text()).slice(0, 300)), { code: res.status === 403 ? 'permission-denied' : String(res.status) });
+  };
+  const shown = ['hidden', { booleanValue: false }];
+  for (const col of ['posts', 'comments']) { await yes(`건너뛰지 않는 ${col}`, skip('bob', col, ...shown, { limit: 20 })); await yes(`0개 건너뛰는 ${col}`, skip('bob', col, ...shown, { limit: 20, offset: 0 })); for (const offset of [1, 300]) await no(`${offset}개 건너뛰는 ${col}`, skip('bob', col, ...shown, { limit: 1, offset })); }
+  await yes('건너뛰지 않는 내 좋아요', skip('bob', 'likes', 'uid', { stringValue: 'bob' }, { limit: 20 })); await no('건너뛰는 내 좋아요', skip('bob', 'likes', 'uid', { stringValue: 'bob' }, { limit: 1, offset: 5 }));
+}
 await no('로그인 없이 숨긴 글 목록', Q(env.unauthenticatedContext().firestore(), 'posts', F.where('hidden', '==', true), F.limit(20)));
 await no('숨긴 글 목록', Q(as('bob'), 'posts', F.where('hidden', '==', true)));
 await yes('운영자 숨긴 글 목록', Q(as('boss'), 'posts', F.where('hidden', '==', true), F.limit(50)));
@@ -492,14 +504,15 @@ await no('사진에 다른 칸', withPics([10], { x: { url: 'x' } }));
 await no('사진 대신 글자', withPics([10], { x: { data: 'x' } }));
 await no('이상한 순서', withPics([10], { at: () => 5 }));
 const pic = (db, i = 0) => F.getDoc(F.doc(db, 'photos', `${g1}_${i}`));
-await no('로그인하지 않고 사진 보기', pic(guest())); await yes('로그인하고 사진 보기', pic(as('bob')));
+// 회원과 방문자는 홈페이지 파일로 옮긴 사진을 봅니다. 저장소에서는 자동 실행과 관리자만 읽습니다.
+await no('로그인하지 않고 사진 보기', pic(guest())); await no('로그인하고 사진 보기', pic(as('bob'))); await no('쓴 사람이 사진 보기', pic(as('pic'))); await yes('관리자가 사진 보기', pic(as('boss')));
 await no('사진 목록 보기', F.getDocs(F.query(F.collection(guest(), 'photos'), F.limit(1))));
 await no('사진 바꾸기', F.updateDoc(F.doc(as('pic'), 'photos', `${g1}_0`), { data: bytes(5) }));
 await no('글의 사진 수 바꾸기', F.updateDoc(F.doc(as('pic'), 'posts', g1), { photos: 1 }));
 await raw((db) => F.updateDoc(F.doc(db, 'posts', g1), { hidden: true }));
 await no('숨긴 글의 사진 보기', pic(guest()));
 await no('다른 회원이 숨긴 글의 사진 보기', pic(as('pal')));
-await yes('쓴 사람이 숨긴 사진 보기', pic(as('pic')));
+await no('쓴 사람이 숨긴 사진 보기', pic(as('pic')));
 await yes('관리자가 숨긴 사진 보기', pic(as('boss')));
 await raw((db) => F.updateDoc(F.doc(db, 'posts', g1), { hidden: false }));
 await no('남의 사진 지우기', F.deleteDoc(F.doc(as('pal'), 'photos', `${g1}_0`)));
@@ -776,7 +789,8 @@ await yes('탈퇴할 때 글 10개와 사진 30장 한꺼번에 지우기', clea
   await rest('fl5'); await rest('fl7'); await no('잠근 동안 글', write('fl5')); await no('잠근 동안 댓글', write('fl5', { parent: p })); await no('잠근 동안 좋아요', heart('fl5', p)); await no('잠근 동안 가입', signUp('fl9'));
   await no('잠근 동안 고치기', (async () => { const db = as('fl5'), b = F.writeBatch(db); b.update(F.doc(db, 'posts', mine), { title: 'x', body: 'x', tag: '정보', editedAt: now() }); b.update(F.doc(db, 'users', 'fl5'), await userMark('fl5', `edit_${mine}`)); return b.commit(); })());
   await no('잠근 동안 신고', (async () => { const db = as('fl7'), b = F.writeBatch(db); b.set(F.doc(db, 'reports', `posts_${mine}_fl7`), { col: 'posts', target: mine, uid: 'fl7', createdAt: now() }); b.update(F.doc(db, 'posts', mine), { reports: 1, hidden: false, valid: 1 }); b.update(F.doc(db, 'users', 'fl7'), { reportAt: now(), reportId: `posts_${mine}_fl7`, rDay: dayNow, rN: 1 }); return b.commit(); })());
-  await yes('잠근 동안 읽기', F.getDoc(F.doc(as('fl7'), 'posts', mine))); await yes('잠근 동안 자기 글 지우기', F.deleteDoc(F.doc(as('fl5'), 'posts', mine))); await yes('잠근 동안 관리자 글', write('boss'));
+  await yes('잠근 동안 읽기', F.getDoc(F.doc(as('fl7'), 'posts', mine))); for (const [kind, x] of [['contact', { name: '이름', company: '', email: 'a@example.com', tel: '', type: '', message: '내용' }], ['tip', { topic: '기타 제보', link: '', note: '내용' }]]) { const go = (u) => { const db = as(u), b = F.writeBatch(db), id = rand() + rand(); b.set(F.doc(db, `${kind}s`, id), { ...x, state: 'new', createdAt: now() }); b.set(F.doc(db, 'gate', `${kind}_${leftId(u)}`), { at: now(), id, day: dayNow }); return b.commit(); }; await no(`잠근 동안 ${kind}`, go('fl7')); await yes(`잠근 동안 관리자 ${kind}`, go('boss')); }
+  await yes('잠근 동안 자기 글 지우기', F.deleteDoc(F.doc(as('fl5'), 'posts', mine))); await yes('잠근 동안 관리자 글', write('boss'));
   await no('회원이 풀기', F.deleteDoc(guard(as('fl5')))); await yes('관리자가 풀기', F.deleteDoc(guard(as('boss')))); await yes('푼 뒤 글', write('fl5')); await yes('푼 뒤 가입', signUp('fl9'));
 }
 // 로그인하지 않은 사람은 저장소를 읽지 못하고, 홈페이지 파일을 만드는 자동 실행 계정은 보이는 것을 읽기만 합니다.

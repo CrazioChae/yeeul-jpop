@@ -20,6 +20,19 @@ export function okPhoto(b, area) {
   }
   return false;
 }
+// 글의 사진 주소. 로그인한 사람도 저장소가 아니라 자동 실행(scripts/board.mjs)이 옮겨 둔 홈페이지 파일에서 봅니다.
+// 방금 올린 글의 사진은 다음 배포(보통 10분 안) 뒤에 생기므로 그때까지는 soon, 하루가 지나도 없으면 old라고 알립니다. 파일로 옮기지 않는 아주 오래된 글입니다.
+export async function pictures(x) {
+  const names = Array.from({ length: x.photos ?? 0 }, (_, i) => `data/board/${x.id}_${i}.jpg`);
+  if (!names.length) return [];
+  const isNew = Date.now() - x.at < 864e5;
+  // "없음"이라는 응답도 10분쯤 남으므로, 새 글은 5분마다 다른 주소로 묻습니다.
+  const urls = names.map((name) => (isNew ? `${name}?t=${Math.floor(Date.now() / 3e5)}` : name));
+  const got = await Promise.all(urls.map((url) => fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(10000) }).then((res) => { if (!res.ok && res.status !== 404) throw new Error(`file ${res.status}`); return res.ok; })));
+  // 새 글의 사진이 일부만 옮겨졌으면 다 옮겨질 때까지 기다립니다. 볼 수 없는 사진은 빈 파일로 있어 여기서 세지 않습니다.
+  if (isNew ? got.includes(false) : !got.includes(true)) throw new Error(isNew ? 'soon' : 'old');
+  return urls.map((url, i) => (got[i] ? url : ''));
+}
 const okText = (s, area) => { try { return okPhoto(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)), area); } catch { return false; } };
 
 // token은 로그인 증명을 돌려주는 함수입니다.
@@ -59,13 +72,12 @@ export function rest(config, token = () => null) {
       const [got] = await call(':runAggregationQuery', { structuredAggregationQuery: { structuredQuery: query(col, where, range), aggregations: [{ alias: 'n', count: {} }] } });
       return Number(got.result.aggregateFields.n.integerValue);
     },
-    photos: (x) => Promise.all(Array.from({ length: x.photos ?? 0 }, (_, i) => photo(`${x.id}_${i}`).then((v) => v || undefined))),
   };
 }
 
 // board-file.js의 filed와 같은 모양입니다.
 export function reader(config, token) {
-  const { call, item, rows, count, photos } = rest(config, token);
+  const { call, item, rows, count } = rest(config, token);
   const of = (board) => ({ hidden: false, board });
   return {
     // 글 번호가 최신순이라 번호 순서대로 읽으면 새 글부터 나옵니다.
@@ -80,8 +92,7 @@ export function reader(config, token) {
     get: async (id) => { try { const d = await call(`/posts/${id}`); return d && item('posts', d); } catch (e) { if (e.message === 'board 403') return null; throw e; } },
     // 보이는 글의 댓글 수만 셉니다. 100개까지 셉니다.
     count: (parent) => count('comments', { parent, hidden: false }, { limit: 100 }),
-    // 사진은 글을 펼칠 때만 읽습니다. 볼 수 없는 사진은 빈 글자로 두어 자리를 지킵니다.
-    photos: async (x) => (await photos(x)).map((data) => (data ? `data:image/jpeg;base64,${data}` : '')),
+    photos: pictures,
     comments: (parent) => rows('comments', { parent, hidden: false }, { limit: 100 }),
   };
 }
