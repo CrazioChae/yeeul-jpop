@@ -4,7 +4,7 @@
 //   node scripts/board.mjs --photos  글의 사진을 site/data/board/에 저장(배포하기 바로 전). LAST_SITE는 지난 배포의 파일을 풀어 둔 폴더(scripts/last-site.sh)
 // 비상 숨김: 관리자 페이지에서 숨긴 글과 HIDE_POSTS에 적은 번호(scripts/hide.mjs)의 글과 댓글은 파일에 넣지 않습니다.
 // 저장소가 쉬면 비상 글쓰기를 열고, 그동안 받은 글을 함께 넣습니다(scripts/spare.mjs).
-// 앞의 두 가지는 읽기 전에, 정한 시각이 지난 예약 소식을 보이게 합니다.
+// 앞의 두 가지는 읽기 전에, 정한 시각이 지난 예약 소식을 보이게 합니다. 첫 번째는 삭제한 지 30일이 지난 글도 완전히 지웁니다.
 // 파일은 배포할 때만 만들고 저장소에는 커밋하지 않습니다. 커밋하면 지운 글이 공개 기록에 계속 남습니다.
 // 누구나 보는 글만 읽고, 회원 식별 번호와 신고 수는 넣지 않습니다.
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -13,6 +13,7 @@ import { pathToFileURL } from 'node:url';
 import { LARGE, OLDER, okPhoto, rest, soon } from '../site/assets/board-read.js';
 import { sanitize } from '../site/assets/design.js';
 import { robotToken } from './robot.mjs';
+import { KEEP } from '../site/assets/sweep.js';
 import { isDown, merge, spare, spareOf, strip } from './spare.mjs';
 
 const DATA = new URL('../site/data/', import.meta.url);
@@ -118,6 +119,19 @@ export async function release(api, config, now = Date.now()) {
   return due.length;
 }
 
+// 삭제한 지 30일(KEEP)이 지난 글과 댓글을 사진과 함께 완전히 지웁니다. 규칙(firestore.rules의 expired)이 때가 된 것만 받습니다. 배포할 때만(30분마다) 합니다.
+export async function purge(api, config, now = Date.now()) {
+  const name = (col, id) => ({ delete: `projects/${config.projectId}/databases/(default)/documents/${col}/${id}` });
+  let n = 0;
+  for (const col of ['posts', 'comments']) {
+    // 저장소의 시계와 조금 달라도 거절되지 않게 1분을 더 기다립니다.
+    const xs = await api.rows(col, { gone: true }, { gone: new Date(now - KEEP * 864e5 - 6e4), desc: true, limit: 100 });
+    // 글마다 사진까지 한 번에 지웁니다. 하나를 지우지 못해도 나머지는 지웁니다.
+    for (const x of xs) await api.call(':commit', { writes: [name(col, x.id), ...Array.from({ length: x.photos ?? 0 }, (_, i) => name('photos', `${x.id}_${i}`))] }).then(() => { n++; }, (e) => console.warn(`삭제한 글을 지우지 못했습니다: ${e.message}`));
+  }
+  return n;
+}
+
 // 비상 숨김: 저장소가 멈춰 관리자 페이지에서 지울 수 없을 때, 정한 글과 댓글을 홈페이지 파일에서 뺍니다. 글을 숨기면 그 글의 댓글도 함께 뺍니다.
 // 개수로 바뀐 글을 찾으므로(mend) 번호만 있는 빈 자리(gone)를 남깁니다. 저장소에서 지우면 빈 자리도 없어집니다.
 export const hideIds = (text) => new Set((text ?? '').match(/\d{13}[A-Za-z0-9]{8}/g));
@@ -177,6 +191,7 @@ async function main(mode) {
   const prior = await Promise.all(['board', 'board-talk', 'board-search'].map(async (x) => (await site(`${x}.json`))?.json())).then(past).catch((e) => { if (check) throw e; console.warn(`지금 홈페이지의 목록을 읽지 못했습니다: ${e.message}`); return null; });
   const out = (line) => process.env.GITHUB_OUTPUT && appendFile(process.env.GITHUB_OUTPUT, `${line}\n`);
   const down = await release(api, firebase).then((n) => { if (n) console.log(`예약한 소식 ${n}개를 올렸습니다.`); return false; }, (e) => { console.warn(`예약한 소식을 확인하지 못했습니다: ${e.message}`); return isDown(e); });
+  if (token && !check && !down) await purge(api, firebase).then((n) => n && console.log(`삭제한 지 ${KEEP}일이 지난 글과 댓글 ${n}개를 완전히 지웠습니다.`), (e) => console.warn(`삭제한 글을 확인하지 못했습니다: ${e.message}`));
   // 비상 통로. 아직 만들지 않았으면(databaseURL) 건너뜁니다. 읽지 못하면 비상 글과 비상 숨김을 홈페이지에 있는 그대로 둡니다.
   const old = strip(prior), box = token && firebase.databaseURL ? spare(firebase, () => token) : null;
   // 저장소가 돌아왔으면 먼저 닫고 다시 읽습니다. 읽은 뒤에 들어온 글을 옮기지 않고 지우는 일이 없습니다. 닫고 옮기는 것은 5분마다 도는 확인에서만 합니다.

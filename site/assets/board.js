@@ -17,6 +17,7 @@ import { playerUrl, splitVideos } from './youtube.js';
 import { withPhotos } from './spot.js'; // 비상 글쓰기(spare.js)는 board-firebase.js가 맡습니다.
 import { OLDER } from './board-read.js';
 import { MAX_BODY, writer } from './writer.js';
+import { KEEP } from './sweep.js';
 const { klipyKey = '', hints = {}, tags = [], tagNow = {} } = JSON.parse($('#page-text')?.textContent ?? '{}').board ?? {};
 const view = $('#board-view'), hiddenBox = $('#board-hidden'), hiddenTab = $('#board-hidden-tab'), hiddenDiv = $('#board-hidden-div'), rulesEl = $('#board-rules');
 
@@ -25,6 +26,9 @@ const dayKey = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul', dateSt
 
 const HOT = 3; // 인기 글: 최근 30일 글 가운데 좋아요가 이만큼 이상인 글을 세 개까지 보입니다. firestore.rules와 같아야 합니다.
 const MAX_PINS = 3;
+// 삭제한 글(sweep.js)을 누가 지웠는지와 완전히 지울 날
+const GONE = { self: '쓴 사람', left: '탈퇴', admin: '관리자', post: '글과 함께' };
+const dayOnly = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric' });
 const counts = new Map(); // 글 번호 → 댓글 수
 const boardOf = (x) => (x.board === 'news' && !postNo ? 'news' : 'user');
 const linkTo = (id) => `${location.pathname}?post=${id}`;
@@ -278,8 +282,15 @@ function actions(x, refresh) {
   const icoBtn = (ico, key, fn, cls = '') => { const b = iconAction(ico, t(key), () => fn(b), cls); list.push(b); };
   const sure = () => ask(t(isPost ? '알림/삭제 확인' : '알림/댓글 삭제 확인'), t('버튼/삭제하기'), { title: t(isPost ? '칸 이름/글 삭제' : '칸 이름/댓글 삭제'), danger: true });
   if (x.uid !== me.uid && !x.hidden) link('버튼/신고', (b) => run(b, async () => { await store.report(x); say('알림/신고한 뒤'); b.remove(); }, '알림/이미 신고했을 때'), '알림/신고 확인');
+  // 삭제한 글과 댓글(숨긴 글 목록에서만 보입니다). 탈퇴한 사람의 것은 되살릴 수 없고, 글과 함께 삭제된 댓글은 글을 되살리면 돌아옵니다.
+  if (x.gone) {
+    if (!['left', 'post'].includes(x.goneBy)) link('버튼/되살리기', (b) => run(b, async () => { await store.revive(x); await refresh(); say('알림/되살린 뒤'); }, '알림/되살리지 못했을 때'), '알림/되살리기 확인');
+    list.push(button(t('버튼/완전히 지우기'), async (e) => { const b = e.currentTarget; if (await ask(t('알림/완전히 지우기 확인'), t('버튼/완전히 지우기'), { danger: true })) run(b, async () => { await store.erase(x); await refresh(); say('알림/완전히 지운 뒤'); }); }, 'bd-link is-danger'));
+    return list;
+  }
   if (x.mine) { icoBtn('del', '버튼/삭제', async (b) => await sure() && run(b, async () => { await store.remove(x); await refresh(); say('알림/삭제한 뒤'); }), 'is-danger'); return list; }
   if (x.uid === me.uid || me.admin) icoBtn('del', '버튼/삭제', async (b) => await sure() && run(b, async () => { await store.remove(x); await refresh(); say('알림/삭제한 뒤'); }), 'is-danger');
+  if (me.admin && !me.spare && !x.hidden) link('버튼/숨기기', (b) => run(b, async () => { await store.hide(x); await refresh(); say('알림/숨긴 뒤'); }), '알림/숨기기 확인');
   if (me.admin && x.hidden) link('버튼/다시 보이기', (b) => run(b, async () => { await store.restore(x); await refresh(); say('알림/다시 보인 뒤'); }));
   if (me.admin && isPost && !x.hidden) {
     icoBtn('pin', x.pin ? '버튼/고정 풀기' : '버튼/고정하기', (b) => {
@@ -346,6 +357,7 @@ function card(x, refresh, { onReply, isSub = false, names } = {}) {
   const actList = [replyBtn, ...actions(x, refresh)].filter(Boolean);
   const said = x.title ? { text: '', gifs: [] } : splitGifs(x.body);
   const content = el('div', { className: 'bd-c-main' },
+    x.gone ? el('p', { className: 'bd-gone' }, el('strong', { textContent: t(`칸 이름/삭제 ${GONE[x.goneBy]}`) }), ` · ${fmt.format(x.goneAt)} · ${dayOnly.format(x.goneAt.getTime() + KEEP * 864e5)}${t('칸 이름/완전히 지울 날')}`) : null,
     x.title ? el('h3', { textContent: x.title }) : null,
     el('div', { className: 'bd-meta' }, ...who(x), el('time', { dateTime: x.at.toISOString(), textContent: fmt.format(x.at) })),
     said.text ? el('p', { className: 'bd-body' }, ...formatCommentBody(said.text, names)) : null,
@@ -762,11 +774,25 @@ newsBtn.onclick = () => run(newsBtn, openNews, '알림/불러오지 못했을 �
 // 왼쪽 메뉴에서 알림을 확인했으면 이 단추도 지웁니다.
 document.addEventListener('yeeul-seen', () => { if (newsBox.hidden) { fresh = 0; drawNews(); } });
 
+// 숨긴 글과, 그 아래에 삭제한 글(30일 보관). 관리자만 봅니다.
 async function showHidden() {
-  const xs = await store.hidden();
-  hiddenBox.replaceChildren(
-    el('li', { className: 'bd-hidden-head' }, el('strong', { textContent: t('버튼/숨긴 글 보기') }), el('span', { className: 'bd-c-count', textContent: String(xs.length) })),
-    ...(xs.length ? xs.map((x) => card(x, async () => { await showHidden(); await load(boardOf(x)); })) : [el('li', { className: 'bd-empty', textContent: t('알림/숨긴 글이 없을 때') })]));
+  const [xs, first] = await Promise.all([store.hidden(), store.gone()]);
+  const one = (x) => card(x, async () => { await showHidden(); await load(boardOf(x)); });
+  const head = (key, n) => { const count = el('span', { className: 'bd-c-count', textContent: n }); return [el('li', { className: 'bd-hidden-head' }, el('strong', { textContent: t(key) }), count), count]; };
+  const none = (key) => el('li', { className: 'bd-empty', textContent: t(key) });
+  let { next } = first, n = first.items.length;
+  const many = () => `${n}${next ? '+' : ''}`, [goneHead, goneCount] = head('칸 이름/삭제한 글', many());
+  const more = button(t('버튼/삭제한 글 더 보기'), () => run(more, async () => {
+    const got = await store.gone(next);
+    ({ next } = got);
+    n += got.items.length;
+    goneCount.textContent = many();
+    moreRow.before(...got.items.map(one));
+    moreRow.hidden = !next;
+  }, '알림/불러오지 못했을 때'));
+  const moreRow = el('li', { className: 'bd-gone-more', hidden: !next }, more);
+  hiddenBox.replaceChildren(head('버튼/숨긴 글 보기', String(xs.length))[0], ...(xs.length ? xs.map(one) : [none('알림/숨긴 글이 없을 때')]),
+    goneHead, el('li', { className: 'bd-gone-note', textContent: t('알림/삭제한 글 안내') }), ...(n ? first.items.map(one) : [none('알림/삭제한 글이 없을 때')]), moreRow);
 }
 
 async function toggleHidden(forceOn) {

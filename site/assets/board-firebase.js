@@ -38,7 +38,7 @@ export async function connect(config, onUser) {
   const rand = () => [...crypto.getRandomValues(new Uint8Array(8))].map((n) => 'abcdefghijkmnpqrstuvwxyz23456789'[n % 32]).join('');
   const item = (col) => (d) => ({ id: d.id, col, ...d.data(), at: d.data().createdAt?.toDate() ?? new Date() });
   const rows = async (col, ...where) => (await F.getDocs(F.query(F.collection(db, col), ...where))).docs.map(item(col));
-  const { drop, wipe, member } = sweeper(F, db);
+  const trash = sweeper(F, db);
   // 비상 글쓰기(spare.js): 저장소가 쉬는 동안 자동 실행이 열어 두면, 글과 댓글을 비상 통로에 씁니다. room은 내 자리입니다. 새로 고칠 때까지 그대로 씁니다.
   const spare = config.databaseURL ? line(config.databaseURL, () => auth.currentUser?.getIdToken()) : null;
   let room = null;
@@ -149,7 +149,26 @@ export async function connect(config, onUser) {
     spared: () => room?.mine() ?? [],
     dropped: (id) => !!room?.dropped(id),
     // 예약한 소식(booked)은 관리자 페이지에서 봅니다. 번호가 앞날이라 지금부터 읽으면 나오지 않습니다.
-    hidden: async () => [...(await rows('posts', F.where('hidden', '==', true), F.orderBy(F.documentId()), F.startAt(soon()), F.limit(50))).filter((x) => !x.booked), ...await rows('comments', F.where('hidden', '==', true), F.limit(50))],
+    // 삭제한 글도 숨긴 것으로 저장되어 있어, 섞여 있으면 정한 개수가 찰 때까지 더 읽습니다.
+    async hidden() {
+      const some = async (col, ...from) => {
+        const got = [];
+        for (let last = from, i = 0; i < 5 && got.length < 50; i++) {
+          const xs = await rows(col, F.where('hidden', '==', true), F.orderBy(F.documentId()), ...last, F.limit(100));
+          got.push(...xs.filter((x) => !x.booked && !x.gone));
+          if (xs.length < 100) break;
+          last = [F.startAfter(xs.at(-1).id)];
+        }
+        return got.slice(0, 50);
+      };
+      return (await Promise.all([some('posts', F.startAt(soon())), some('comments')])).flat();
+    },
+    // 삭제하고 30일이 지나지 않은 글과 댓글. 나중에 삭제한 것부터 보이고, next로 이어서 읽습니다. 관리자만 볼 수 있습니다.
+    async gone(next = {}) {
+      const got = await Promise.all(['posts', 'comments'].map(async (col) => (next[col] === null ? [] : rows(col, F.where('gone', '==', true), F.orderBy('goneAt', 'desc'), ...(next[col] ? [F.startAfter(next[col])] : []), F.limit(30)))));
+      const [posts, comments] = got.map((xs) => (xs.length === 30 ? xs.at(-1).goneAt : null));
+      return { items: got.flat().map((x) => ({ ...x, goneAt: x.goneAt.toDate() })).sort((a, b) => b.goneAt - a.goneAt), next: posts || comments ? { posts, comments } : null };
+    },
     async add(x) {
       if (room) return room.add(x);
       const { parent, replyTo, to = [], title, body, tag, video, photos = [], thumb, lv } = x;
@@ -188,14 +207,12 @@ export async function connect(config, onUser) {
     photos: async (x) => (await Promise.all(Array.from({ length: x.photos ?? 0 }, (_, i) => F.getDoc(ref('photos', `${x.id}_${i}`))))).map((d) => (d.exists() && okPhoto(d.data().data.toUint8Array(), LARGE) ? `data:image/jpeg;base64,${d.data().data.toBase64()}` : '')),
     async remove(x) {
       if (x.mine) return room.remove(x);
-      if (x.col === 'posts') {
-        await wipe('comments', F.where('parent', '==', x.id), ...(me.admin ? [] : [F.where('hidden', '==', false)]));
-      }
-      const batch = F.writeBatch(db);
-      batch.delete(ref(x.col, x.id));
-      drop(batch, x.id, x.photos);
-      return batch.commit();
+      return trash.bin(x, x.uid === me.uid ? 'self' : 'admin', me.admin);
     },
+    // 관리자: 숨기기, 삭제한 것 되살리기, 30일을 기다리지 않고 완전히 지우기
+    hide: (x) => F.updateDoc(ref(x.col, x.id), { hidden: true }),
+    revive: trash.restore,
+    erase: trash.erase,
     liked: async (x) => (await F.getDoc(ref('likes', `${x.id}_${me.uid}`))).exists(),
     async like(x, on) {
       const post = ref('posts', x.id), like = ref('likes', `${x.id}_${me.uid}`);
@@ -308,8 +325,8 @@ export async function connect(config, onUser) {
       // 비상 글쓰기도 막습니다. 실패하면 관리자 페이지의 "이용 제한"을 열 때 맞춥니다.
       await spare?.('PUT', `stop/${x.uid}`, { k: key, until: until || 0 }).catch((e) => console.warn(e.message));
     },
-    // 관리자가 한 회원의 글과 댓글을 모두 지웁니다.
-    sweep: (x) => member(x.uid),
+    // 관리자가 한 회원의 글과 댓글을 모두 삭제합니다.
+    sweep: (x) => trash.member(x.uid, 'admin'),
     // 제한된 사람의 제보. 제한 기록에 한 번만 붙일 수 있고, 제한이 풀리면 함께 지워집니다.
     appeal: async (text) => F.updateDoc(ref('bans', await keyOf(auth.currentUser)), { appeal: text, appealAt: now() }),
     async leave() {
@@ -332,8 +349,8 @@ export async function connect(config, onUser) {
         if (!docs.length) break;
         await Promise.all(docs.map((d) => F.updateDoc(d.ref, { to: F.arrayRemove(own()) })));
       }
-      await wipe('comments', mine);
-      await wipe('posts', mine);
+      // 글과 댓글은 삭제한 것과 똑같이 30일 뒤에 완전히 지워집니다.
+      await trash.member(own(), 'left', me?.admin);
       const user = await F.getDoc(ref('users', own())), batch = F.writeBatch(db);
       if (user.exists()) {
         const name = await F.getDoc(nameRef(user.data().name));
@@ -349,6 +366,6 @@ export async function connect(config, onUser) {
   };
   for (const key of ['join', 'add', 'edit', 'like', 'rename', 'report']) store[key] = guarded(store[key]);
   // 비상 통로에서는 글과 댓글만 씁니다. 나머지는 저장소가 돌아온 뒤에 할 수 있습니다.
-  for (const key of ['edit', 'like', 'rename', 'report', 'mute', 'alerts', 'news', 'inbox', 'mine', 'count', 'hidden', 'leave']) { const fn = store[key]; store[key] = async (...args) => { if (room) throw new Error('resting'); return fn(...args); }; }
+  for (const key of ['edit', 'like', 'rename', 'report', 'mute', 'alerts', 'news', 'inbox', 'mine', 'count', 'hidden', 'gone', 'hide', 'leave']) { const fn = store[key]; store[key] = async (...args) => { if (room) throw new Error('resting'); return fn(...args); }; }
   return store;
 }

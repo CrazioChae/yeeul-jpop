@@ -84,7 +84,7 @@ service cloud.firestore {
     }
     // 정한 시각이 지난 예약 소식을 보이게 합니다. 자동 실행이 5분마다 하고(scripts/board.mjs), 관리자 페이지를 열 때도 합니다. 다른 것은 바꿀 수 없습니다.
     function isDue() {
-      return (robot() || admin()) && resource.data.get('booked', false) == true && resource.data.createdAt <= request.time
+      return (robot() || admin()) && resource.data.get('booked', false) == true && resource.data.get('gone', false) == false && resource.data.createdAt <= request.time
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hidden', 'booked']) && request.resource.data.hidden == false && !('booked' in request.resource.data);
     }
     // 비상 접수한 글과 댓글(firebase/database.rules.json). 저장소가 돌아오면 자동 실행이 옮깁니다. 나흘 안에 쓴 것만, 쓴 회원의 지금 별명과 등급으로 받습니다. 번호의 시각도 쓴 때와 같아야 합니다.
@@ -140,12 +140,27 @@ service cloud.firestore {
     function isRename() { return google() && resource.data.uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']) && request.resource.data.name != resource.data.name && request.resource.data.name == user().name; }
     // 말머리 바로잡기: 관리자만
     function isRetag() { return admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tag']) && len(request.resource.data.tag, 10); }
-    function isModeration() { return admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reports', 'hidden', 'valid']); }
+    function isModeration() { return admin() && resource.data.get('gone', false) == false && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reports', 'hidden', 'valid']); }
+
+    // 삭제한 글과 댓글은 바로 지우지 않고, 숨기고 삭제한 때(goneAt)를 적어 30일 보관합니다(site/assets/sweep.js). 관리자만 보고, 30일이 지나면 자동 실행이 완전히 지웁니다(scripts/board.mjs의 purge).
+    // goneBy: self(쓴 사람), left(탈퇴하면서), admin(관리자), post(글을 삭제해 함께 삭제된 댓글)
+    function binned(by) {
+      let x = request.resource.data;
+      return google() && resource.data.get('gone', false) == false && x.diff(resource.data).affectedKeys().hasOnly(['hidden', 'gone', 'goneAt', 'goneBy', 'booked'])
+        && x.hidden == true && x.gone == true && x.goneAt == request.time && x.goneBy in by && !('booked' in x);
+    }
+    // 삭제한 것을 되살립니다. 관리자만 하고, 탈퇴한 사람의 것은 되살릴 수 없습니다.
+    function isBack() {
+      let x = request.resource.data;
+      return admin() && resource.data.get('gone', false) == true && x.diff(resource.data).affectedKeys().hasOnly(['hidden', 'gone', 'goneAt', 'goneBy', 'reports', 'valid'])
+        && x.hidden == false && !x.keys().hasAny(['gone', 'goneAt', 'goneBy']) && x.reports == 0 && x.valid == 0 && exists(/databases/$(db)/documents/users/$(resource.data.uid));
+    }
+    function expired(d) { return d.get('gone', false) == true && d.goneAt < request.time - duration.value(30, 'd'); }
 
     match /posts/{id} {
-      // 예약한 소식은 정한 시각 전에는 관리자만 엽니다. 자동 실행은 예약한 소식만 숨긴 것도 찾습니다.
-      allow get: if canRead() && (resource.data.createdAt <= request.time || admin());
-      allow list: if canList() || (robot() && resource.data.booked == true);
+      // 예약한 소식은 정한 시각 전에는 관리자만 엽니다. 자동 실행은 숨긴 것 가운데 예약한 소식과 삭제한 글만 찾습니다.
+      allow get: if canRead() && ((resource.data.createdAt <= request.time && resource.data.get('gone', false) == false) || admin());
+      allow list: if canList() || (robot() && (resource.data.booked == true || resource.data.gone == true));
       allow create: if member() && id.matches('^[0-9]{13}[A-Za-z0-9]{8}$')
         && ((near(9999999999999 - int(id[0:13])) && request.resource.data.createdAt == request.time && !('booked' in request.resource.data)) || booked(id, request.resource.data))
         && request.resource.data.keys().hasOnly(['uid', 'name', 'staff', 'board', 'title', 'tag', 'video', 'photos', 'thumb', 'body', 'createdAt', 'hidden', 'reports', 'lv', 'sources', 'cover', 'ai', 'booked'])
@@ -161,9 +176,13 @@ service cloud.firestore {
       allow create: if id.matches('^[0-9]{13}[a-f0-9]{8}$') && request.resource.data.keys().hasOnly(['uid', 'name', 'staff', 'board', 'title', 'tag', 'video', 'body', 'createdAt', 'hidden', 'reports', 'lv'])
         && request.resource.data.board == 'user' && request.resource.data.tag in ['자유', '곡·영상', '공연', '질문', '정보'] && (!('video' in request.resource.data) || (request.resource.data.video is string && request.resource.data.video.matches('^[A-Za-z0-9_-]{11}$')))
         && len(request.resource.data.title, 60) && len(request.resource.data.body, 1000) && moved(request.resource.data, 9999999999999 - int(id[0:13]));
-      allow update: if isDue() || isModeration() || isReport('posts', id) || isPin() || isLike(id) || isEdit(id) || isRetag() || isRename() || isHide();
-      // 사진이 저장소에 남지 않게 모두 글과 함께 지워야 합니다.
-      allow delete: if google() && (resource.data.uid == me() || admin())
+      // 삭제하거나 삭제한 글이면 삭제, 별명 바꾸기, 좋아요 거두기(탈퇴할 때)만 받습니다. 한 번에 계산할 수 있는 양이 정해져 있어 먼저 나눕니다.
+      allow update: if 'gone' in request.resource.data
+        ? ((resource.data.uid == me() && binned(['self', 'left'])) || (admin() && binned(['admin'])) || isRename() || isLike(id))
+        : 'gone' in resource.data ? isBack()
+        : (isDue() || isModeration() || isReport('posts', id) || isPin() || isLike(id) || isEdit(id) || isRetag() || isRename() || isHide());
+      // 완전히 지우기: 관리자와, 삭제한 지 30일이 지난 글을 지우는 자동 실행만. 사진이 저장소에 남지 않게 모두 글과 함께 지워야 합니다.
+      allow delete: if (admin() || (robot() && expired(resource.data)))
         && (!('photos' in resource.data) || (!existsAfter(/databases/$(db)/documents/photos/$(id + '_0'))
           && (resource.data.photos < 2 || !existsAfter(/databases/$(db)/documents/photos/$(id + '_1'))) && (resource.data.photos < 3 || !existsAfter(/databases/$(db)/documents/photos/$(id + '_2')))));
     }
@@ -179,7 +198,7 @@ service cloud.firestore {
         // 앞부분이 JPEG인 파일만 받습니다. 볼 수 없는 사진은 화면에 나오지 않고 관리자 페이지에 모입니다(scripts/board.mjs).
         && request.resource.data.data is bytes && request.resource.data.data.size() <= 250000 && request.resource.data.data.toHexString()[0:6].upper() == 'FFD8FF'
         && request.resource.data.createdAt == request.time;
-      allow delete: if google() && (resource.data.uid == me() || admin());
+      allow delete: if admin() || (robot() && expired(get(post()).data));
     }
 
     // 좋아요 기록: 문서 번호는 "글 번호_누른 사람"입니다. 누른 사람만 볼 수 있습니다. 글이 이미 지워졌으면 기록만 지웁니다.
@@ -194,8 +213,8 @@ service cloud.firestore {
     }
 
     match /comments/{id} {
-      allow get: if canRead();
-      allow list: if canList();
+      allow get: if canRead() && (resource.data.get('gone', false) == false || admin());
+      allow list: if canList() || (robot() && resource.data.gone == true);
       allow create: if member() && id.matches('^[0-9]{13}[A-Za-z0-9]{8}$') && near(int(id[0:13]))
         && request.resource.data.keys().hasOnly(['uid', 'name', 'staff', 'parent', 'replyTo', 'to', 'body', 'createdAt', 'hidden', 'reports', 'lv'])
         && (!('replyTo' in request.resource.data) || (request.resource.data.replyTo is string && request.resource.data.replyTo.matches('^[0-9]{13}[A-Za-z0-9]{8}$')
@@ -213,12 +232,15 @@ service cloud.firestore {
         && (!('to' in request.resource.data) || (request.resource.data.to is list && request.resource.data.to.size() >= 1 && request.resource.data.to.size() <= 2
           && request.resource.data.to.hasOnly([get(/databases/$(db)/documents/posts/$(request.resource.data.parent)).data.uid,
             'replyTo' in request.resource.data ? get(/databases/$(db)/documents/comments/$(request.resource.data.replyTo)).data.uid : request.resource.data.uid])));
-      allow update: if isModeration() || isReport('comments', id) || isRename() || isHide();
+      allow update: if 'gone' in request.resource.data
+        ? ((resource.data.uid == me() && binned(['self', 'left'])) || (admin() && binned(['admin', 'post'])) || isRename()
+          || (binned(['post']) && get(/databases/$(db)/documents/posts/$(resource.data.parent)).data.uid == me()))
+        : 'gone' in resource.data ? isBack()
+        : (isModeration() || isReport('comments', id) || isRename() || isHide());
       // 탈퇴할 때 남의 댓글에 남은 내 번호를 지웁니다.
       allow update: if google() && resource.data.hidden == false && me() in resource.data.to && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['to'])
         && request.resource.data.to == resource.data.to.removeAll([me()]);
-      allow delete: if google() && (resource.data.uid == me() || admin()
-        || get(/databases/$(db)/documents/posts/$(resource.data.parent)).data.uid == me());
+      allow delete: if admin() || (robot() && expired(resource.data));
     }
 
     match /users/{uid} {

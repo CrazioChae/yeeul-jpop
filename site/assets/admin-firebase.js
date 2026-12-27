@@ -61,7 +61,7 @@ export async function connect(config, onUser) {
   };
 
   // 그때(at) 쓴 글. 지웠거나 같은 번호로 다시 쓴 글이면 null입니다.
-  const written = async (id, at) => { const d = await F.getDoc(F.doc(db, 'posts', id)), x = d.exists() && { id, ...d.data(), at: d.data().createdAt.toDate() }; return x && x.at.getTime() === new Date(at).getTime() ? x : null; };
+  const written = async (id, at) => { const d = await F.getDoc(F.doc(db, 'posts', id)), x = d.exists() && { id, ...d.data(), at: d.data().createdAt.toDate() }; return x && !x.gone && x.at.getTime() === new Date(at).getTime() ? x : null; };
 
   A.onAuthStateChanged(auth, async (u) => {
     if (!u) return onUser({ state: 'out' });
@@ -85,9 +85,9 @@ export async function connect(config, onUser) {
     })),
     contacts: inbox('contacts'),
     tips: inbox('tips'),
-    // 신고된 글과 댓글. 신고가 많은 것부터 보입니다.
+    // 신고된 글과 댓글. 신고가 많은 것부터 보입니다. 삭제한 것은 커뮤니티의 "숨긴 글"에서 봅니다.
     flagged: async () => (await Promise.all(['posts', 'comments'].map((name) => F.getDocs(F.query(F.collection(db, name), F.where('reports', '>', 0), F.orderBy('reports', 'desc'), F.limit(50))))))
-      .flatMap(({ docs }, i) => docs.map((d) => ({ id: d.id, col: ['posts', 'comments'][i], ...d.data(), at: d.data().createdAt.toDate() }))).sort((a, b) => b.reports - a.reports || b.at - a.at),
+      .flatMap(({ docs }, i) => docs.map((d) => ({ id: d.id, col: ['posts', 'comments'][i], ...d.data(), at: d.data().createdAt.toDate() }))).filter((x) => !x.gone).sort((a, b) => b.reports - a.reports || b.at - a.at),
     // 신고를 지우고 다시 보이게 하거나, 바로 숨깁니다.
     clearFlag: (x) => F.updateDoc(F.doc(db, x.col, x.id), { hidden: false, reports: 0, valid: 0 }), // board-firebase.js의 restore와 같습니다.
     hide: (x) => F.updateDoc(F.doc(db, x.col, x.id), { hidden: true }),
@@ -113,8 +113,8 @@ export async function connect(config, onUser) {
       await F.deleteDoc(F.doc(db, 'bans', key));
       if (spare) await quiet(spare('GET', 'stop').then((x) => Promise.all(Object.entries(x ?? {}).filter(([, { k }]) => k === key).map(([uid]) => spare('DELETE', `stop/${uid}`)))));
     },
-    // 제한한 사람의 글과 댓글을 모두 지웁니다. 제한 기록에는 계정 번호가 없어 회원 기록에서 찾습니다. 탈퇴했으면 글도 이미 지워져 있습니다.
-    async sweep(key) { for (const d of (await F.getDocs(F.query(F.collection(db, 'users'), F.where('key', '==', key), F.limit(10)))).docs) await sweeper(F, db).member(d.id); },
+    // 제한한 사람의 글과 댓글을 모두 삭제합니다. 제한 기록에는 계정 번호가 없어 회원 기록에서 찾습니다. 탈퇴했으면 글도 이미 삭제되어 있습니다.
+    async sweep(key) { for (const d of (await F.getDocs(F.query(F.collection(db, 'users'), F.where('key', '==', key), F.limit(10)))).docs) await sweeper(F, db).member(d.id, 'admin'); },
     // 긴급 잠금: 잠근 때를 돌려줍니다. 잠그지 않았으면 null입니다.
     // 저장소가 쉴 때 비상 통로만 잠갔으면 저장소도 잠급니다.
     async locked() {
@@ -157,7 +157,7 @@ export async function connect(config, onUser) {
       const ids = res.ok ? (await res.json()).slice(0, 50) : [];
       return (await Promise.all(ids.map(([id, at]) => written(id, at)))).filter(Boolean);
     },
-    removePost: async (x) => { if (await written(x.id, x.at)) await sweeper(F, db).post(x.id); },
+    removePost: async (x) => { if (await written(x.id, x.at)) await sweeper(F, db).bin({ col: 'posts', id: x.id }, 'admin'); },
     // 예약을 취소하고 다시 검수할 수 있게 초안으로 돌려놓습니다. 직접 쓴 소식은 초안이 없어 화면에만 남습니다.
     async unbook(x) {
       const [draft] = (await F.getDocs(F.query(F.collection(db, 'drafts'), F.where('post', '==', x.id), F.limit(1)))).docs, batch = F.writeBatch(db);

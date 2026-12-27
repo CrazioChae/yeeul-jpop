@@ -47,14 +47,14 @@ export function rest(config, token = () => null) {
   };
   const typed = (v) => (typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? { integerValue: String(v) } : v instanceof Date ? { timestampValue: v.toISOString() } : { stringValue: v });
   const item = (col, d) => { const x = Object.fromEntries(Object.entries(d.fields ?? {}).map(([k, v]) => [k, value(v)])); if (x.thumb && !okText(x.thumb, TINY)) delete x.thumb; return { ...x, id: d.name.split('/').pop(), col, at: x.createdAt }; };
-  // where는 같아야 하는 값. from(그 번호부터), after(그 번호 다음부터), before(그 번호 앞까지), desc(거꾸로)로 범위를 정합니다. edited는 그때보다 나중에 고친 것, made는 나중에 쓴 것입니다. made는 until까지만 봅니다(예약한 소식을 되풀이해 읽지 않게).
-  const query = (col, where, { from, after, before, desc, edited, made, until, limit }) => {
-    const late = edited ? 'editedAt' : made && 'createdAt', on = (op, v) => ({ fieldFilter: { field: { fieldPath: late }, op, value: typed(v) } });
+  // where는 같아야 하는 값. from(그 번호부터), after(그 번호 다음부터), before(그 번호 앞까지), desc(거꾸로)로 범위를 정합니다. edited는 그때보다 나중에 고친 것, made는 나중에 쓴 것입니다. made는 until까지만 봅니다(예약한 소식을 되풀이해 읽지 않게). gone은 그때보다 먼저 삭제한 것입니다.
+  const query = (col, where, { from, after, before, desc, edited, made, until, gone, limit }) => {
+    const late = edited ? 'editedAt' : gone ? 'goneAt' : made && 'createdAt', on = (op, v) => ({ fieldFilter: { field: { fieldPath: late }, op, value: typed(v) } });
     const at = (id) => [{ referenceValue: `projects/${config.projectId}/databases/(default)/documents/${col}/${id}` }];
     const same = Object.entries(where).map(([fieldPath, v]) => ({ fieldFilter: { field: { fieldPath }, op: 'EQUAL', value: typed(v) } }));
     return {
       from: [{ collectionId: col }],
-      ...((late || same.length > 0) && { where: { compositeFilter: { op: 'AND', filters: late ? [...same, on('GREATER_THAN', edited ?? made), ...(until ? [on('LESS_THAN_OR_EQUAL', until)] : [])] : same } } }),
+      ...((late || same.length > 0) && { where: { compositeFilter: { op: 'AND', filters: late ? [...same, gone ? on('LESS_THAN', gone) : on('GREATER_THAN', edited ?? made), ...(until ? [on('LESS_THAN_OR_EQUAL', until)] : [])] : same } } }),
       orderBy: [{ field: { fieldPath: late || '__name__' }, direction: desc ? 'DESCENDING' : 'ASCENDING' }],
       ...((from ?? after) && { startAt: { before: !after, values: at(from ?? after) } }),
       ...(before && { endAt: { before: true, values: at(before) } }),
@@ -89,7 +89,7 @@ export function reader(config, token) {
     // 좋아요가 많은 글. 새 글부터 20개까지 봅니다.
     hots: () => rows('posts', { ...of('user'), hot: true }, { limit: 20 }),
     // 주소로 연 글 하나. 지웠거나 숨긴 글이면 null입니다.
-    get: async (id) => { try { const d = await call(`/posts/${id}`); return d && item('posts', d); } catch (e) { if (e.message === 'board 403') return null; throw e; } },
+    get: async (id) => { try { const d = await call(`/posts/${id}`); const x = d && item('posts', d); return x?.gone ? null : x; } catch (e) { if (e.message === 'board 403') return null; throw e; } },
     // 보이는 글의 댓글 수만 셉니다. 100개까지 셉니다.
     count: (parent) => count('comments', { parent, hidden: false }, { limit: 100 }),
     photos: pictures,

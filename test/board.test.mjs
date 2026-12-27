@@ -4,7 +4,7 @@ import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { POSTS, TALK, conceal, due, dueOlder, files, freed, hideIds, past, photos, release, same, sync } from '../scripts/board.mjs';
+import { POSTS, TALK, conceal, due, dueOlder, files, freed, hideIds, past, photos, purge, release, same, sync } from '../scripts/board.mjs';
 import { plan } from '../scripts/hide.mjs';
 import { NEWS_PC, robotMail } from '../scripts/robot.mjs';
 import { filed } from '../site/assets/board-file.js';
@@ -428,4 +428,14 @@ test('게시판 파일은 커밋하지 않고, 동기화 계정의 주소는 규
   for (const mail of [robotMail(id), robotMail(id, NEWS_PC)]) assert.ok(rules.includes(`request.auth.token.email == '${mail}'`), mail);
   // 운영자로 보이는 별명을 막는 말이 화면과 규칙에서 같습니다.
   assert.equal(rules.match(/matches\('\.\*\((운영.+?)\)\.\*'\)/)[1], STAFF.source);
+});
+test('삭제한 지 30일이 지난 글과 댓글만 사진과 함께 완전히 지운다', async () => {
+  const asked = [], sent = [];
+  const api = {
+    rows: async (col, where, range) => { asked.push([col, where, range]); return col === 'posts' ? [{ id: 'a', photos: 2 }, { id: 'b' }] : [{ id: 'c' }]; },
+    call: async (path, { writes }) => { if (writes[0].delete.endsWith('/b')) throw new Error('board 403'); sent.push([path, ...writes.map((x) => x.delete.split('/documents/')[1])]); },
+  };
+  assert.equal(await purge(api, { projectId: 'demo' }, NOW), 2, '하나를 지우지 못해도 나머지는 지움');
+  assert.deepEqual(sent, [[':commit', 'posts/a', 'photos/a_0', 'photos/a_1'], [':commit', 'comments/c']]);
+  for (const [, where, range] of asked) { assert.deepEqual(where, { gone: true }); assert.equal(range.gone.getTime(), NOW - 30 * 864e5 - 6e4); }
 });

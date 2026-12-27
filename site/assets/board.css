@@ -161,6 +161,10 @@ html[data-theme="dark"] .cb-tags .cb-tag-hidden { color: #fde68a; border-color: 
   padding-bottom: 10px; margin-bottom: 4px;
   border-bottom: 1px solid var(--paper-line);
 }
+.bd-gone { margin: 0; font-size: var(--t-xs); color: var(--ink-soft); }
+.bd-gone strong { color: var(--accent-text); }
+.bd-gone-note { padding: 4px 0 10px; font-size: var(--t-sm); color: var(--ink-soft); }
+.bd-gone-more:not([hidden]) { display: flex; justify-content: center; padding-top: 10px; }
 
 /* 리뉴얼된 집중형 글쓰기 에디터 */
 .bd-composer { display: grid; gap: 10px; }

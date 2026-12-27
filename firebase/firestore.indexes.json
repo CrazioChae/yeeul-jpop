@@ -23,6 +23,22 @@
         { "fieldPath": "hidden", "order": "ASCENDING" },
         { "fieldPath": "createdAt", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "posts",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "gone", "order": "ASCENDING" },
+        { "fieldPath": "goneAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "comments",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "gone", "order": "ASCENDING" },
+        { "fieldPath": "goneAt", "order": "DESCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []
