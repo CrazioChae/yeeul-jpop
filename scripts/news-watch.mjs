@@ -1,5 +1,5 @@
 // 이 PC에서 계속 켜져 있으면서 소식 초안 요청을 기다립니다. npm run news:on이 작업 스케줄러에 등록합니다.
-// 관리자 페이지에서 요청하면 1분 안에 만들기 시작하고, 매일 아침에도 한 번 만듭니다.
+// 관리자 페이지에서 요청하면 1분 안에 만들기 시작하고, 매일 정한 시각에도 한 번 만듭니다.
 // PC에서 "소식-요청-켜고끄기.cmd"로 끄면 아무것도 만들지 않고, 만들던 것도 멈춥니다. 관리자 페이지에는 요청할 수 없다고 나옵니다.
 import { execFile, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -15,7 +15,7 @@ const at = (name) => fileURLToPath(new URL(name, root));
 export const OFF = at('.news-off'); // 이 파일이 있으면 쉽니다.
 const SAVED = at('.news-work/watch.json');
 const LATE = 15 * 6e4; // 이보다 오래된 요청은 만들지 않습니다. PC를 켜자마자 갑자기 돌지 않게 합니다.
-const MORNING = 90 * 6e4; // 정한 시각부터 이만큼 안에만 아침 초안을 만듭니다.
+const MORNING = 90 * 6e4; // 정한 시각부터 이만큼 안에만 그날의 초안을 만듭니다.
 
 // 서명은 firestore.rules의 newsState와 같아야 합니다.
 export const signState = (key, x) => createHash('sha256').update(`${key}|state|${x.state}|${x.n}|${x.t}|${x.ask}|${x.doneAt}|${x.pub}`).digest('hex');

@@ -2,7 +2,7 @@
 // 홈페이지에 바로 올리지 않습니다. 찾을 아티스트와 말투는 문구/15-아티스트소식.md에 있습니다.
 //   npm run news            초안을 만들어 보냅니다(.env의 NEWS_KEY 필요)
 //   npm run news -- --dry   초안을 만들어 보여 주기만 합니다
-//   npm run news:on         열쇠를 넣고, 매일 아침과 관리자가 요청할 때 저절로 실행되게 합니다(news-watch.mjs). 끄기는 npm run news:off
+//   npm run news:on         열쇠를 넣고, 매일 정한 시각과 관리자가 요청할 때 저절로 실행되게 합니다(news-watch.mjs). 끄기는 npm run news:off
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';

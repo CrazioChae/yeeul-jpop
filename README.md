@@ -28,7 +28,7 @@ GitHub Actions([.github/workflows/site.yml](.github/workflows/site.yml))가 30�
 
 ## 아티스트 소식 초안
 
-관리자 PC의 HERMES(QWEN4)가 매일 아침 소식 초안을 써서 관리자 페이지의 "소식 검수"에 넣습니다. 관리자가 올려야 방문자에게 보입니다. 켜는 방법은 [firebase/README.md](firebase/README.md)의 "아티스트 소식 자동화 켜기"에 있습니다.
+관리자 PC의 HERMES(QWEN4)가 매일 오후 8시에 소식 초안을 써서 관리자 페이지의 "소식 검수"에 넣습니다. 관리자가 올려야 방문자에게 보입니다. 켜는 방법은 [firebase/README.md](firebase/README.md)의 "아티스트 소식 자동화 켜기"에 있습니다.
 
 ## 인터넷에 공개하기
 

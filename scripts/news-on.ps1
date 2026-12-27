@@ -1,4 +1,4 @@
-﻿# 아티스트 소식 초안을 매일 아침과 관리자가 요청할 때 이 PC에서 저절로 만들게 합니다(news-watch.mjs). npm run news:on / npm run news:off 로 실행합니다.
+﻿# 아티스트 소식 초안을 매일 정한 시각과 관리자가 요청할 때 이 PC에서 저절로 만들게 합니다(news-watch.mjs). npm run news:on / npm run news:off 로 실행합니다.
 # -Keep: 이미 넣은 열쇠를 묻지 않고 그대로 씁니다.
 param([switch]$Off, [switch]$Keep)
 $ErrorActionPreference = 'Stop'
@@ -45,6 +45,6 @@ $set = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries
 Stop-NewsWatch
 Register-ScheduledTask -TaskName $name -Action $action -Trigger $trigger -Settings $set -Force | Out-Null
 Start-ScheduledTask -TaskName $name
-Write-Host '켰습니다. 관리자 페이지에서 요청할 때와 매일 아침에 초안을 만듭니다.'
+Write-Host '켰습니다. 관리자 페이지에서 요청할 때와 매일 정한 시각에 초안을 만듭니다.'
 Write-Host 'PC를 쓰는 동안 쉬게 하려면 "소식-요청-켜고끄기.cmd"를 두 번 누르세요.'
 Write-Host '지금 한 번 만들어 보려면 npm run news 를 실행하세요.'
