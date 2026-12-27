@@ -39,7 +39,7 @@ export function inline(s, vars, { file = '문서', plain = false } = {}) {
   }).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
 }
 
-// 빈 줄로 나뉜 문단, "- " 목록, "### " 작은 제목
+// 빈 줄로 나뉜 문단, "- " 목록, "### " 작은 제목, "***" 나누는 줄
 export function block(s, vars, opt) {
   const out = [];
   let para = [], list = [];
@@ -51,6 +51,7 @@ export function block(s, vars, opt) {
   for (const l of s.split('\n')) {
     const h = l.match(/^#{3,}\s*(.+)/), li = l.match(/^\s*[-*]\s+(.+)/);
     if (!l.trim()) flush();
+    else if (/^\s*\*{3,}\s*$/.test(l)) { flush(); out.push('<hr>'); }
     else if (h) { flush(); out.push(`<h3>${inline(h[1], vars, opt)}</h3>`); }
     else if (li) { if (para.length) flush(); list.push(li[1]); }
     else if (list.length) list[list.length - 1] += `\n${l}`;
@@ -60,12 +61,12 @@ export function block(s, vars, opt) {
   return out.join('\n');
 }
 
-export function sections(s, vars, opt, ids = {}) {
+// 본문을 "## 제목"마다 나눕니다. name은 문서에 적은 제목 그대로이고, title과 html은 화면에 넣는 글입니다.
+export function sections(s, vars, opt) {
   return s.split(/^##\s+(?=\S)/m).slice(1).map((part) => {
     const [title, ...rest] = part.split('\n');
-    const id = ids[title.trim()];
-    return `<section${id ? ` id="${id}"` : ''}><h2>${inline(title, vars, opt)}</h2>\n${block(rest.join('\n'), vars, opt)}</section>`;
-  }).join('\n\n');
+    return { name: title.trim(), title: inline(title, vars, opt), html: block(rest.join('\n'), vars, opt) };
+  });
 }
 
 // name은 파일 이름에서 번호를 뺀 것입니다. 예: "영상" → 문구/2-영상.md
@@ -89,9 +90,9 @@ export function open(name, vars = {}) {
     text: (key) => inline(raw(key), vars, { ...opt, plain: true }).replace(/&(amp|lt|gt|quot);/g, (_, c) => ({ amp: '&', lt: '<', gt: '>', quot: '"' })[c]), // 화면 스크립트로 보내는 글
     keys: (section) => [...items.keys()].filter((x) => x.startsWith(`${section}/`)),
     block: (key) => block(raw(key), vars, opt),
-    body: (ids) => {
+    body: () => {
       if (!/^##\s+\S/m.test(body)) throw new Error(`${opt.file}: "---" 아래에 "## 제목"으로 시작하는 본문이 없습니다.`);
-      return sections(body, vars, opt, ids);
+      return sections(body, vars, opt);
     },
   });
 }

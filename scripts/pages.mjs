@@ -220,32 +220,6 @@ const TABS = [
   },
 ];
 
-const REPORT_TOPICS = [1, 2, 3, 4, 5].map((n) => c.plain(`제보 양식/주제 ${n}`));
-
-const reportFormHtml = `<div class="tool"><form id="rform">
-<label>${c('제보 양식/주제 칸 이름')}
-  <select id="rtopic" required>
-    <option value="">${c.plain('제보 양식/주제 고르기 안내')}</option>
-    ${REPORT_TOPICS.map((t) => `<option value="${t}">${t}</option>`).join('\n    ')}
-  </select>
-</label>
-<label><span>${c('제보 양식/주소 칸 이름')} <small>${c('제보 양식/주소 칸 설명')}</small></span><input id="rlink" type="url" autocomplete="off" maxlength="500" placeholder="https://"></label>
-<label><span>${c('제보 양식/내용 칸 이름')}</span><textarea id="rnote" rows="4" maxlength="1000" required placeholder="${c.plain('제보 양식/내용 칸 예시')}"></textarea></label>
-<div class="btn-row"><button class="btn btn-accent" id="rsend">${c(boardConfig ? '제보 양식/보내기 버튼' : '제보 양식/메일 보내기 버튼')}</button><button class="btn btn-ghost" type="button" id="rcopy" hidden>${c('제보 양식/복사 버튼')}</button></div>
-</form><div class="out" id="rout" role="status"></div></div>`;
-
-const reportTexts = {
-  mail: MAIL,
-  db: !!boardConfig, // 로그인한 사람만 양식으로 보내므로, 게시판을 켰을 때만 씁니다.
-  sendButton: c.text('제보 양식/보내기 버튼'),
-  mailButton: c.text('제보 양식/메일 보내기 버튼'),
-  checking: c.text('제보 양식/로그인을 확인하는 중'), login: c.text('제보 양식/로그인 안내'), loginLink: c.text('제보 양식/로그인 버튼'), already: c.text('제보 양식/오늘 이미 보냈을 때'),
-  sent: c.text('제보 양식/보낸 뒤 안내'),
-  failed: c.text('제보 양식/보내지 못했을 때'),
-  opened: c.text('제보 양식/메일 앱을 연 뒤 안내'),
-  copied: c.text('제보 양식/복사한 뒤 안내'),
-};
-
 const themeInit = `<script>(function(){var d=document.documentElement;try{var s=window.name==='design-preview'?{}:JSON.parse(localStorage.getItem('yeeul-design')||'{}');${fbConfig ? 'if(!(s.until>Date.now()))s={};' : ''}['accent','size','back','texture'].forEach(function(k){if(/^[a-z]+$/.test(s[k]||''))d.dataset[k]=s[k];});var t=localStorage.getItem('yeeul-theme');if(t!=='dark'&&t!=='light')t=s.theme||'${theme.theme}';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.dataset.theme=t==='dark'?'dark':'light';}catch(e){d.dataset.theme='light';}if(window.self!==window.top){d.classList.add('in-mobile-frame');}})();</script>`;
 
 // 관리자 페이지에서 바꾼 디자인을 불러옵니다.
@@ -621,7 +595,7 @@ ${tearUp()}
           <p class="cal-empty-title" id="cal-empty-title">${k('일정이 없을 때/등록된 공연이 하나도 없을 때 제목')}</p>
           <p class="cal-empty-desc" id="cal-empty-desc">${k('일정이 없을 때/등록된 공연이 하나도 없을 때 설명')}</p>
           <div class="btn-row">
-            <a class="btn btn-accent btn-sm" href="about.html?topic=2#report">${k('달력/제보 버튼')}</a>
+            <a class="btn btn-accent btn-sm" href="report.html?topic=2">${k('달력/제보 버튼')}</a>
           </div>
         </div>
         <details class="cal-tbd" id="cal-tbd" hidden>
@@ -653,203 +627,167 @@ ${tearUp()}
   script: '<script type="module" src="assets/concerts.js"></script>',
 });
 
-/* 4. 채널 소개 (프로필 + 공식 계정 + 저작권·법적 고지·개인정보 허브 + 제보하기) */
+/* 4. 채널 소개. 프로필과, 거기서 들어가는 화면 다섯 개(제보하기, 협업 문의, 정책 문서 셋)의 카드가 있습니다. */
+const icon = (d, size = 18) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const contactOn = !!(contactUrl || boardConfig); // 게시판을 켜야 로그인할 수 있고, 로그인한 사람의 문의만 저장합니다.
+
+// 정책 문서의 조항. 목차에 나오는 짧은 설명과 분류는 문서의 "목차 설명"과 "조항 분류"에서 찾고, 없으면 비워 둡니다. 제목으로 바로 가는 주소(#owners 등)는 ids에 적습니다.
+const clauses = (x, list, ids = {}) => {
+  const kinds = x.keys('조항 분류').map((key) => [key.slice(key.indexOf('/') + 1), x.text(key).split(',').map((s) => s.trim())]);
+  const notes = x.keys('목차 설명');
+  return list.map((it, i) => ({
+    ...it,
+    id: ids[it.name] ?? `c${i + 1}`,
+    no: String(i + 1).padStart(2, '0'),
+    note: notes.includes(`목차 설명/${it.name}`) ? x(`목차 설명/${it.name}`) : '',
+    kind: kinds.find(([, names]) => names.includes(it.name))?.[0] ?? '',
+  }));
+};
+const pair = (part, cls) => `<div class="split${cls}">
+<div><h3>${p(`${part}/왼쪽 제목`)}</h3>${p.block(`${part}/왼쪽 내용`)}</div>
+<div><h3>${p(`${part}/오른쪽 제목`)}</h3>${p.block(`${part}/오른쪽 내용`)}</div>
+</div>`;
+const clause = (part, html) => ({ name: p.text(`${part}/제목`), title: p(`${part}/제목`), html });
+const DOCS = [
+  { file: 'copyright.html', x: p, about: '저작권 설명', icon: '<circle cx="12" cy="12" r="9"/><path d="M14.8 9.5a3.5 3.5 0 1 0 0 5"/>', intro: p('화면 위쪽/소개 글'), list: clauses(p, [
+    clause('권리 구분', pair('권리 구분', ' is-owner')),
+    clause('이용 범위', `${pair('이용 범위', '')}\n${p.block('이용 범위/아래 설명')}`),
+    clause('권리자 안내', p.block('권리자 안내/내용')),
+  ], { [p.text('권리자 안내/제목')]: 'owners' }) },
+  { file: 'legal.html', x: l, about: '법적 고지 설명', icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>', intro: l('화면 위쪽/소개 글'), list: clauses(l, l.body(), { '협업 문의': 'sponsor' }) },
+  // 게시판을 열면 "회원가입과 댓글이 없다"는 소개 글이 사실과 달라지므로 바꿉니다.
+  { file: 'privacy.html', x: r, about: '개인정보 설명', icon: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>', intro: [r('화면 위쪽/소개 글'), b('안내/처리방침 소개 글')][boardConfig ? 1 : 0], chips: true, list: clauses(r, [...(contactOn ? co.body() : []), ...(fbConfig ? ad.body() : []), ...(boardConfig ? b.body() : []), ...r.body()], { '협업 문의로 받는 정보': 'contact', '제보하기로 받는 정보': 'tip', '게시판에서 받는 정보': 'board' }) },
+].map((d) => ({ ...d, name: d.x('화면 위쪽/큰 제목'), date: d.x('시행일/시행일') }));
+const TALK = [['report.html', a('제보하기/제목')], ['contact.html', co('화면 위쪽/큰 제목')]];
+
+const roleCard = ({ href, draw, go, name, text, meta }) => `<a class="role-card" href="${href}">
+          <span class="role-top"><span class="role-ico">${icon(draw)}</span><span class="role-go">${go}</span></span>
+          <strong>${name}</strong>
+          <span class="role-text">${text}</span>
+          <span class="role-meta">${meta.map((x) => `<span>${x}</span>`).join('')}</span>
+        </a>`;
+const hubGroup = (part, cls, cards) => `<section class="hub-group">
+      <div class="hub-label"><h2>${a(`${part}/제목`)}</h2><p>${a(`${part}/설명`)}</p></div>
+      <div class="role-grid ${cls}">
+        ${cards.map((x) => roleCard({ go: a(`${part}/이동 표시`), ...x })).join('\n        ')}
+      </div>
+    </section>`;
+
+// 예전 주소로 들어온 사람을 제보하기 화면으로 보냅니다. 예: about.html?topic=2#report
+const toReport = '\n<script>if(location.hash===\'#report\')location.replace(\'report.html\'+location.search);</script>';
 page({
   file: 'about.html',
   tab: 'about',
   title: a.plain('검색 정보/브라우저 탭 제목'),
   desc: a.plain('검색 정보/검색 결과 설명'),
-  body: `<section class="paper-bg hero hero-tab">
+  head: toReport,
+  body: `<section class="paper-bg hero hero-tab hub">
   <div class="wrap">
     <div class="kicker">${a('화면 위쪽/작은 영문 제목')}</div>
     <h1 class="hero-title hero-sub"><span class="line-accent">${a('화면 위쪽/큰 제목')}</span></h1>
     <p class="hero-lead">${a('화면 위쪽/소개 글')}</p>
   </div>
-</section>
-${tearDown()}
-<section class="stage stage-compact">
-  <div class="wrap">
-    <div class="profile-stage">
-      <div class="polaroid">
-        <img src="${AVATAR}" alt="카메라를 들고 있는 채널 프로필 사진" width="220" height="220" loading="lazy">
-      </div>
-      <div>
-        <div class="stage-eyebrow">${a('채널 소개 카드/이름 옆 작은 글')}</div>
-        <h2 class="stage-title">${NAME}</h2>
-        <div class="stage-desc">${a.block('채널 소개 카드/소개 글')}</div>
-        <div class="btn-row">
-          ${ext(YT, a('채널 소개 카드/YouTube 버튼'), 'btn btn-accent')}
-          <a class="btn btn-stage-ghost" href="mailto:${MAIL}">${a('채널 소개 카드/이메일 버튼')}</a>
-          <a class="btn btn-stage-ghost" href="contact.html">${a('채널 소개 카드/협업 버튼')}</a>
-          ${bellButton('btn btn-stage-ghost')}
+  <div class="wrap hub-main">
+    <section class="ap">
+      <div class="ap-main">
+        <div class="polaroid"><img src="${AVATAR}" alt="카메라를 들고 있는 채널 프로필 사진" width="110" height="110"></div>
+        <div>
+          <p class="ap-eyebrow">${a('채널 소개 카드/이름 옆 작은 글')}</p>
+          <h2>${NAME}</h2>
+          <div class="ap-text">${a.block('채널 소개 카드/소개 글')}</div>
+          <div class="btn-row">
+            ${ext(YT, a('채널 소개 카드/YouTube 버튼'), 'btn btn-accent btn-sm')}
+            <a class="btn btn-stage-ghost btn-sm" href="mailto:${MAIL}">${a('채널 소개 카드/이메일 버튼')}</a>
+            ${bellButton('btn btn-stage-ghost btn-sm')}
+          </div>
         </div>
       </div>
-    </div>
-  </div>
-</section>
-${tearUp()}
-<section class="paper-bg tab-body">
-  <div class="wrap">
-    <p class="about-official-strip"><strong>${a('공식 계정/제목')}</strong> · ${a('공식 계정/안내')}</p>
-
-    <div class="hub-block">
-      <div class="hub-head">
-        <h2>${a('정책 안내/제목')}</h2>
-        <p>${a('정책 안내/설명')}</p>
-      </div>
-      <ul class="menu-list">
-        <li>
-          <a href="copyright.html">
-            <span><strong>${a('정책 안내/저작권 제목')}</strong><small>${a('정책 안내/저작권 설명')}</small></span>
-            <span class="chev" aria-hidden="true">›</span>
-          </a>
-        </li>
-        <li>
-          <a href="copyright.html#verify">
-            <span><strong>${a('정책 안내/원본 확인 제목')}</strong><small>${a('정책 안내/원본 확인 설명')}</small></span>
-            <span class="chev" aria-hidden="true">›</span>
-          </a>
-        </li>
-        <li>
-          <a href="legal.html">
-            <span><strong>${a('정책 안내/법적 고지 제목')}</strong><small>${a('정책 안내/법적 고지 설명')}</small></span>
-            <span class="chev" aria-hidden="true">›</span>
-          </a>
-        </li>
-        <li>
-          <a href="privacy.html">
-            <span><strong>${a('정책 안내/개인정보 제목')}</strong><small>${a('정책 안내/개인정보 설명')}</small></span>
-            <span class="chev" aria-hidden="true">›</span>
-          </a>
-        </li>
-      </ul>
-    </div>
-
-    <section class="hub-block" id="report">
-      <div class="hub-head">
-        <h2>${a('제보하기/제목')}</h2>
-        <p>${a('제보하기/설명')}</p>
-      </div>
-      ${reportFormHtml.replace('<form id="rform">', `<form id="rform">
-<div class="quick-pills" role="group" aria-label="${c.plain('제보 양식/주제 칸 이름')}">
-  <button class="quick-pill" type="button" data-pick="${REPORT_TOPICS[0]}">🎵 ${a('빠른 제보/카드 1 제목')}</button>
-  <button class="quick-pill" type="button" data-pick="${REPORT_TOPICS[1]}">🎤 ${a('빠른 제보/카드 2 제목')}</button>
-  <button class="quick-pill" type="button" data-pick="${REPORT_TOPICS[2]}">✏️ ${a('빠른 제보/카드 3 제목')}</button>
-  <button class="quick-pill" type="button" data-pick="${REPORT_TOPICS[3]}">🚨 ${a('빠른 제보/카드 4 제목')}</button>
-</div>`)}
+      <p class="ap-official"><span class="ap-i" aria-hidden="true">i</span><span><strong>${a('공식 계정/제목')}</strong> · ${a('공식 계정/안내')}</span></p>
     </section>
+    ${hubGroup('소통 안내', 'is-two', [
+      { href: TALK[0][0], name: TALK[0][1], text: a('소통 안내/제보 설명'), meta: [a('소통 안내/제보 덧붙임')], draw: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>' },
+      { href: TALK[1][0], name: TALK[1][1], text: a('소통 안내/협업 설명'), meta: [a('소통 안내/협업 덧붙임')], draw: '<rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22 6 12 13 2 6"/>' },
+    ])}
+    ${hubGroup('정책 안내', 'is-three', DOCS.map((d) => ({ href: d.file, name: d.name, text: a(`정책 안내/${d.about}`), draw: d.icon, meta: [`${d.list.length}${a('정책 읽기 화면/조항 수')}`, d.date.replace(/^(\d+)년 (\d+)월 (\d+)일$/, (_, y, m1, d1) => `${y}.${m1.padStart(2, '0')}.${d1.padStart(2, '0')}`)] })))}
   </div>
 </section>`,
-  texts: reportTexts,
-  script: '<script type="module" src="assets/copyright.js"></script>',
 });
 
-/* 정책 서브페이지들 (모두 '채널 소개' 탭 하위) */
-const backToAbout = `<p class="crumb"><a href="about.html">← 채널 소개로 돌아가기</a></p>`;
-
-page({
-  file: 'copyright.html',
+/* 채널 소개에서 들어가는 화면들. 맨 위 띠에 돌아가기와 같은 묶음의 다른 화면이 있고, 그 아래 제목 칸과 본문이 옵니다. */
+const subPage = ({ tabs, group, name, intro, side = '', main, ...rest }) => page({
+  ...rest,
   tab: 'about',
-  title: p.plain('검색 정보/브라우저 탭 제목'),
-  desc: p.plain('검색 정보/검색 결과 설명'),
-  body: `<section class="dochead">
-  <div class="wrap doc-inner">
-    ${backToAbout}
-    <span class="kicker">${p('화면 위쪽/작은 영문 제목')}</span>
-    <h1>${p('화면 위쪽/큰 제목')}</h1>
-    <p>${p('화면 위쪽/소개 글')}</p>
+  body: `<div class="sub-bar">
+  <div class="wrap">
+    <a class="sub-back" href="about.html"><span>${icon('<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>', 14)}</span>${a('정책 읽기 화면/돌아가기 버튼')}</a>
+    <nav class="sub-tabs" aria-label="${a.plain(`${group}/제목`)}">${tabs.map(([file, label, count]) => `<a href="${file}"${file === rest.file ? ' aria-current="page"' : ''}>${label}${count ? ` <small>${count}</small>` : ''}</a>`).join('')}</nav>
   </div>
-</section>
-${tearUp()}
-<div class="paper-bg prose">
-<div class="wrap doc-inner">
-<section><h2>${p('권리 구분/제목')}</h2>
-<div class="split">
-<div><h3>${p('권리 구분/왼쪽 제목')}</h3>${p.block('권리 구분/왼쪽 내용')}</div>
-<div><h3>${p('권리 구분/오른쪽 제목')}</h3>${p.block('권리 구분/오른쪽 내용')}</div>
-</div></section>
-
-<section><h2>${p('이용 범위/제목')}</h2>
-<div class="do">
-<div><h3>${p('이용 범위/왼쪽 제목')}</h3>${p.block('이용 범위/왼쪽 내용')}</div>
-<div><h3>${p('이용 범위/오른쪽 제목')}</h3>${p.block('이용 범위/오른쪽 내용')}</div>
 </div>
-${p.block('이용 범위/아래 설명')}</section>
-
-<section id="verify"><h2>${p('원본 확인/제목')}</h2>
-<p>${p('원본 확인/설명')}</p>
-<div class="tool"><form id="vform"><label>${p('원본 확인/주소 칸 이름')}<input id="vurl" inputmode="url" autocomplete="off" required placeholder="https://www.youtube.com/shorts/..."></label>
-<div class="btn-row"><button class="btn btn-accent">${p('원본 확인/버튼')}</button></div></form><div class="out" id="vout" role="status"></div></div></section>
-
-<section id="report"><h2>${p('제보하기/제목')}</h2>
-<p>${p('제보하기/설명')}</p>
-${reportFormHtml}</section>
-
-<section id="owners"><h2>${p('권리자 안내/제목')}</h2>
-${p.block('권리자 안내/내용')}</section>
-<p class="eff">시행일: ${p('시행일/시행일')}</p>
-</div></div>`,
-  texts: {
-    ...reportTexts,
-    original: p.text('원본 확인/결과 - 원본일 때'),
-    notListed: p.text('원본 확인/결과 - 등록되지 않은 영상일 때'),
-    badUrl: p.text('원본 확인/결과 - 주소가 잘못됐을 때'),
-  },
-  script: '<script type="module" src="assets/copyright.js"></script>',
-});
-
-page({
-  file: 'legal.html',
-  tab: 'about',
-  title: l.plain('검색 정보/브라우저 탭 제목'),
-  desc: l.plain('검색 정보/검색 결과 설명'),
-  body: `<section class="dochead">
-  <div class="wrap doc-inner">
-    ${backToAbout}
-    <span class="kicker">${l('화면 위쪽/작은 영문 제목')}</span>
-    <h1>${l('화면 위쪽/큰 제목')}</h1>
-    <p>${l('화면 위쪽/소개 글')}</p>
+<section class="paper-bg sub-body">
+  <div class="wrap">
+    <header class="sub-head">
+      <div><h1>${name}</h1><p>${intro}</p></div>${side}
+    </header>
+${main}
   </div>
-</section>
-${tearUp()}
-<div class="paper-bg prose">
-<div class="wrap doc-inner">
-${l.body({ '협업 문의': 'sponsor' })}
-<p class="eff">시행일: ${l('시행일/시행일')}</p>
-</div></div>`,
+</section>`,
 });
 
 const must = `<em class="must">${co('양식/필수 표시')}</em>`;
-const contactOn = !!(contactUrl || boardConfig); // 게시판을 켜야 로그인할 수 있고, 로그인한 사람의 문의만 저장합니다.
-const agreeHtml = `<div class="cagree"><p>${co('양식/동의 안내')}</p><label><input type="checkbox" id="cagree" required><span>${co('양식/동의')} ${must}</span></label></div>`;
-page({
+const TOPICS = [1, 2, 3, 4, 5].map((n) => c.plain(`제보 양식/주제 ${n}`));
+subPage({
+  file: 'report.html',
+  tabs: TALK,
+  group: '소통 안내',
+  name: TALK[0][1],
+  intro: a('제보하기/설명'),
+  title: a.plain('제보하기/브라우저 탭 제목'),
+  desc: a.plain('제보하기/검색 결과 설명'),
+  main: `<div class="tool"><form id="rform">
+<div class="quick"><strong id="quick-name">${a('빠른 제보/이름')}</strong>
+<div class="quick-pills" role="group" aria-labelledby="quick-name">${['🎵', '🎤', '✏️', '🚨'].map((x, i) => `<button class="quick-pill" type="button" data-pick="${TOPICS[i]}" aria-pressed="false">${x} ${a(`빠른 제보/카드 ${i + 1} 제목`)}</button>`).join('')}</div></div>
+<div class="f-two">
+<label><span>${c('제보 양식/주제 칸 이름')} ${must}</span><select id="rtopic" required><option value="">${c.plain('제보 양식/주제 고르기 안내')}</option>${TOPICS.map((x) => `<option value="${x}">${x}</option>`).join('')}</select></label>
+<label><span>${c('제보 양식/주소 칸 이름')} <small>${c('제보 양식/주소 칸 설명')}</small></span><input id="rlink" type="url" autocomplete="off" maxlength="500" placeholder="https://"></label>
+</div>
+<label><span>${c('제보 양식/내용 칸 이름')} ${must}</span><textarea id="rnote" rows="5" maxlength="1000" required placeholder="${c.plain('제보 양식/내용 칸 예시')}"></textarea></label>
+<div class="form-foot"><div class="btn-row"><button class="btn btn-accent" id="rsend">${c(boardConfig ? '제보 양식/보내기 버튼' : '제보 양식/메일 보내기 버튼')}</button><button class="btn btn-ghost" type="button" id="rcopy" hidden>${c('제보 양식/복사 버튼')}</button></div></div>
+</form><div class="out" id="rout" role="status"></div></div>`,
+  texts: {
+    mail: MAIL,
+    db: !!boardConfig, // 로그인한 사람만 양식으로 보내므로, 게시판을 켰을 때만 씁니다.
+    sendButton: c.text('제보 양식/보내기 버튼'),
+    mailButton: c.text('제보 양식/메일 보내기 버튼'),
+    checking: c.text('제보 양식/로그인을 확인하는 중'), login: c.text('제보 양식/로그인 안내'), loginLink: c.text('제보 양식/로그인 버튼'), already: c.text('제보 양식/오늘 이미 보냈을 때'),
+    sent: c.text('제보 양식/보낸 뒤 안내'),
+    failed: c.text('제보 양식/보내지 못했을 때'),
+    opened: c.text('제보 양식/메일 앱을 연 뒤 안내'),
+    copied: c.text('제보 양식/복사한 뒤 안내'),
+  },
+  script: '<script type="module" src="assets/report.js"></script>',
+});
+
+subPage({
   file: 'contact.html',
-  tab: 'about',
+  tabs: TALK,
+  group: '소통 안내',
+  name: TALK[1][1],
+  intro: co('화면 위쪽/소개 글'),
   title: co.plain('검색 정보/브라우저 탭 제목'),
   desc: co.plain('검색 정보/검색 결과 설명'),
-  body: `<section class="dochead">
-  <div class="wrap doc-inner">
-    ${backToAbout}
-    <span class="kicker">${co('화면 위쪽/작은 영문 제목')}</span>
-    <h1>${co('화면 위쪽/큰 제목')}</h1>
-    <p>${co('화면 위쪽/소개 글')}</p>
-  </div>
-</section>
-${tearUp()}
-<div class="paper-bg prose">
-<div class="wrap doc-inner">
-<div class="tool"><form id="cform">
+  main: `<div class="tool"><form id="cform">
+<div class="f-two">
 <label><span>${co('양식/이름')} ${must}</span><input name="name" autocomplete="name" maxlength="50" required></label>
 <label><span>${co('양식/회사')} <small>${co('양식/회사 안내')}</small></span><input name="company" autocomplete="organization" maxlength="80"></label>
 <label><span>${co('양식/이메일')} ${must}</span><input name="email" type="email" autocomplete="email" maxlength="120" required placeholder="name@example.com"></label>
 <label><span>${co('양식/전화번호')}</span><input name="tel" type="tel" autocomplete="tel" maxlength="30"></label>
+</div>
 <label><span>${co('양식/문의 종류')}</span><select name="type"><option value="">${co.plain('양식/종류 고르기 안내')}</option>${co.plain('양식/종류 목록').split(',').map((x) => x.trim()).filter(Boolean).map((x) => `<option>${x}</option>`).join('')}</select></label>
-<label><span>${co('양식/내용')} ${must}</span><textarea name="message" rows="8" maxlength="3000" required placeholder="${co.plain('양식/내용 예시')}"></textarea></label>
+<label><span>${co('양식/내용')} ${must}</span><textarea name="message" rows="6" maxlength="3000" required placeholder="${co.plain('양식/내용 예시')}"></textarea></label>
 <label class="skip" aria-hidden="true">website<input name="website" tabindex="-1" autocomplete="off"></label>
-${contactOn ? agreeHtml : ''}
-<div class="btn-row"><button class="btn btn-accent" id="csend">${co('양식/보내기 버튼')}</button><button class="btn btn-ghost" type="button" id="ccopy" hidden>${co('양식/복사 버튼')}</button></div>
-</form><div class="out" id="cout" role="status" tabindex="-1"></div></div>
-</div></div>`,
+${contactOn ? `<div class="cagree"><p>${co('양식/동의 안내')}</p><label><input type="checkbox" id="cagree" required><span>${co('양식/동의')} ${must}</span></label></div>` : ''}
+<div class="form-foot"><div class="btn-row"><button class="btn btn-accent" id="csend">${co('양식/보내기 버튼')}</button><button class="btn btn-ghost" type="button" id="ccopy" hidden>${co('양식/복사 버튼')}</button></div></div>
+</form><div class="out" id="cout" role="status" tabindex="-1"></div></div>`,
   texts: {
     mail: MAIL, url: contactUrl, db: !!boardConfig, sendButton: co.text('양식/보내기 버튼'), mailButton: co.text('양식/메일 앱 버튼'),
     checking: co.text('알림/로그인을 확인하는 중'), login: co.text('알림/로그인 안내'), loginLink: co.text('알림/로그인 버튼'), already: co.text('알림/오늘 이미 보냈을 때'),
@@ -858,30 +796,50 @@ ${contactOn ? agreeHtml : ''}
   script: '<script type="module" src="assets/contact.js"></script>',
 });
 
-// 게시판을 열면 "회원가입과 댓글이 없다"는 소개 글이 사실과 달라지므로 바꿉니다.
-const privacyIntros = [r('화면 위쪽/소개 글'), b('안내/처리방침 소개 글')];
-const privacyIntro = privacyIntros[boardConfig ? 1 : 0];
-
-page({
-  file: 'privacy.html',
-  tab: 'about',
-  title: r.plain('검색 정보/브라우저 탭 제목'),
-  desc: r.plain('검색 정보/검색 결과 설명'),
-  body: `<section class="dochead">
-  <div class="wrap doc-inner">
-    ${backToAbout}
-    <span class="kicker">${r('화면 위쪽/작은 영문 제목')}</span>
-    <h1>${r('화면 위쪽/큰 제목')}</h1>
-    <p>${privacyIntro}</p>
-  </div>
-</section>
-${tearUp()}
-<div class="paper-bg prose">
-<div class="wrap doc-inner">
-${contactOn ? `${co.body()}\n\n` : ''}${fbConfig ? `${ad.body()}\n\n` : ''}${boardConfig ? `${b.body()}\n\n` : ''}${r.body()}
-<p class="eff">시행일: ${r('시행일/시행일')}</p>
-</div></div>`,
-});
+/* 정책 문서. 글은 모두 화면에 들어 있고, 조항을 골라 보는 일은 policy.js가 합니다. 스크립트가 없으면 조항을 하나씩 펼쳐 읽습니다. */
+const t5 = (x) => a(`정책 읽기 화면/${x}`);
+// "### 제목"이 여러 개인 조항은 제목마다 칸으로 묶어 단추로 골라 보게 합니다. "***" 아래는 늘 보입니다.
+const inParts = (html) => {
+  const [head, ...rest] = html.split(/(?=<h3>)/);
+  if (rest.length < 2 || html.includes('class="split')) return html;
+  const [last, tail = ''] = rest.pop().split('\n<hr>\n');
+  return `${head}${[...rest, last].map((x) => `<div class="rd-part">${x.trim()}</div>`).join('\n')}\n${tail}`;
+};
+for (const d of DOCS) {
+  const kinds = d.chips ? [...new Set(d.list.map((x) => x.kind).filter(Boolean))] : [];
+  subPage({
+    file: d.file,
+    tabs: DOCS.map((x) => [x.file, x.name, x.list.length]),
+    group: '정책 안내',
+    name: d.name,
+    intro: d.intro,
+    title: d.x.plain('검색 정보/브라우저 탭 제목'),
+    desc: d.x.plain('검색 정보/검색 결과 설명'),
+    ...(d.file === 'copyright.html' && { head: toReport }),
+    side: `
+      <div class="sub-side"><span class="sub-date">시행일 ${d.date}</span><div class="rd-mode" role="group" aria-label="읽는 방법" hidden><button type="button" data-mode="one" aria-pressed="true">${t5('항목별 보기 버튼')}</button><button type="button" data-mode="all" aria-pressed="false">${t5('전체 보기 버튼')}</button></div></div>`,
+    main: `${kinds.length > 1 ? `<div class="rd-kinds" hidden><div role="group" aria-label="조항 분류"><button type="button" data-kind="" aria-pressed="true">${t5('전체 분류')} ${d.list.length}</button>${kinds.map((x) => `<button type="button" data-kind="${x}" aria-pressed="false">${x} ${d.list.filter((y) => y.kind === x).length}</button>`).join('')}</div><p>${t5('안내')}</p></div>
+` : ''}<div class="rd" id="reader">
+<nav class="rd-toc" aria-label="${a.plain('정책 읽기 화면/목차 제목')}">
+<p class="rd-toc-head"><span>${t5('목차 제목')}</span><span id="rd-count">${d.list.length}${t5('조항 수')}</span></p>
+<ol>${d.list.map((x, i) => `<li><a href="#${x.id}"${i ? '' : ' aria-current="true"'}><span class="rd-no">${x.no}</span><span><strong>${x.title}</strong>${x.note ? `<small>${x.note}</small>` : ''}</span></a></li>`).join('\n')}</ol>
+</nav>
+<div class="rd-pane">
+<p class="rd-meta"><span id="rd-where" role="status">${d.name} · ${t5('조항')} ${d.list[0].no}</span><span class="rd-kind" id="rd-kind">${d.list[0].kind}</span></p>
+${d.list.map((x, i) => `<details class="rd-item" id="${x.id}" data-kind="${x.kind}"${i ? '' : ' open'}>
+<summary><span class="rd-no" aria-hidden="true">${x.no}</span><h2>${x.title}</h2><span class="rd-chev" aria-hidden="true">${icon('<polyline points="6 9 12 15 18 9"/>', 16)}</span></summary>
+<div class="rd-body">
+${inParts(x.html)}
+</div></details>`).join('\n')}
+<div class="rd-foot"><button type="button" class="btn btn-ghost btn-sm" id="rd-prev">${t5('이전 버튼')}</button><span id="rd-at">1 / ${d.list.length}</span><button type="button" class="btn btn-ghost btn-sm" id="rd-next">${t5('다음 버튼')}</button></div>
+</div>
+</div>
+<script>document.getElementById('reader').dataset.mode='one';</script>${d.file === 'copyright.html' ? `
+<p class="rd-link"><span>${p('제보 연결/안내')}</span><a class="btn btn-accent btn-sm" href="report.html">${p('제보 연결/버튼')}</a></p>` : ''}`,
+    texts: { name: d.x.text('화면 위쪽/큰 제목'), clause: a.text('정책 읽기 화면/조항'), count: a.text('정책 읽기 화면/조항 수') },
+    script: '<script type="module" src="assets/policy.js"></script>',
+  });
+}
 
 /* 관리자 페이지. 메뉴에 넣지 않고 검색에도 나오지 않게 합니다. 협업 문의는 로그인한 관리자에게만 Firebase가 보내 줍니다. */
 const adTexts = { config: fbConfig, theme, tags: boardTags, words: boardTexts.words, t: Object.fromEntries(['화면 위쪽/큰 제목', '화면 위쪽/소개 글', '화면 위쪽/로그인 안내', '화면 위쪽/오늘 방문자', '화면 위쪽/오늘 방문자 설명', '화면 위쪽/제보 안내', '화면 위쪽/볼 수 없는 사진 안내', '화면 위쪽/이용 제한 안내', '화면 위쪽/긴급 잠금 안내', '화면 위쪽/소식 불러오기 안내', '화면 위쪽/소식 자동화 안내', '화면 위쪽/켜지 않았을 때', '화면 위쪽/견본 안내', ...['버튼', '상태', '협업 문의', '디자인', '칸 이름', '고르기', '알림'].flatMap((x) => ad.keys(x))].map((x) => [x, ad.text(x)])) };

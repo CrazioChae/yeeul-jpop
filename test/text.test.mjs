@@ -27,5 +27,6 @@ test('채널명, 이메일, 링크, 굵은 글자를 바꾼다', () => {
 
 test('문단, 목록, 작은 제목, 본문 구역을 만든다', () => {
   assert.equal(block('첫 줄\n이어서\n\n- 하나\n- 둘\n\n### 작은 제목\n끝', vars), '<p>첫 줄 이어서</p>\n<ul><li>하나</li><li>둘</li></ul>\n<h3>작은 제목</h3>\n<p>끝</p>');
-  assert.equal(sections('## 가\n글\n\n## 나\n글', vars, {}, { 나: 'n' }), '<section><h2>가</h2>\n<p>글</p></section>\n\n<section id="n"><h2>나</h2>\n<p>글</p></section>');
+  assert.equal(block('글\n\n***\n\n끝', vars), '<p>글</p>\n<hr>\n<p>끝</p>');
+  assert.deepEqual(sections('## 가 & 나\n글\n\n## {채널명}\n글', vars, {}), [{ name: '가 & 나', title: '가 &amp; 나', html: '<p>글</p>' }, { name: '{채널명}', title: '채널', html: '<p>글</p>' }]);
 });

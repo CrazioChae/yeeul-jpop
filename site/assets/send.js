@@ -1,4 +1,4 @@
-// 협업 문의(contact.js)와 제보(copyright.js) 양식을 어떻게 보낼지 정합니다. 로그인한 사람은 종류마다 하루에 한 번 양식으로 보내고, 로그인하지 않은 사람은 메일 앱으로 보냅니다.
+// 협업 문의(contact.js)와 제보(report.js) 양식을 어떻게 보낼지 정합니다. 로그인한 사람은 종류마다 하루에 한 번 양식으로 보내고, 로그인하지 않은 사람은 메일 앱으로 보냅니다.
 // 저장은 board-firebase.js의 send, 막는 규칙은 firebase/firestore.rules에 있습니다.
 import { open, store, watch } from './account.js';
 import { config, el, flag } from './ui.js';
@@ -19,9 +19,9 @@ export function sender(kind, draw) {
   return open().catch(() => draw('fail'));
 }
 
-// 양식 맨 위의 안내. 로그인하면 바로 보낼 수 있다는 것과, 오늘 이미 보냈다는 것을 알립니다.
+// 보내기 단추 옆의 안내. 로그인하면 바로 보낼 수 있다는 것과, 오늘 이미 보냈다는 것을 알립니다.
 export function noteFor(form, TXT) {
-  const note = form.insertBefore(el('p', { className: 'form-note', role: 'status', hidden: true }), form.firstChild);
+  const note = form.querySelector('.form-foot').appendChild(el('p', { className: 'form-note', role: 'status', hidden: true }));
   return (state) => {
     note.replaceChildren(...({
       wait: [TXT.checking], sent: [TXT.already],
