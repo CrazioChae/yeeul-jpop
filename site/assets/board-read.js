@@ -46,7 +46,7 @@ export function rest(config, token = () => null) {
     return res.json();
   };
   const typed = (v) => (typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? { integerValue: String(v) } : v instanceof Date ? { timestampValue: v.toISOString() } : { stringValue: v });
-  const item = (col, d) => { const x = Object.fromEntries(Object.entries(d.fields).map(([k, v]) => [k, value(v)])); if (x.thumb && !okText(x.thumb, TINY)) delete x.thumb; return { ...x, id: d.name.split('/').pop(), col, at: x.createdAt }; };
+  const item = (col, d) => { const x = Object.fromEntries(Object.entries(d.fields ?? {}).map(([k, v]) => [k, value(v)])); if (x.thumb && !okText(x.thumb, TINY)) delete x.thumb; return { ...x, id: d.name.split('/').pop(), col, at: x.createdAt }; };
   // where는 같아야 하는 값. from(그 번호부터), after(그 번호 다음부터), before(그 번호 앞까지), desc(거꾸로)로 범위를 정합니다. edited는 그때보다 나중에 고친 것, made는 나중에 쓴 것입니다. made는 until까지만 봅니다(예약한 소식을 되풀이해 읽지 않게).
   const query = (col, where, { from, after, before, desc, edited, made, until, limit }) => {
     const late = edited ? 'editedAt' : made && 'createdAt', on = (op, v) => ({ fieldFilter: { field: { fieldPath: late }, op, value: typed(v) } });
@@ -54,7 +54,7 @@ export function rest(config, token = () => null) {
     const same = Object.entries(where).map(([fieldPath, v]) => ({ fieldFilter: { field: { fieldPath }, op: 'EQUAL', value: typed(v) } }));
     return {
       from: [{ collectionId: col }],
-      where: { compositeFilter: { op: 'AND', filters: late ? [...same, on('GREATER_THAN', edited ?? made), ...(until ? [on('LESS_THAN_OR_EQUAL', until)] : [])] : same } },
+      ...((late || same.length > 0) && { where: { compositeFilter: { op: 'AND', filters: late ? [...same, on('GREATER_THAN', edited ?? made), ...(until ? [on('LESS_THAN_OR_EQUAL', until)] : [])] : same } } }),
       orderBy: [{ field: { fieldPath: late || '__name__' }, direction: desc ? 'DESCENDING' : 'ASCENDING' }],
       ...((from ?? after) && { startAt: { before: !after, values: at(from ?? after) } }),
       ...(before && { endAt: { before: true, values: at(before) } }),

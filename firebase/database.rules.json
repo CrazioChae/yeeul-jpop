@@ -1,0 +1,98 @@
+{
+  // 비상 통로(Realtime Database)의 권한. 게시판 저장소(Firestore)가 쉬는 동안에만 씁니다. npm run rules:spare로 올립니다.
+  // 자동 실행(board-sync)이 5분마다 저장소를 확인해, 쉬고 있으면 now/open에 그때를 적습니다. 20분이 지나면 저절로 닫힙니다(scripts/spare.mjs).
+  // 화면(site/assets/spare.js)을 우회해도 여기서 막습니다. 계정 주소는 scripts/robot.mjs, 글자 수와 말머리는 firestore.rules와 같아야 합니다.
+  "rules": {
+    // 관리자의 계정 번호. 자동 실행이 저장소에서 옮겨 둡니다.
+    "admins": {
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.token.email === 'board-sync@yeeul-home.firebaseapp.com'",
+      ".write": "auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.token.email === 'board-sync@yeeul-home.firebaseapp.com'",
+      "$uid": { ".read": "auth != null && auth.uid === $uid", ".validate": "newData.val() === true" }
+    },
+    // 회원의 별명(띄어쓰기와 밑줄을 뺀 소문자). 자동 실행이 옮겨 두고, 탈퇴할 때 본인이 지웁니다. 여기 있는 사람만 자기 별명으로 씁니다.
+    "who": {
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.token.email === 'board-sync@yeeul-home.firebaseapp.com'",
+      ".write": "auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.token.email === 'board-sync@yeeul-home.firebaseapp.com'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && !newData.exists()",
+        ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 12"
+      }
+    },
+    // 이용 제한. k는 저장소의 제한 기록 번호, until은 끝나는 때이고 0이면 영구 제한입니다.
+    "stop": {
+      ".read": "auth != null && ((auth.token.firebase.sign_in_provider === 'google.com' && root.child('admins').child(auth.uid).val() === true) || (auth.token.firebase.sign_in_provider === 'password' && auth.token.email === 'board-sync@yeeul-home.firebaseapp.com'))",
+      ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('admins').child(auth.uid).val() === true",
+      "$uid": {
+        ".validate": "newData.hasChildren(['k', 'until'])",
+        "k": { ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{64}$/)" },
+        "until": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "$other": { ".validate": false }
+      }
+    },
+    // 긴급 잠금. 있으면 관리자만 씁니다.
+    "lock": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('admins').child(auth.uid).val() === true",
+      ".validate": "newData.val() === now"
+    },
+    "now": {
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.token.email === 'board-sync@yeeul-home.firebaseapp.com'",
+      "open": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.token.email === 'board-sync@yeeul-home.firebaseapp.com'",
+        ".validate": "newData.val() === now"
+      },
+      // 옮겨 둔 회원 수(n)와 지난번에 받은 비상 글의 크기(size)
+      "n": {
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.token.email === 'board-sync@yeeul-home.firebaseapp.com'",
+        ".validate": "newData.isNumber()"
+      },
+      "size": {
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.token.email === 'board-sync@yeeul-home.firebaseapp.com'",
+        ".validate": "newData.isNumber()"
+      },
+      // 비상 숨김: 관리자가 적고, 저장소가 돌아오면 자동 실행이 저장소에서도 숨긴 뒤 지웁니다.
+      "hide": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('admins').child(auth.uid).val() === true",
+        "$id": {
+          ".write": "auth != null && ((auth.token.firebase.sign_in_provider === 'google.com' && root.child('admins').child(auth.uid).val() === true) || (auth.token.firebase.sign_in_provider === 'password' && auth.token.email === 'board-sync@yeeul-home.firebaseapp.com' && !newData.exists()))",
+          ".validate": "$id.matches(/^[0-9]{13}[A-Za-z0-9]{8}$/) && newData.val() === now"
+        }
+      },
+      // 비상 접수한 글(p0~p2)과 댓글(c0~c39). 한 번에 하나, 20초에 하나씩이고 글은 한 시간에 하나입니다. t에 쓴 때(at), 자리(k), 마지막으로 글을 쓴 때(p)를 함께 적습니다. 지울 때의 k는 d입니다. 관리자는 간격 제한이 없습니다.
+      // 자동 실행이 5분마다 모두 받아 가고 하루에 내보낼 수 있는 양이 정해져 있어(360MB쯤) 자리를 더 늘리지 않습니다.
+      "box": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && ((auth.uid === $uid && auth.token.firebase.sign_in_provider === 'google.com' && root.child('who').child($uid).exists() && root.child('now/open').isNumber() && root.child('now/open').val() > now - 1200000 && (!root.child('lock').exists() || root.child('admins').child($uid).val() === true) && (!root.child('stop').child($uid).exists() || (root.child('stop').child($uid).child('until').val() > 0 && root.child('stop').child($uid).child('until').val() < now)) && newData.child('t/at').val() === now && (!data.child('t/at').exists() || data.child('t/at').val() < now - 20000 || root.child('admins').child($uid).val() === true)) || (auth.token.firebase.sign_in_provider === 'password' && auth.token.email === 'board-sync@yeeul-home.firebaseapp.com' && !newData.exists()))",
+          "t": {
+            ".validate": "newData.hasChildren(['at', 'k']) && (newData.child('k').val().beginsWith('p') ? newData.child('p').val() === now : newData.child('p').val() === data.child('p').val())",
+            "p": { ".validate": "newData.isNumber()" },
+            "at": { ".validate": "newData.val() === now" },
+            "k": { ".validate": "newData.isString() && newData.val().matches(/^(d|[pc][0-9][0-9]?)$/)" },
+            "$other": { ".validate": false }
+          },
+          // 글이 담기는 칸만 받습니다. 글자 하나로 채우면 아래의 확인을 건너뛰기 때문입니다.
+          "i": {
+            ".validate": "newData.hasChildren()",
+            "$k": {
+              ".write": "auth != null && auth.token.firebase.sign_in_provider === 'password' && auth.token.email === 'board-sync@yeeul-home.firebaseapp.com' && !newData.exists()",
+              ".validate": "!data.exists() && newData.parent().parent().child('t/k').val() === $k && ($k.matches(/^(p[0-2]|c[0-9]|c[1-3][0-9])$/) || ($k.matches(/^(p[0-9]|c[0-9][0-9]?)$/) && root.child('admins').child($uid).val() === true)) && ($k.beginsWith('p') ? newData.hasChildren(['name', 'title', 'tag', 'body', 'at']) && (!data.parent().parent().child('t/p').exists() || data.parent().parent().child('t/p').val() < now - 3600000 || root.child('admins').child($uid).val() === true) : newData.hasChildren(['name', 'parent', 'body', 'at']))",
+              "at": { ".validate": "newData.val() === now" },
+              "name": { ".validate": "newData.isString() && newData.val().length <= 12 && !newData.val().beginsWith(' ') && !newData.val().endsWith(' ') && newData.val().replace(' ', '').replace('_', '').toLowerCase() === root.child('who').child($uid).val()" },
+              "body": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= ($k.beginsWith('p') ? 1000 : 300)" },
+              "title": { ".validate": "$k.beginsWith('p') && newData.isString() && newData.val().length >= 1 && newData.val().length <= 60" },
+              "tag": { ".validate": "$k.beginsWith('p') && (newData.val() === '자유' || newData.val() === '곡·영상' || newData.val() === '공연' || newData.val() === '질문' || newData.val() === '정보')" },
+              "video": { ".validate": "$k.beginsWith('p') && newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{11}$/)" },
+              "parent": { ".validate": "$k.beginsWith('c') && newData.isString() && newData.val().matches(/^[0-9]{13}[A-Za-z0-9]{8}$/)" },
+              "replyTo": { ".validate": "$k.beginsWith('c') && newData.isString() && newData.val().matches(/^[0-9]{13}[A-Za-z0-9]{8}$/)" },
+              "$other": { ".validate": false }
+            }
+          },
+          "$other": { ".validate": false }
+        }
+      }
+    }
+  }
+}

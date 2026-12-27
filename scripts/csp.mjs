@@ -21,7 +21,7 @@ const hashes = (html, tag) => [...html.replace(/\r\n?/g, '\n').matchAll(new RegE
   .filter(([, attrs = '', body]) => body && !/\ssrc=|type="application\/(ld\+)?json"/.test(attrs))
   .map(([, , body]) => `'sha256-${createHash('sha256').update(body).digest('base64')}'`);
 
-export function rules(html, { authDomain, contactUrl } = {}) {
+export function rules(html, { authDomain, contactUrl, spareUrl } = {}) {
   const list = (...xs) => [...new Set(xs.flat())].join(' ');
   return [
     "default-src 'none'",
@@ -30,7 +30,8 @@ export function rules(html, { authDomain, contactUrl } = {}) {
     `font-src ${list(ALLOW.font)}`,
     `img-src ${list("'self'", 'data:', 'blob:', ALLOW.img)}`, // data와 blob은 글에 넣은 사진
     // 문의를 Google 시트로 받을 때(contact/README.md)는 script.google.com이 답을 다른 주소로 넘깁니다.
-    `connect-src ${list("'self'", ALLOW.connect, contactUrl ? ['https://script.google.com', 'https://script.googleusercontent.com'] : [])}`,
+    // 비상 글쓰기(site/assets/spare.js)의 주소는 channel.config.json의 databaseURL입니다.
+    `connect-src ${list("'self'", ALLOW.connect, spareUrl ? [new URL(spareUrl).origin] : [], contactUrl ? ['https://script.google.com', 'https://script.googleusercontent.com'] : [])}`,
     `frame-src ${list("'self'", ALLOW.frame, authDomain ? [`https://${authDomain}`] : [])}`, // self는 모바일 화면 미리보기와 디자인 미리 보기
     "manifest-src 'self'",
     "worker-src 'self'", // 관리자 알림(push-sw.js)

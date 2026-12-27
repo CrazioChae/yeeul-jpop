@@ -11,6 +11,7 @@
     "sync": "node scripts/send.mjs sync",
     "send": "node scripts/send.mjs send",
     "rules": "npx --yes firebase-tools@14.27.0 deploy --only firestore --project yeeul-home --config firebase/firebase.json",
+    "rules:spare": "npx --yes firebase-tools@14.27.0 deploy --only database --project yeeul-home --config firebase/firebase.json",
     "rules:login": "npx --yes firebase-tools@14.27.0 login",
     "rules:logout": "npx --yes firebase-tools@14.27.0 logout",
     "board:on": "node scripts/board-on.mjs",

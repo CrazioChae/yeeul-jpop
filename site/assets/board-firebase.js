@@ -2,6 +2,7 @@ import { LARGE, okPhoto, soon } from './board-read.js';
 import { dayNo } from './design.js';
 import { STAFF } from './letters.js';
 import { levelOf, limits, quota, trusted } from './limit.js';
+import { booth, isOpen, line } from './spare.js';
 import { sweeper } from './sweep.js';
 // 게시판 로그인과 저장(Firebase). 읽기는 board-read.js가 합니다. 이용자가 동의 칸을 누르거나 전에 로그인한 적이 있을 때만 불러옵니다.
 const CDN = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
@@ -19,7 +20,7 @@ export async function connect(config, onUser) {
   const WAIT = 7 * 864e5; // 탈퇴하거나 가입한 뒤 다시 가입할 수 없는 기간. firestore.rules와 같아야 합니다.
   let blocked = false;
   let record = {}; // 회원 기록에 적힌 출석 일수(days), 오늘의 좋아요(lDay, lN, lIds)와 글(pDay, pN). 오늘 남은 횟수를 저장소를 읽지 않고 알려 줍니다.
-  let me = null; // { uid, name, admin, seen, joined, days, nameAt, postAt, lvAt, mute }
+  let me = null; // { uid, name, admin, seen, joined, days, nameAt, postAt, lvAt, mute, spare }
   const ref = (col, id) => F.doc(db, col, id);
   const own = () => auth.currentUser.uid;
   const now = F.serverTimestamp;
@@ -38,6 +39,20 @@ export async function connect(config, onUser) {
   const item = (col) => (d) => ({ id: d.id, col, ...d.data(), at: d.data().createdAt?.toDate() ?? new Date() });
   const rows = async (col, ...where) => (await F.getDocs(F.query(F.collection(db, col), ...where))).docs.map(item(col));
   const { drop, wipe, member } = sweeper(F, db);
+  // 비상 글쓰기(spare.js): 저장소가 쉬는 동안 자동 실행이 열어 두면, 글과 댓글을 비상 통로에 씁니다. room은 내 자리입니다. 새로 고칠 때까지 그대로 씁니다.
+  const spare = config.databaseURL ? line(config.databaseURL, () => auth.currentUser?.getIdToken()) : null;
+  let room = null;
+  const within = (job, ms = 12000) => { let timer; return Promise.race([job, new Promise((_, no) => { timer = setTimeout(() => no(new Error('slow')), ms); })]).finally(() => clearTimeout(timer)); };
+  // 비상 통로에는 별명이 띄어쓰기와 밑줄을 뺀 소문자로 있습니다. 이 기기에 남은 별명(account.js)이 같으면 그 모양으로 씁니다.
+  const detour = async (uid, was) => {
+    if (!spare) return null;
+    const [open, key, boss] = await Promise.all(['now/open', `who/${uid}`, `admins/${uid}`].map((x) => spare('GET', x)));
+    if (!isOpen(open) || !key) return null;
+    const admin = boss === true, name = was && nameKey(was) === key ? was : key, next = booth(spare, { uid, name, admin });
+    await next.look();
+    room = next;
+    return { name, admin };
+  };
   // 저장소가 거절하면 긴급 잠금 때문인지 보고, 그렇다면 그 까닭을 알립니다.
   const guarded = (fn) => async (...args) => {
     try { return await fn(...args); } catch (e) {
@@ -70,12 +85,12 @@ export async function connect(config, onUser) {
   const toMe = () => [F.where('to', 'array-contains', me.uid), F.where('hidden', '==', false)];
 
   A.onAuthStateChanged(auth, async (u) => {
-    me = null;
+    me = room = null;
     record = {};
     if (!u) { if (blocked) { blocked = false; return undefined; } return onUser({ state: 'out' }); }
     try {
       const key = await keyOf(u);
-      const [user, ban, admin] = await Promise.all([F.getDoc(ref('users', u.uid)), F.getDoc(ref('bans', key)), F.getDoc(ref('admins', u.uid))]);
+      const [user, ban, admin] = await within(Promise.all([F.getDoc(ref('users', u.uid)), F.getDoc(ref('bans', key)), F.getDoc(ref('admins', u.uid))]));
       if (user.exists()) me = { uid: u.uid, name: user.data().name, admin: admin.exists(), seen: (user.data().seenAt ?? user.data().joinedAt)?.toMillis() ?? 0, joined: user.data().joinedAt.toDate(), nameAt: user.data().nameAt?.toDate() ?? null, postAt: user.data().postAt?.toDate() ?? null, days: user.data().days ?? 0, lvAt: user.data().lvAt?.toDate() ?? null, mute: user.data().mute ?? [] };
       if (me && !user.data().key) await F.updateDoc(user.ref, { key });
       // 별명을 겹치지 않게 하기 전에 가입한 사람은 이때 별명을 맡아 둡니다.
@@ -99,7 +114,15 @@ export async function connect(config, onUser) {
       }
       if (me && !banned) { me.days = await attend(u.uid, user.data(), me.admin); record = { ...user.data(), days: me.days }; }
       onUser(banned ? { state: 'banned', until: stop === 'ever' ? null : stop, sent: 'appeal' in ban.data(), joined: user.exists() } : me ? { state: 'in', me } : { state: 'new' });
-    } catch { onUser({ state: 'error' }); }
+    } catch (e) {
+      console.warn(e.code ?? e.message);
+      let was = null;
+      try { was = JSON.parse(localStorage.getItem('yeeul-me')); } catch { /* 저장소를 막아 둔 브라우저 */ }
+      const got = await detour(u.uid, was?.name).catch((x) => { console.warn(x.message); return null; });
+      if (!got || auth.currentUser?.uid !== u.uid) return onUser({ state: 'error' });
+      me = { uid: u.uid, ...got, spare: true, seen: Date.now(), joined: null, nameAt: null, postAt: null, days: Number(was?.days) || 0, lvAt: null, mute: [] };
+      onUser({ state: 'in', me });
+    }
   });
 
   const store = {
@@ -121,19 +144,32 @@ export async function connect(config, onUser) {
       onUser({ state: 'in', me });
     },
     // 오늘 남은 좋아요와 글. 관리자는 제한이 없어 null입니다.
-    quota: () => (me.admin ? null : quota(record)),
+    quota: () => (me.admin || room ? null : quota(record)),
+    // 비상 접수한 내 글과 댓글
+    spared: () => room?.mine() ?? [],
+    dropped: (id) => !!room?.dropped(id),
     // 예약한 소식(booked)은 관리자 페이지에서 봅니다. 번호가 앞날이라 지금부터 읽으면 나오지 않습니다.
     hidden: async () => [...(await rows('posts', F.where('hidden', '==', true), F.orderBy(F.documentId()), F.startAt(soon()), F.limit(50))).filter((x) => !x.booked), ...await rows('comments', F.where('hidden', '==', true), F.limit(50))],
-    async add({ parent, replyTo, to = [], title, body, tag, video, photos = [], thumb, lv }) {
+    async add(x) {
+      if (room) return room.add(x);
+      const { parent, replyTo, to = [], title, body, tag, video, photos = [], thumb, lv } = x;
       const col = parent ? 'comments' : 'posts', t = Date.now();
       const id = `${String(parent ? t : 9999999999999 - t).padStart(13, '0')}${rand()}`;
-      const stamp = await limit.write(me.uid, `${col}_${id}`, me.admin), batch = F.writeBatch(db);
+      let stamp;
+      try { stamp = await within(limit.write(me.uid, `${col}_${id}`, me.admin)); } catch (e) {
+        // 저장소가 쉬면 비상 통로로 보냅니다. 아직 아무것도 저장하지 않았으므로 같은 글이 두 번 올라가지 않습니다.
+        if (['noPost', 'gap', 'daily'].includes(e.message) || e.code === 'permission-denied' || !await detour(me.uid, me.name).catch(() => null)) throw e;
+        me.spare = true;
+        return room.add(x);
+      }
+      const batch = F.writeBatch(db);
       batch.set(ref(col, id), { uid: me.uid, name: me.name, staff: me.admin, ...(lv && { lv }), ...(parent ? { parent, ...(replyTo && { replyTo }), ...(to.length && { to }) } : { board: 'user', title, tag, ...(video && { video }), ...(photos.length && { photos: photos.length, ...(thumb && { thumb: F.Bytes.fromUint8Array(thumb) }) }) }), body, createdAt: now(), hidden: false, reports: 0 });
       photos.forEach((x, i) => batch.set(ref('photos', `${id}_${i}`), { uid: me.uid, data: F.Bytes.fromUint8Array(x), createdAt: now() }));
       batch.update(ref('users', me.uid), stamp);
       await batch.commit();
       if (photos.length) shots.set(id, photos.map((x) => URL.createObjectURL(new Blob([x], { type: 'image/jpeg' }))));
       if (!parent) { me.postAt = new Date(); record = { ...record, pDay: stamp.pDay, pN: stamp.pN }; }
+      return undefined;
     },
     // 협업 문의(contact)와 제보(tip). 한 사람이 종류마다 하루에 한 번 보냅니다. 관리자는 제한이 없습니다. 별명을 정하지 않아도 보낼 수 있습니다.
     // 다시 가입해도 이어서 세도록 Google 계정을 되돌릴 수 없게 바꾼 값으로 기록합니다.
@@ -151,13 +187,14 @@ export async function connect(config, onUser) {
     // 숨긴 글의 사진은 관리자만 볼 수 있어 저장소에서 읽습니다. 볼 수 없는 사진은 빈 글자입니다.
     photos: async (x) => (await Promise.all(Array.from({ length: x.photos ?? 0 }, (_, i) => F.getDoc(ref('photos', `${x.id}_${i}`))))).map((d) => (d.exists() && okPhoto(d.data().data.toUint8Array(), LARGE) ? `data:image/jpeg;base64,${d.data().data.toBase64()}` : '')),
     async remove(x) {
+      if (x.mine) return room.remove(x);
       if (x.col === 'posts') {
         await wipe('comments', F.where('parent', '==', x.id), ...(me.admin ? [] : [F.where('hidden', '==', false)]));
       }
       const batch = F.writeBatch(db);
       batch.delete(ref(x.col, x.id));
       drop(batch, x.id, x.photos);
-      await batch.commit();
+      return batch.commit();
     },
     liked: async (x) => (await F.getDoc(ref('likes', `${x.id}_${me.uid}`))).exists(),
     async like(x, on) {
@@ -266,7 +303,10 @@ export async function connect(config, onUser) {
     async ban(x, days) {
       const key = (await F.getDoc(ref('users', x.uid))).data()?.key;
       if (!key) throw new Error('noKey');
-      await F.setDoc(ref('bans', key), { at: now(), name: x.name, ...(days && { until: F.Timestamp.fromMillis(Date.now() + days * 864e5) }) });
+      const until = days && Date.now() + days * 864e5;
+      await F.setDoc(ref('bans', key), { at: now(), name: x.name, ...(until && { until: F.Timestamp.fromMillis(until) }) });
+      // 비상 글쓰기도 막습니다. 실패하면 관리자 페이지의 "이용 제한"을 열 때 맞춥니다.
+      await spare?.('PUT', `stop/${x.uid}`, { k: key, until: until || 0 }).catch((e) => console.warn(e.message));
     },
     // 관리자가 한 회원의 글과 댓글을 모두 지웁니다.
     sweep: (x) => member(x.uid),
@@ -302,9 +342,13 @@ export async function connect(config, onUser) {
         batch.set(ref('left', await keyOf(auth.currentUser)), { at: now(), name: user.data().name });
       }
       await batch.commit();
+      // 비상 통로에 옮겨 둔 별명. 지우지 못해도 자동 실행이 명단을 새로 옮길 때 지워집니다.
+      await spare?.('DELETE', `who/${own()}`).catch((e) => console.warn(e.message));
       await A.deleteUser(auth.currentUser);
     },
   };
   for (const key of ['join', 'add', 'edit', 'like', 'rename', 'report']) store[key] = guarded(store[key]);
+  // 비상 통로에서는 글과 댓글만 씁니다. 나머지는 저장소가 돌아온 뒤에 할 수 있습니다.
+  for (const key of ['edit', 'like', 'rename', 'report', 'mute', 'alerts', 'news', 'inbox', 'mine', 'count', 'hidden', 'leave']) { const fn = store[key]; store[key] = async (...args) => { if (room) throw new Error('resting'); return fn(...args); }; }
   return store;
 }

@@ -14,7 +14,7 @@ import { $, ask, badge, button, config, el, endFmt, failed, flag, fmt, grades, l
 import { appleBadge, musicLinks } from './music.js';
 import { openViewer } from './viewer.js';
 import { playerUrl, splitVideos } from './youtube.js';
-import { withPhotos } from './spot.js';
+import { withPhotos } from './spot.js'; // 비상 글쓰기(spare.js)는 board-firebase.js가 맡습니다.
 import { OLDER } from './board-read.js';
 import { MAX_BODY, writer } from './writer.js';
 const { klipyKey = '', hints = {}, tags = [], tagNow = {} } = JSON.parse($('#page-text')?.textContent ?? '{}').board ?? {};
@@ -36,6 +36,14 @@ let known; // 로그인했는지 알게 되면 끝나는 약속
 const settled = new Promise((ok) => { known = ok; });
 // 글과 댓글에 지금 출석 등급을 함께 적습니다.
 const add = async (x) => store.add({ ...x, lv: levelOf(me?.days ?? 0) });
+// 저장소가 쉴 때(me.spare)는 홈페이지 파일을 보이고, 비상 접수한 내 글과 댓글을 거기에 더합니다. 다른 사람에게는 다음 배포 뒤에 보입니다.
+const withMine = (xs, col, test = () => true) => {
+  const own = new Map((me?.spare ? store.spared() : []).filter((x) => x.col === col && test(x)).map((x) => [x.id, { ...x, saved: true }]));
+  if (!me?.spare) return xs;
+  const rest = xs.filter((x) => !own.has(x.id) && !store.dropped(x.id));
+  return own.size ? [...rest, ...own.values()].sort((a, b) => (a.id < b.id ? -1 : 1)) : rest;
+};
+const added = () => say(me?.spare ? '알림/비상 접수한 뒤' : '알림/올린 뒤');
 const field = (label, input) => el('label', {}, el('span', { textContent: label }), input);
 
 const note = (key) => el('p', { className: 'bd-note bd-pic-note', textContent: t(key) });
@@ -133,7 +141,7 @@ function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done })
       if (mention && x.body === `@${mention}`) return;
       const bad = problem(splitGifs(x.body).text);
       if (bad) return say(bad);
-      run(ok, async () => { await add(x); form.reset(); await done(); say('알림/올린 뒤'); });
+      run(ok, async () => { await add(x); form.reset(); await done(); added(); });
     };
     return form;
   }
@@ -181,6 +189,8 @@ function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done })
   let timer;
   const tell = () => {
     clearTimeout(timer);
+    photos.trigger.hidden = photos.note.hidden = !!me.spare;
+    if (me.spare) { wait.hidden = false; wait.textContent = t('알림/비상 접수 안내'); return; }
     const now = store.quota();
     wait.hidden = !now;
     if (!now) return;
@@ -213,7 +223,7 @@ function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done })
       suggest();
       tell();
       await done();
-      say('알림/올린 뒤');
+      added();
     });
   };
   return form;
@@ -262,12 +272,13 @@ function iconAction(ico, label, onclick, cls = '') {
 
 // 신고, 삭제, 관리자 단추. 로그인하지 않으면 나오지 않습니다.
 function actions(x, refresh) {
-  if (!me || x.saved) return [];
+  if (!me || (x.saved && !x.mine)) return [];
   const list = [], isPost = x.col === 'posts';
   const link = (key, fn, why) => { const b = button(t(key), async () => (!why || await ask(t(why), t(key))) && fn(b), 'bd-link'); list.push(b); };
   const icoBtn = (ico, key, fn, cls = '') => { const b = iconAction(ico, t(key), () => fn(b), cls); list.push(b); };
   const sure = () => ask(t(isPost ? '알림/삭제 확인' : '알림/댓글 삭제 확인'), t('버튼/삭제하기'), { title: t(isPost ? '칸 이름/글 삭제' : '칸 이름/댓글 삭제'), danger: true });
   if (x.uid !== me.uid && !x.hidden) link('버튼/신고', (b) => run(b, async () => { await store.report(x); say('알림/신고한 뒤'); b.remove(); }, '알림/이미 신고했을 때'), '알림/신고 확인');
+  if (x.mine) { icoBtn('del', '버튼/삭제', async (b) => await sure() && run(b, async () => { await store.remove(x); await refresh(); say('알림/삭제한 뒤'); }), 'is-danger'); return list; }
   if (x.uid === me.uid || me.admin) icoBtn('del', '버튼/삭제', async (b) => await sure() && run(b, async () => { await store.remove(x); await refresh(); say('알림/삭제한 뒤'); }), 'is-danger');
   if (me.admin && x.hidden) link('버튼/다시 보이기', (b) => run(b, async () => { await store.restore(x); await refresh(); say('알림/다시 보인 뒤'); }));
   if (me.admin && isPost && !x.hidden) {
@@ -377,7 +388,7 @@ function renderThread(x, ctx, depth = 0, path = []) {
     ta.setSelectionRange(ta.value.length, ta.value.length);
     return undefined;
   };
-  const li = card(x, load, { isSub: depth > 0, names, onReply: x.saved ? null : openReply });
+  const li = card(x, load, { isSub: depth > 0, names, onReply: x.saved && !me?.spare ? null : openReply });
   if (flat) return li;
 
   const all = (y) => (kids.get(y.id) ?? []).flatMap((k) => [k, ...all(k)]);
@@ -499,8 +510,8 @@ function postRow(x) {
   const expandedSet = new Set(), from = x.saved ? file : read;
 
   const load = async () => {
-    const xs = await from.comments(x.id);
-    if (x.saved) xs.forEach((c) => { c.saved = true; }); // 홈페이지 파일에서 읽은 댓글에는 답글과 신고 단추를 두지 않습니다.
+    const xs = withMine(await (me?.spare ? file : from).comments(x.id), 'comments', (c) => c.parent === x.id);
+    if (x.saved || me?.spare) xs.forEach((c) => { c.saved = true; }); // 홈페이지 파일에서 읽은 댓글에는 답글과 신고 단추를 두지 않습니다.
     countBadge.textContent = xs.length ? String(xs.length) : '';
     counts.set(x.id, xs.length);
     drawNums();
@@ -518,7 +529,7 @@ function postRow(x) {
     }
     comments.replaceChildren(...roots.map((c) => renderThread(c, { post: x, load, expandedSet, names, kids })), ...tail);
   };
-  const reply = x.saved ? null : me ? composer({ parent: x.id, owner: x.uid, done: load }) : button(t('버튼/댓글 로그인'), () => openPanel());
+  const reply = x.saved && !me?.spare ? null : me ? composer({ parent: x.id, owner: x.uid, done: load }) : button(t('버튼/댓글 로그인'), () => openPanel());
   // 고치는 동안에는 글과 단추 대신 고치는 칸을 보입니다.
   // 유튜브 링크는 그 자리에 영상으로 보입니다. 접으면 플레이어를 없애 소리가 계속 나지 않게 합니다.
   const said = splitVideos(x.body), players = new Map(said.videos.map((v) => [v, el('div', { className: 'bd-players' })]));
@@ -554,7 +565,7 @@ function postRow(x) {
       el('a', { ...go, className: 'bd-apple', href: x.cover.link }, el('img', { src: appleBadge, alt: `Apple Music${t('버튼/앨범 듣기')}`, width: 121, height: 41, loading: 'lazy' })),
       ...musicLinks(x.cover).map(listen)),
     el('figcaption', { textContent: x.cover.name })) : null;
-  const editBtn = me && me.uid === x.uid ? iconAction('edit', t('버튼/고치기'), startEdit) : null;
+  const editBtn = me && me.uid === x.uid && !x.saved ? iconAction('edit', t('버튼/고치기'), startEdit) : null;
   const node = makeRow({
     ...head,
     body: [cover, text, video, sources, el('div', { className: 'bd-act' }, x.saved ? null : like.button, shareBtn, ...(editBtn ? [editBtn] : []), ...actions(x, async () => { const f = feeds[boardOf(x)]; for (const k of ['posts', 'pinned', 'hots', 'all']) if (Array.isArray(f[k])) f[k] = f[k].filter((y) => y.id !== x.id); show(boardOf(x)); })),
@@ -618,7 +629,7 @@ for (const [name, feed] of Object.entries(feeds)) {
     Object.assign(feed, { all: 'wait', turn });
     const all = await file[feed.from === live && !feed.saved ? 'words' : 'search'](name).catch((e) => { console.warn(e.message); return false; });
     if (feed.turn !== turn) return; // 그 사이에 목록을 다시 불러왔습니다.
-    if (all) all.forEach((x) => { x.tag = tagNow[x.tag] ?? x.tag; if (feed.saved) x.saved = true; });
+    if (all) all.forEach((x) => { x.tag = tagNow[x.tag] ?? x.tag; x.saved = !!(feed.saved || me?.spare); });
     feed.all = all;
     feed.cut = !!all && all.length >= OLDER; // 목록에 다 담지 못한 더 오래된 글은 "글 더 보기"로 찾습니다.
     if (board.now === name) draw();
@@ -642,12 +653,14 @@ async function load(name, { append = false, first = false } = {}) {
   if (feed.loading) return undefined;
   feed.loading = true;
   await settled;
-  const from = read;
+  if (me?.spare) { read = file; reader = me.uid; } // 보고 있는 동안 저장소가 쉬었습니다.
+  const from = read, who = reader;
   // 글 하나만 여는 주소면 그 글만 불러옵니다. 파일에 없으면 방금 올라온 글일 수 있습니다.
-  const one = async (src) => { const x = await src.get(postNo); feed.none = src === file ? '알림/파일에 글이 없을 때' : '알림/글을 볼 수 없을 때'; if (x) document.title = `${x.title} | ${document.title.split(' | ').at(-1)}`; return { items: x ? [x] : [] }; };
+  const one = async (src) => { const [x] = withMine([await src.get(postNo)].filter(Boolean), 'posts', (y) => y.id === postNo); feed.none = src === file ? '알림/파일에 글이 없을 때' : '알림/글을 볼 수 없을 때'; if (x) document.title = `${x.title} | ${document.title.split(' | ').at(-1)}`; return { items: x ? [x] : [] }; };
   const fetchFrom = async (src) => {
     const got = await Promise.all([postNo ? one(src) : src.list(append ? feed.last : null, name), append || postNo ? feed.pinned : src.pins(name), append || postNo || name !== 'user' ? feed.hots : src.hots()]);
-    [...got[0].items, ...got[1], ...got[2]].forEach((x) => { x.tag = tagNow[x.tag] ?? x.tag; });
+    if (me?.spare && name === 'user' && !append && !postNo) got[0].items = withMine(got[0].items, 'posts');
+    [...got[0].items, ...got[1], ...got[2]].forEach((x) => { x.tag = tagNow[x.tag] ?? x.tag; x.saved = !!me?.spare; });
     return got;
   };
   try {
@@ -660,7 +673,9 @@ async function load(name, { append = false, first = false } = {}) {
     feed.oldest = got.oldest ? dayKey.format(got.oldest) : '';
     feed.next = got.more ? () => load(name, { append: true }) : null;
     feed.older = !!(got.more || got.older);
-    feed.failed = feed.saved = false;
+    feed.failed = false;
+    feed.saved = !!me?.spare;
+    $('#board-saved').textContent = t(me?.spare ? '알림/비상 접수 중일 때' : '알림/저장해 둔 글을 보일 때');
     feed.from = from;
   } catch (e) {
     // 게시판 글을 못 불러와도 유튜브 글은 그대로 볼 수 있습니다.
@@ -675,7 +690,7 @@ async function load(name, { append = false, first = false } = {}) {
     feed.failed = !feed.saved;
   }
   feed.loading = false;
-  if (from !== read) return load(name, { first }); // 읽는 사이에 로그인 상태가 바뀌었으면 다시 읽습니다.
+  if (from !== read || who !== reader) return load(name, { first }); // 읽는 사이에 로그인 상태가 바뀌었으면 다시 읽습니다.
   const opening = postNo && !feed.ready;
   feed.ready = true;
   show(name, first);
@@ -683,14 +698,17 @@ async function load(name, { append = false, first = false } = {}) {
   return undefined;
 }
 // 로그인하면 저장소에서, 로그아웃하면 홈페이지 파일에서 다시 읽습니다.
+// 비상 접수 중에는 내 글을 더해 보이므로(withMine), 같은 파일을 보더라도 사람이 바뀌면 다시 읽습니다.
+let reader = '';
 function readFrom(src) {
-  const moved = read !== src;
+  const who = me?.spare ? me.uid : '', moved = read !== src || reader !== who;
   read = src;
+  reader = who;
   known();
   if (moved) for (const name of Object.keys(feeds)) if (feeds[name].ready) load(name);
 }
 const syncHiddenTab = () => {
-  const showTab = !!me?.admin && board.now === 'user' && !postNo;
+  const showTab = !!me?.admin && !me.spare && board.now === 'user' && !postNo;
   if (hiddenTab) hiddenTab.hidden = !showTab;
   if (hiddenDiv) hiddenDiv.hidden = !showTab;
   if (!showTab) {
@@ -770,7 +788,7 @@ if (hiddenTab) hiddenTab.onclick = () => toggleHidden();
 
 function onUser(u, was) {
   board.signed = !!me || u.state === 'banned'; // 로그인한 사람에게는 로그인 안내를 보이지 않습니다.
-  if (config) readFrom(['out', 'left'].includes(u.state) ? file : live);
+  if (config) readFrom(['out', 'left'].includes(u.state) || me?.spare ? file : live);
   showTabs();
   syncHiddenTab();
   $('#board-news-go').hidden = board.now !== 'news' || !me?.admin;
@@ -779,7 +797,7 @@ function onUser(u, was) {
   if (was?.uid !== me?.uid) all.forEach((f) => [...f.pinned, ...f.posts, ...Array.isArray(f.all) ? f.all : []].forEach((x) => { clearTimeout(x.undo); delete x.undo; delete x.liked; }));
   if (!!was !== !!me) for (const name of Object.keys(feeds)) if (feeds[name].posts.length || feeds[name].pinned.length) show(name); // 단추가 달라지므로 다시 그립니다.
   if (u.state === 'in') {
-    checkNews();
+    if (!me.spare) checkNews();
     // 새 글이 맨 위에 보이도록 첫 쪽으로 돌아갑니다.
     view.replaceChildren(composer({ done: async () => { if (postNo) return location.assign(location.pathname); await load('user', { first: true }); return openPanel(false); } }));
     if (!$('#board').hidden) focusIn();

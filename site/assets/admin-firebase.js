@@ -4,6 +4,7 @@ const CDN = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
 import { desk } from './desk.js';
 import { dayNo } from './design.js';
 import { limits } from './limit.js';
+import { NOW, line } from './spare.js';
 import { sweeper } from './sweep.js';
 
 export async function connect(config, onUser) {
@@ -47,16 +48,32 @@ export async function connect(config, onUser) {
     return [...xs.filter((x) => !done.has(x.id)), ...before.filter((x) => !late(x))].sort((x, y) => x.at - y.at);
   };
 
+  // 비상 통로(spare.js). 저장소가 쉴 때 비상 숨김과 잠금에 쓰고, 평소에는 잠금과 이용 제한을 똑같이 맞춰 둡니다.
+  const spare = config.databaseURL ? line(config.databaseURL, () => auth.currentUser?.getIdToken()) : null;
+  const quiet = (job) => job?.catch((e) => console.warn(e.message));
+  const spareLock = async () => { const at = await spare('GET', 'lock'); return at ? new Date(at) : null; };
+  // 비상 통로의 이용 제한을 지금 목록(list)과 맞춥니다. 거기에는 계정 번호로 적어야 해서 회원 기록에서 찾습니다. 탈퇴한 사람은 없습니다.
+  const mirror = async (list) => {
+    const has = await spare('GET', 'stop') ?? {}, want = new Map(list.map((x) => [x.key, x.until?.getTime() ?? 0])), done = new Set(), change = {};
+    for (const [uid, { k, until }] of Object.entries(has)) if (want.get(k) === until) done.add(k); else change[uid] = null;
+    for (const [k, until] of want) if (!done.has(k)) for (const d of (await F.getDocs(F.query(F.collection(db, 'users'), F.where('key', '==', k), F.limit(10)))).docs) change[d.id] = { k, until };
+    if (Object.keys(change).length) await spare('PATCH', 'stop', change);
+  };
+
   // 그때(at) 쓴 글. 지웠거나 같은 번호로 다시 쓴 글이면 null입니다.
   const written = async (id, at) => { const d = await F.getDoc(F.doc(db, 'posts', id)), x = d.exists() && { id, ...d.data(), at: d.data().createdAt.toDate() }; return x && x.at.getTime() === new Date(at).getTime() ? x : null; };
 
   A.onAuthStateChanged(auth, async (u) => {
     if (!u) return onUser({ state: 'out' });
     try {
-      const ok = (await F.getDoc(F.doc(db, 'admins', u.uid))).exists();
+      const ok = (await Promise.race([F.getDoc(F.doc(db, 'admins', u.uid)), new Promise((_, no) => { setTimeout(() => no(new Error('slow')), 12000); })])).exists();
       if (ok) { for (const [col, days] of [['left', 7], ['joins', 7], ['gate', 1]]) clean(col, days).catch(() => {}); booked().catch(() => {}); }
       onUser({ state: ok ? 'in' : 'denied', email: u.email, uid: u.uid });
-    } catch { onUser({ state: 'error' }); }
+    } catch (e) {
+      console.warn(e.code ?? e.message);
+      const boss = await quiet(spare?.('GET', `admins/${u.uid}`));
+      if (auth.currentUser?.uid === u.uid) onUser(boss === true ? { state: 'spare', email: u.email } : { state: 'error' });
+    }
   });
   return {
     login: () => A.signInWithPopup(auth, provider),
@@ -85,18 +102,39 @@ export async function connect(config, onUser) {
       }
       const over = (x) => x.until && x.until < new Date();
       await Promise.all(list.filter(over).map((x) => F.deleteDoc(F.doc(db, 'bans', x.key))));
-      return list.filter((x) => !over(x));
+      const now = list.filter((x) => !over(x));
+      if (spare) quiet(mirror(now));
+      return now;
     },
     // 최근 7일 안에 탈퇴한 사람. 다시 가입하지 못하게 블랙(영구 제한)으로 등록할 수 있습니다.
     lefts: async () => (await F.getDocs(F.query(F.collection(db, 'left'), F.where('at', '>', F.Timestamp.fromMillis(Date.now() - 7 * 864e5)), F.orderBy('at', 'desc'), F.limit(100)))).docs.map((d) => ({ key: d.id, name: d.data().name ?? '', at: d.data().at.toDate() })),
     black: (x) => F.setDoc(F.doc(db, 'bans', x.key), { at: F.serverTimestamp(), name: x.name }),
-    unban: (key) => F.deleteDoc(F.doc(db, 'bans', key)),
+    async unban(key) {
+      await F.deleteDoc(F.doc(db, 'bans', key));
+      if (spare) await quiet(spare('GET', 'stop').then((x) => Promise.all(Object.entries(x ?? {}).filter(([, { k }]) => k === key).map(([uid]) => spare('DELETE', `stop/${uid}`)))));
+    },
     // 제한한 사람의 글과 댓글을 모두 지웁니다. 제한 기록에는 계정 번호가 없어 회원 기록에서 찾습니다. 탈퇴했으면 글도 이미 지워져 있습니다.
     async sweep(key) { for (const d of (await F.getDocs(F.query(F.collection(db, 'users'), F.where('key', '==', key), F.limit(10)))).docs) await sweeper(F, db).member(d.id); },
     // 긴급 잠금: 잠근 때를 돌려줍니다. 잠그지 않았으면 null입니다.
-    locked: async () => (await F.getDocFromServer(guard)).data()?.at.toDate() ?? null,
-    lock: () => F.setDoc(guard, { at: F.serverTimestamp() }),
-    unlock: () => F.deleteDoc(guard),
+    // 저장소가 쉴 때 비상 통로만 잠갔으면 저장소도 잠급니다.
+    async locked() {
+      const at = (await F.getDocFromServer(guard)).data()?.at.toDate() ?? null, also = spare ? await quiet(spareLock()) : undefined;
+      if (at && also === null) await quiet(spare('PUT', 'lock', NOW));
+      if (!at && also) await F.setDoc(guard, { at: F.serverTimestamp() });
+      return at ?? also ?? null;
+    },
+    async lock() { await F.setDoc(guard, { at: F.serverTimestamp() }); await quiet(spare?.('PUT', 'lock', NOW)); },
+    // 비상 통로를 풀지 못하면 저장소도 그대로 둡니다. 한쪽만 풀면 다음에 열 때 다시 잠깁니다(locked).
+    async unlock() { if (spare && await spareLock()) await spare('DELETE', 'lock'); await F.deleteDoc(guard); },
+    // 저장소가 쉴 때 쓰는 것(admin-hide.js)
+    spare: spare && {
+      hidden: async () => new Set(Object.keys(await spare('GET', 'now/hide') ?? {})),
+      hide: (id) => spare('PUT', `now/hide/${id}`, NOW),
+      show: (id) => spare('DELETE', `now/hide/${id}`),
+      locked: spareLock,
+      lock: () => spare('PUT', 'lock', NOW),
+      unlock: () => spare('DELETE', 'lock'),
+    },
     // 아티스트 소식 초안. 새것부터 보입니다.
     drafts: async () => (await F.getDocs(F.query(F.collection(db, 'drafts'), F.where('state', '==', 'new'), F.limit(100)))).docs.map((d) => ({ id: d.id, ...d.data(), at: d.data().createdAt.toDate() })).sort((a, b) => b.at - a.at),
     desk: desk(F, db),

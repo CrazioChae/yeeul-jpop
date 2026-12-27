@@ -26,10 +26,12 @@ test('느슨하게 만드는 값을 쓰지 않고, 필요한 곳만 더한다', 
   assert.ok(!/firebaseapp|script\.google/.test(plain));
   assert.match(full, /frame-src [^;]*https:\/\/a\.firebaseapp\.com;/);
   assert.match(full, /connect-src [^;]*https:\/\/script\.google\.com https:\/\/script\.googleusercontent\.com;/);
+  assert.match(rules('', { spareUrl: 'https://a-default-rtdb.asia-southeast1.firebasedatabase.app' }), /connect-src [^;]* https:\/\/a-default-rtdb\.asia-southeast1\.firebasedatabase\.app;/);
+  assert.ok(!plain.includes('firebasedatabase'));
 });
 
 test('화면에 막히는 모양(style="", onclick="")이 없고, 화면마다 규칙이 맨 앞에 있다', async () => {
-  const { firebase, contact } = JSON.parse(await readFile(new URL('../channel.config.json', import.meta.url), 'utf8')), options = { authDomain: firebase?.authDomain, contactUrl: contact?.url };
+  const { firebase, contact } = JSON.parse(await readFile(new URL('../channel.config.json', import.meta.url), 'utf8')), options = { authDomain: firebase?.authDomain, contactUrl: contact?.url, spareUrl: firebase?.databaseURL };
   const files = (await readdir(site)).filter((f) => f.endsWith('.html'));
   assert.ok(files.length >= 10);
   for (const f of files) {

@@ -40,7 +40,8 @@
     "apiKey": "AIzaSyCKgPSlOAsyo_CjGFv877uP4DoAXtiCGwo",
     "authDomain": "yeeul-home.firebaseapp.com",
     "projectId": "yeeul-home",
-    "appId": "1:681066172590:web:fd328df016854686a59d3f"
+    "appId": "1:681066172590:web:fd328df016854686a59d3f",
+    "databaseURL": "https://yeeul-home-default-rtdb.asia-southeast1.firebasedatabase.app"
   },
   "board": {
     "open": true,

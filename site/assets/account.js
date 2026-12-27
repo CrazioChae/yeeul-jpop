@@ -17,8 +17,9 @@ function onUser(u) {
   if (config && u.state !== 'error' && u.state !== 'new') markAdmin(!!me?.admin);
   if (config && (u.state === 'in' || u.state === 'new')) flag(true);
   if (u.state === 'left') flag(false);
-  // 출석은 로그인할 때 저장소가 셉니다. 오늘은 다른 화면에서 다시 세지 않습니다.
-  if (config && me) try { localStorage.setItem('yeeul-day', dayNo()); } catch { /* 저장소를 막아 둔 브라우저 */ }
+  // 출석은 로그인할 때 저장소가 셉니다. 오늘은 다른 화면에서 다시 세지 않습니다. 별명과 출석 일수는 저장소가 쉴 때 씁니다(board-firebase.js의 detour).
+  if (config && me && !me.spare) try { localStorage.setItem('yeeul-day', dayNo()); localStorage.setItem('yeeul-me', JSON.stringify({ name: me.name, days: me.days })); } catch { /* 저장소를 막아 둔 브라우저 */ }
+  if (config && ['out', 'left', 'banned'].includes(u.state)) try { localStorage.removeItem('yeeul-me'); } catch { /* 저장소를 막아 둔 브라우저 */ }
   watchers.forEach((fn) => fn(u, was));
 }
 

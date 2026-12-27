@@ -65,7 +65,7 @@ async function run(btn, fn, fail = '저장하지 못했을 때') {
 const card = (...kids) => main.replaceChildren(el('section', { className: 'ad-box ad-auth' }, el('h1', { className: 'ad-title', textContent: t('화면 위쪽/큰 제목') }), ...kids));
 function onUser(u) {
   say('');
-  if (config && u.state !== 'error') markAdmin(u.state === 'in');
+  if (config && u.state !== 'error') markAdmin(['in', 'spare'].includes(u.state));
   if (u.state === 'in') {
     if (config) flag(true); // 다른 화면도 로그인한 것을 알게 합니다.
     return showTabs(u.email);
@@ -75,12 +75,24 @@ function onUser(u) {
   page.dataset.view = 'auth';
   for (const x of [nav, low, head]) x.replaceChildren();
   tools.querySelectorAll('.ad-visits, .ad-out').forEach((x) => x.remove());
+  if (u.state === 'spare') return showSpare(u.email);
   if (u.state === 'denied') return card(el('p', { textContent: t('알림/권한이 없을 때') }), el('p', { className: 'ad-mail', textContent: u.email }), el('pre', { className: 'ad-code', textContent: u.uid }), button('로그아웃', () => signOut(u.email)));
   const login = button('로그인', () => run(login, () => store.login(), '로그인하지 못했을 때'), MAIN);
   card(el('p', { textContent: t('화면 위쪽/소개 글') }), el('p', { textContent: t('화면 위쪽/로그인 안내') }), login);
   if (u.state === 'error') say('불러오지 못했을 때');
   return undefined;
 }
+// 저장소가 쉴 때: 다른 메뉴 대신 비상 숨김만 보입니다.
+async function showSpare(email) {
+  page.dataset.view = 'spare';
+  lockNote.firstChild.textContent = t('알림/비상 화면에서 잠겨 있을 때');
+  head.replaceChildren(lockNote);
+  tools.append(outButton(email));
+  main.replaceChildren(empty('알림/불러오는 중'));
+  const mine = turn = {};
+  try { const { hideDesk } = await import('./admin-hide.js'); await hideDesk(store.spare, () => mine === turn, { badgeCount, button, el, empty, line, lockBox, main, pages, part, pill, run, say, seeker, strip, sure, t, RED }); } catch (e) { console.warn(e.message); if (mine === turn) { main.replaceChildren(); say('불러오지 못했을 때'); } }
+}
+const outButton = (email) => el('button', { type: 'button', className: 'btn btn-ghost ad-out', title: email, ariaLabel: t('버튼/로그아웃'), innerHTML: ICONS.out, onclick: () => signOut(email) });
 // 실수로 누르지 않게 먼저 묻습니다.
 const signOut = async (email) => await sure('로그아웃 확인', '로그아웃', { who: email }) && store.logout();
 
@@ -114,6 +126,7 @@ const showLock = (at) => { lockNote.hidden = !at; };
 function showTabs(email) {
   for (const bar of [nav, low]) bar.replaceChildren(...Object.entries(MENUS).map(([hash, [key]]) => el('a', { href: hash, className: 'nav-tab', dataset: { key }, onclick: () => { if (location.hash === hash) open(hash); } },
     el('span', { className: 'nav-ico', innerHTML: ICONS[key] }), el('span', { textContent: t(`버튼/${key}`) }))));
+  lockNote.firstChild.textContent = t('알림/잠겨 있을 때');
   head.replaceChildren(lockNote);
   if (store) {
     // 방문자 수는 PC에서는 위쪽 막대에, 휴대폰에서는 본문 위에 둡니다.
@@ -121,7 +134,7 @@ function showTabs(email) {
     const small = matchMedia('(max-width: 980px)'), place = () => (small.matches ? head : tools).prepend(visits);
     small.onchange = () => visits.isConnected && place();
     place();
-    tools.append(el('button', { type: 'button', className: 'btn btn-ghost ad-out', title: email, ariaLabel: t('버튼/로그아웃'), innerHTML: ICONS.out, onclick: () => signOut(email) }));
+    tools.append(outButton(email));
     // 새 제보와 소식 초안을 놓치지 않게 메뉴에 수를 보입니다.
     store.contacts.fresh().then((n) => navBadge('협업 문의', n), () => {});
     store.tips.fresh().then((n) => navBadge('제보', n), () => {});
@@ -134,10 +147,10 @@ function showTabs(email) {
   open(now());
 }
 
-/* 긴급 잠금: 도배가 일어나면 관리자 말고는 아무도 쓰지 못하게 합니다. */
-function lockBox(at) {
-  const lock = button('긴급 잠금', async () => await sure('긴급 잠금 확인', '긴급 잠금', { red: true }) && run(lock, async () => { await store.lock(); redraw(new Date()); say('잠근 뒤'); }), RED);
-  const free = button('잠금 풀기', async () => await sure('잠금 풀기 확인', '잠금 풀기') && run(free, async () => { await store.unlock(); redraw(null); say('잠금을 푼 뒤'); }), MAIN);
+/* 긴급 잠금: 도배가 일어나면 관리자 말고는 아무도 쓰지 못하게 합니다. 저장소가 쉴 때는 비상 통로(api)를 잠급니다. */
+function lockBox(at, api = store) {
+  const lock = button('긴급 잠금', async () => await sure('긴급 잠금 확인', '긴급 잠금', { red: true }) && run(lock, async () => { await api.lock(); redraw(new Date()); say('잠근 뒤'); }), RED);
+  const free = button('잠금 풀기', async () => await sure('잠금 풀기 확인', '잠금 풀기') && run(free, async () => { await api.unlock(); redraw(null); say('잠금을 푼 뒤'); }), MAIN);
   const when = el('p', { className: 'ad-lock-at' }), node = el('div', { className: 'ad-strip ad-aside is-lock' }, el('div', {}, el('h2', { textContent: t('칸 이름/긴급 잠금') }), el('p', { textContent: t('화면 위쪽/긴급 잠금 안내') }), when), lock, free);
   const redraw = (x) => {
     showLock(x);

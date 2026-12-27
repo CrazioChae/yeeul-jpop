@@ -2,7 +2,8 @@
 //   node scripts/board.mjs           바뀐 것만 읽어 site/data/board.json, board-talk.json, board-search.json에 저장. 홈페이지와 다르면 GITHUB_OUTPUT에 changed=true
 //   node scripts/board.mjs --check   바뀐 것이 있는지만 확인(5분마다, .github/workflows/live.yml)
 //   node scripts/board.mjs --photos  글의 사진을 site/data/board/에 저장(배포하기 바로 전). LAST_SITE는 지난 배포의 파일을 풀어 둔 폴더(scripts/last-site.sh)
-// HIDE_POSTS에 적은 번호의 글과 댓글은 파일에 넣지 않습니다(비상 숨김, scripts/hide.mjs).
+// 비상 숨김: 관리자 페이지에서 숨긴 글과 HIDE_POSTS에 적은 번호(scripts/hide.mjs)의 글과 댓글은 파일에 넣지 않습니다.
+// 저장소가 쉬면 비상 글쓰기를 열고, 그동안 받은 글을 함께 넣습니다(scripts/spare.mjs).
 // 앞의 두 가지는 읽기 전에, 정한 시각이 지난 예약 소식을 보이게 합니다.
 // 파일은 배포할 때만 만들고 저장소에는 커밋하지 않습니다. 커밋하면 지운 글이 공개 기록에 계속 남습니다.
 // 누구나 보는 글만 읽고, 회원 식별 번호와 신고 수는 넣지 않습니다.
@@ -12,6 +13,7 @@ import { pathToFileURL } from 'node:url';
 import { LARGE, OLDER, okPhoto, rest, soon } from '../site/assets/board-read.js';
 import { sanitize } from '../site/assets/design.js';
 import { robotToken } from './robot.mjs';
+import { isDown, merge, spare, spareOf, strip } from './spare.mjs';
 
 const DATA = new URL('../site/data/', import.meta.url);
 export const POSTS = 100; // 게시판마다 담는 글
@@ -38,8 +40,8 @@ async function mend(xs, from, before, { count, rows }) {
   return [...await mend(xs.slice(0, half), from, mid, { count, rows }), ...await mend(xs.slice(half), mid, before, { count, rows })];
 }
 
-// 저장소(api)에서 바뀐 것만 읽어 old를 고친 새 목록을 돌려줍니다. full이면 처음부터, whole이면 오래된 글(older)을 처음부터 다시 읽습니다.
-export async function sync(api, old, { full = !old, whole = full || !old.older, now = Date.now() } = {}) {
+// 저장소(api)에서 바뀐 것만 읽어 old를 고친 새 목록을 돌려줍니다. full이면 처음부터, whole이면 오래된 글(older)을 처음부터 다시 읽습니다. moved는 비상 통로에서 방금 옮긴 글과 댓글입니다.
+export async function sync(api, old, { full = !old, whole = full || !old.older, moved, now = Date.now() } = {}) {
   const post = pick(POST), words = pick(WORDS), comment = pick(COMMENT), shown = { hidden: false };
   // 마지막으로 읽은 뒤에 고친 글(edited)이나 쓴 글(made). 색인(firebase/firestore.indexes.json)이 없으면 전체를 다시 읽을 때 반영됩니다.
   const later = async (col, key, need) => {
@@ -66,7 +68,7 @@ export async function sync(api, old, { full = !old, whole = full || !old.older, 
   const back = await Promise.all(['posts', 'comments'].map((col) => api.count(col, AGAIN, { limit: 1e4 }).catch((e) => { if (e.message !== 'board 400') throw e; console.warn(`다시 보인 글을 찾지 못합니다: ${col}`); return 0; })));
   const added = async (col, i, need) => { const xs = need ? [...await later(col, 'made', true), ...old.back?.[i] === back[i] ? [] : await every(col, AGAIN)] : []; return [...new Map(xs.map((x) => [x.id, x])).values()]; };
   const part = !full || !whole; // 지난 목록을 조금이라도 쓰는지
-  const [edits, posted, said] = await Promise.all([later('posts', 'edited', part), added('posts', 0, part), added('comments', 1, !full)]).then(([a, b, c]) => [a.map(post), b.map(post), c.map(comment)]);
+  const [edits, posted, said] = await Promise.all([later('posts', 'edited', part), added('posts', 0, part), added('comments', 1, !full)]).then(([a, b, c]) => [a.map(post), [...b, ...moved?.posts ?? []].map(post), [...c, ...moved?.comments ?? []].map(comment)]);
   const list = async (board) => {
     const where = { ...shown, board }, known = full ? [] : old.posts.filter((x) => x.board === board);
     const rows = async (range) => (await api.rows('posts', where, { limit: POSTS, ...range })).map(post);
@@ -119,7 +121,7 @@ export async function release(api, config, now = Date.now()) {
 // 비상 숨김: 저장소가 멈춰 관리자 페이지에서 지울 수 없을 때, 정한 글과 댓글을 홈페이지 파일에서 뺍니다. 글을 숨기면 그 글의 댓글도 함께 뺍니다.
 // 개수로 바뀐 글을 찾으므로(mend) 번호만 있는 빈 자리(gone)를 남깁니다. 저장소에서 지우면 빈 자리도 없어집니다.
 export const hideIds = (text) => new Set((text ?? '').match(/\d{13}[A-Za-z0-9]{8}/g));
-const bare = pick(['id', 'board', 'parent', 'at']);
+const bare = pick(['id', 'board', 'parent', 'at', 'spare']);
 export function conceal(x, ids) {
   const off = (y) => !!y.gone || ids.has(y.id) || ids.has(y.parent), blank = (xs) => xs?.map((y) => (off(y) ? { ...bare(y), gone: true } : y));
   return { ...x, posts: blank(x.posts), pins: x.pins.filter((y) => !off(y)), older: blank(x.older), comments: blank(x.comments) };
@@ -172,23 +174,46 @@ async function main(mode) {
 
   const check = mode === '--check';
   // 지금 홈페이지에 있는 목록. 처음이거나 홈페이지가 응답하지 않으면 없는 것으로 보고 저장소에서 모두 읽습니다.
-  const old = await Promise.all(['board', 'board-talk', 'board-search'].map(async (x) => (await site(`${x}.json`))?.json())).then(past).catch((e) => { if (check) throw e; console.warn(`지금 홈페이지의 목록을 읽지 못했습니다: ${e.message}`); return null; });
+  const prior = await Promise.all(['board', 'board-talk', 'board-search'].map(async (x) => (await site(`${x}.json`))?.json())).then(past).catch((e) => { if (check) throw e; console.warn(`지금 홈페이지의 목록을 읽지 못했습니다: ${e.message}`); return null; });
   const out = (line) => process.env.GITHUB_OUTPUT && appendFile(process.env.GITHUB_OUTPUT, `${line}\n`);
-  await release(api, firebase).then((n) => n && console.log(`예약한 소식 ${n}개를 올렸습니다.`), (e) => console.warn(`예약한 소식을 확인하지 못했습니다: ${e.message}`));
-  const ids = hideIds(process.env.HIDE_POSTS), again = freed(old, ids);
+  const down = await release(api, firebase).then((n) => { if (n) console.log(`예약한 소식 ${n}개를 올렸습니다.`); return false; }, (e) => { console.warn(`예약한 소식을 확인하지 못했습니다: ${e.message}`); return isDown(e); });
+  // 비상 통로. 아직 만들지 않았으면(databaseURL) 건너뜁니다. 읽지 못하면 비상 글과 비상 숨김을 홈페이지에 있는 그대로 둡니다.
+  const old = strip(prior), box = token && firebase.databaseURL ? spare(firebase, () => token) : null;
+  // 저장소가 돌아왔으면 먼저 닫고 다시 읽습니다. 읽은 뒤에 들어온 글을 옮기지 않고 지우는 일이 없습니다. 닫고 옮기는 것은 5분마다 도는 확인에서만 합니다.
+  const look = async () => { const x = await box.read({ win: check ? 3e5 : 6e5 }); if (!x.open || down || !check) return x; await box.close(); return box.read(); };
+  const got = box && await look().catch((e) => { console.warn(`비상 통로를 읽지 못했습니다: ${e.message}`); return null; });
+  const ids = hideIds(process.env.HIDE_POSTS);
+  for (const id of got ? got.hide : box ? [prior?.posts, prior?.older, prior?.comments].flatMap((xs) => xs ?? []).filter((y) => y.gone).map((y) => y.id) : []) ids.add(id);
+  let items = got?.items ?? spareOf(prior), wait = items, moved;
+  // 옮기는 것도 확인에서만 합니다. 배포와 함께 돌아도 같은 글을 두 번 옮기지 않습니다. 저장소에서도 숨기는 것은 관리자 페이지의 비상 숨김뿐입니다(HIDE_POSTS는 파일에서만 뺍니다).
+  if (got && !down && check) try {
+    if (got.items) {
+      if (Object.keys(got.box).length) {
+        const did = await box.settle(api, got, new Set(got.hide));
+        ({ left: items, wait, moved } = did);
+        console.log(`비상 글: ${got.items.length - items.length}개를 저장소로 옮겼습니다(받지 않은 것 ${did.lost}개). 남은 것 ${items.length}개.`);
+      }
+      for (const id of await box.hide(api, got, wait, new Set([prior?.posts, prior?.older, prior?.comments].flatMap((xs) => xs ?? []).filter((y) => !y.gone).map((y) => y.id)))) ids.delete(id);
+    }
+  } catch (e) { console.warn(`비상 통로를 정리하지 못했습니다: ${e.message}`); }
+  const again = freed(old, ids);
   let now, failed = false;
-  try { now = await sync(api, old, { full: !old || again || (!check && due(old)), whole: !old?.older || again || (!check && dueOlder(old)) }); } catch (e) {
+  try { now = await sync(api, old, { moved, full: !old || again || (!check && due(old)), whole: !old?.older || again || (!check && dueOlder(old)) }); } catch (e) {
+    // 여는 것도 확인에서만 합니다. 다른 실행이 글을 옮기는 사이에 열면 막 들어온 글이 지워질 수 있습니다.
+    if (box && check && isDown(e)) await box.open().then(() => console.log('비상 글쓰기를 열었습니다.'), (x) => console.warn(`비상 글쓰기를 열지 못했습니다: ${x.message}`));
     if (!old) throw e; // 보일 것이 하나도 없으면 배포를 멈춰 지금 홈페이지를 지킵니다.
     console.warn(`게시판을 읽지 못해 있던 목록을 그대로 씁니다: ${e.message}`);
     await out('failed=true');
     failed = true;
     now = old;
   }
-  now = conceal(now, ids);
+  now = conceal(merge(now, items), ids);
+  // 비상 글은 회원 명단에 있는 사람만 씁니다. 저장소가 쉬기 전에 명단을 옮겨 둡니다. 회원 수가 그대로면 별명이 바뀐 것만 반영하도록 여섯 시간마다 옮깁니다.
+  if (box && got && !check && !failed) await box.staff(api, got.admins).then(() => api.count('names', {})).then(async (n) => { if (turn(n === got.n ? Math.max(n, BUDGET / 4) : n, Date.now())) console.log(`회원 ${await box.roster(api)}명의 별명을 비상 통로에 옮겼습니다.`); }).catch((e) => console.warn(`회원 명단을 옮기지 못했습니다: ${e.message}`));
   // 지난 배포에서 옮기지 못한 사진이 있으면 30분마다 도는 실행에서 다시 배포합니다. 저장소가 멈춘 동안에는 기다립니다.
   const left = !check && !failed && await site('board/wait.json').then((res) => res?.json()).catch(() => 0);
   if (left) console.log(`옮기지 못한 사진 ${left}장을 다시 읽습니다.`);
-  const changed = !!left || !same(now, old);
+  const changed = !!left || !same(now, prior);
   if (changed) await out('changed=true');
   if (!check) for (const [name, x] of Object.entries(files(now))) await writeFile(new URL(`${name}.json`, DATA), JSON.stringify(x));
   const n = [now.posts, now.older, now.comments].flatMap((xs) => xs ?? []).filter((y) => y.gone).length;

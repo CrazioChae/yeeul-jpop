@@ -143,6 +143,8 @@ function drawMe(me) {
 }
 
 watch((u) => {
+  // 저장소가 쉴 때는 내 정보를 불러올 수 없습니다.
+  if (u.state === 'in' && u.me.spare) { pick = () => {}; return view.replaceChildren(el('p', { className: 'bd-empty', textContent: t('알림/게시판이 쉴 때') }), el('div', { className: 'btn-row' }, button(t('버튼/로그아웃'), signOut))); }
   if (u.state === 'in') return drawMe(u.me);
   pick = () => {};
   gate(view, u);

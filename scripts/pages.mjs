@@ -33,6 +33,8 @@ const ext = (href, text, cls = '') => `<a${cls && ` class="${cls}"`} href="${hre
 const { firebase = {}, board = {}, contact = {}, gif = {}, theme: themeCfg = {} } = JSON.parse(await readFile(new URL('../channel.config.json', import.meta.url), 'utf8'));
 const fbConfig = ['apiKey', 'authDomain', 'projectId', 'appId'].every((x) => firebase[x]?.trim()) ? firebase : null;
 const boardConfig = board.open === true ? fbConfig : null;
+// 비상 글쓰기에 쓰는 Realtime Database의 주소입니다. 비어 있으면 비상 글쓰기와 관리자 페이지의 비상 숨김을 끕니다. 켜는 방법은 firebase/README.md에 있습니다.
+if (firebase.databaseURL && !/^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.firebasedatabase\.app$/.test(firebase.databaseURL)) throw new Error('channel.config.json: firebase의 databaseURL은 https://로 시작하고 .firebasedatabase.app으로 끝나야 합니다. 뒤에 /를 붙이지 않습니다.');
 if (board.open === true && !fbConfig) throw new Error('channel.config.json: 게시판을 열려면 firebase의 값 4개를 모두 넣어 주세요.');
 // 기본 디자인은 theme에 있습니다. 배포할 때는 관리자 페이지에서 저장한 디자인을 미리 넣어 처음 온 사람에게도 깜박임 없이 보이게 합니다.
 // 저장한 디자인은 scripts/board.mjs가 먼저 가져옵니다.
@@ -842,7 +844,7 @@ ${inParts(x.html)}
 }
 
 /* 관리자 페이지. 메뉴에 넣지 않고 검색에도 나오지 않게 합니다. 협업 문의는 로그인한 관리자에게만 Firebase가 보내 줍니다. */
-const adTexts = { config: fbConfig, theme, tags: boardTags, words: boardTexts.words, t: Object.fromEntries(['화면 위쪽/큰 제목', '화면 위쪽/소개 글', '화면 위쪽/로그인 안내', '화면 위쪽/오늘 방문자', '화면 위쪽/오늘 방문자 설명', '화면 위쪽/제보 안내', '화면 위쪽/볼 수 없는 사진 안내', '화면 위쪽/이용 제한 안내', '화면 위쪽/긴급 잠금 안내', '화면 위쪽/소식 불러오기 안내', '화면 위쪽/소식 자동화 안내', '화면 위쪽/켜지 않았을 때', '화면 위쪽/견본 안내', ...['버튼', '상태', '협업 문의', '디자인', '칸 이름', '고르기', '알림'].flatMap((x) => ad.keys(x))].map((x) => [x, ad.text(x)])) };
+const adTexts = { config: fbConfig, theme, tags: boardTags, words: boardTexts.words, t: Object.fromEntries(['화면 위쪽/큰 제목', '화면 위쪽/소개 글', '화면 위쪽/로그인 안내', '화면 위쪽/오늘 방문자', '화면 위쪽/오늘 방문자 설명', '화면 위쪽/제보 안내', '화면 위쪽/볼 수 없는 사진 안내', '화면 위쪽/이용 제한 안내', '화면 위쪽/긴급 잠금 안내', '화면 위쪽/비상 숨김 안내', '화면 위쪽/소식 불러오기 안내', '화면 위쪽/소식 자동화 안내', '화면 위쪽/켜지 않았을 때', '화면 위쪽/견본 안내', ...['버튼', '상태', '협업 문의', '디자인', '칸 이름', '고르기', '알림'].flatMap((x) => ad.keys(x))].map((x) => [x, ad.text(x)])) };
 const adName = ad.plain('화면 위쪽/큰 제목');
 pages.push(['admin.html', `<!doctype html>
 <html lang="ko" data-theme="light" data-accent="${theme.accent}" data-size="${theme.size}" data-back="${theme.back}" data-texture="${theme.texture}">
@@ -899,6 +901,6 @@ await rm(calDir, { recursive: true, force: true });
 await mkdir(calDir, { recursive: true });
 await Promise.all(concerts.filter((x) => x.startDate && (x.endDate || x.startDate) >= today).map((x) => writeFile(new URL(`${x.id}.ics`, calDir), ics(x, calTexts))));
 
-await Promise.all(pages.map(([file, html]) => writeFile(new URL(`../site/${file}`, import.meta.url), protect(html, { authDomain: fbConfig?.authDomain, contactUrl }))));
+await Promise.all(pages.map(([file, html]) => writeFile(new URL(`../site/${file}`, import.meta.url), protect(html, { authDomain: fbConfig?.authDomain, contactUrl, spareUrl: fbConfig?.databaseURL }))));
 console.log(`화면 ${pages.length}개를 만들었습니다.`);
 for (const x of unused()) console.warn(`쓰이지 않는 항목: ${x}`);

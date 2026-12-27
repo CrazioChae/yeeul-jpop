@@ -102,3 +102,13 @@ npm install firebase-tools@14 firebase @firebase/rules-unit-testing
 ```powershell
 npx firebase emulators:exec --project demo-yeeul --only firestore "node 저장소경로/firebase/rules-check.mjs"
 ```
+
+저장소가 쉴 때 쓰는 비상 통로의 규칙([firebase/database.rules.json](firebase/database.rules.json))을 고쳤으면 이어서 실행합니다.
+
+```powershell
+'{"emulators":{"auth":{"port":9099},"database":{"port":9000}},"database":{"rules":"database.rules.json"}}' | Set-Content firebase.json; Copy-Item 저장소경로\firebase\database.rules.json .
+```
+
+```powershell
+npx firebase emulators:exec --project demo-yeeul --only auth,database "node 저장소경로/firebase/spare-check.mjs"
+```

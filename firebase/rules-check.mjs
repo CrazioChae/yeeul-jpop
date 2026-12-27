@@ -816,7 +816,7 @@ await yes('탈퇴할 때 글 10개와 사진 30장 한꺼번에 지우기', clea
   await yes('자동 실행: 사진', F.getDoc(F.doc(robot, 'photos', `${shown}_0`))); await yes('자동 실행: 디자인', F.getDoc(F.doc(robot, 'settings', 'design')));
   await no('자동 실행: 숨긴 글', F.getDoc(F.doc(robot, 'posts', gone))); await no('자동 실행: 숨긴 글 목록', all(robot, 'posts', closed, F.limit(1))); await no('자동 실행: 숨긴 댓글', F.getDoc(F.doc(robot, 'comments', mute)));
   await no('자동 실행: 숨긴 글의 사진', F.getDoc(F.doc(robot, 'photos', `${gone}_0`))); await no('자동 실행: 조건 없는 목록', all(robot, 'posts', F.limit(1)));
-  for (const col of ['users', 'names', 'bans', 'left', 'reports', 'contacts', 'tips', 'admins', 'news', 'visits']) await no(`자동 실행: ${col}`, all(robot, col, F.limit(1)));
+  for (const col of ['users', 'bans', 'left', 'reports', 'contacts', 'tips', 'news', 'visits']) await no(`자동 실행: ${col}`, all(robot, col, F.limit(1)));
   for (const id of ['news', 'guard']) await no(`자동 실행: 설정 ${id}`, F.getDoc(F.doc(robot, 'settings', id)));
   await no('자동 실행: 글쓰기', F.setDoc(F.doc(robot, 'posts', pid()), { uid: 'robot', name: 'robot', staff: false, board: 'user', title: 'x', tag: '자유', body: 'x', createdAt: now(), hidden: false, reports: 0 }));
   await no('자동 실행: 글 고치기', F.updateDoc(F.doc(robot, 'posts', shown), { body: 'y' })); await no('자동 실행: 글 지우기', F.deleteDoc(F.doc(robot, 'posts', shown))); await no('자동 실행: 댓글 지우기', F.deleteDoc(F.doc(robot, 'comments', said)));
@@ -824,6 +824,39 @@ await yes('탈퇴할 때 글 10개와 사진 30장 한꺼번에 지우기', clea
   await no('자동 실행: 디자인 바꾸기', F.setDoc(F.doc(robot, 'settings', 'design'), { json: '{}', prev: '{}', at: now() })); await no('자동 실행: 잠그기', F.setDoc(F.doc(robot, 'settings', 'guard'), { at: now() }));
   await yes('회원: 글 세기', F.getCountFromServer(F.query(F.collection(as('bob'), 'comments'), F.where('parent', '==', shown), open, F.limit(100)))); await no('회원: 많이 세기', F.getCountFromServer(F.query(F.collection(as('bob'), 'comments'), open, F.limit(501))));
 }
+// 비상 접수한 글(scripts/spare.mjs)을 자동 실행이 옮깁니다.
+{
+  console.log('비상 접수한 글 옮기기');
+  const robot = as('robot~s', 'password'), MAIL = 'board-sync@yeeul-home.firebaseapp.com';
+  const bot = env.authenticatedContext('robot', { email: MAIL, firebase: { sign_in_provider: 'password', identities: {} } }).firestore(), hex = () => [...Array(8)].map(() => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('');
+  const T = Date.now() - 36e5, owner = pid(T - 5e4), hiddenPost = pid(T - 4e4), said = cid(T - 3e4), other = cid(T - 2e4);
+  await raw(async (db) => {
+    for (const [u, x] of [['sp1', { days: 40 }], ['sp2', {}], ['sp3', {}], ['sp4', {}]]) await F.setDoc(F.doc(db, 'users', u), { name: u, key: leftId(u), joinedAt: old(), lastAt: old(), ...x });
+    await F.setDoc(F.doc(db, 'names', 'sp1'), { uid: 'sp1' });
+    await F.setDoc(F.doc(db, 'bans', leftId('sp3')), { at: old() });
+    await F.setDoc(F.doc(db, 'bans', leftId('sp4')), { at: old(), until: F.Timestamp.fromMillis(Date.now() - 1e3) });
+    for (const [id, x] of [[owner, {}], [hiddenPost, { hidden: true }]]) await F.setDoc(F.doc(db, 'posts', id), { uid: 'sp2', name: 'sp2', staff: false, board: 'user', title: 'a', tag: '자유', body: 'a', createdAt: old(), hidden: false, reports: 0, ...x });
+    for (const [id, parent] of [[said, owner], [other, hiddenPost]]) await F.setDoc(F.doc(db, 'comments', id), { uid: 'sp4', name: 'sp4', staff: false, parent, body: 'a', createdAt: old(), hidden: false, reports: 0 });
+  });
+  const move = (x = {}, { t = T, id, db = bot, drop } = {}) => {
+    const col = x.parent ? 'comments' : 'posts', d = { uid: 'sp1', name: 'sp1', lv: 3, staff: false, ...(x.parent ? {} : { board: 'user', title: '제목', tag: '자유' }), body: '글', createdAt: F.Timestamp.fromMillis(t), hidden: false, reports: 0, ...x };
+    if (drop) delete d[drop];
+    return F.setDoc(F.doc(db, col, id ?? `${String(x.parent ? t : 9999999999999 - t).padStart(13, '0')}${hex()}`), d);
+  };
+  await yes('비상 글 옮기기', move()); await yes('비상 글 옮기기: 영상', move({ video: 'abcdefghijk' })); await yes('비상 글 옮기기: 숨긴 채', move({ hidden: true })); await yes('비상 글 옮기기: 끝난 제한', move({ uid: 'sp4', name: 'sp4', lv: 1 }));
+  await yes('비상 글 옮기기: 관리자', move({ uid: 'boss', name: 'boss', lv: 1, staff: true })); await yes('비상 글 옮기기: 사흘 전', move({}, { t: Date.now() - 3 * 864e5 }));
+  await yes('비상 댓글 옮기기', move({ parent: owner })); await yes('비상 댓글 옮기기: 답글', move({ parent: owner, replyTo: said, to: ['sp2', 'sp4'] })); await yes('비상 댓글 옮기기: 글쓴이에게', move({ parent: owner, to: ['sp2'] }));
+  for (const [name, x, o] of [['남의 별명', { name: 'sp2' }], ['높은 등급', { lv: 4 }], ['등급 없이', {}, { drop: 'lv' }], ['운영자 표시', { staff: true }], ['관리자인데 표시 없이', { uid: 'boss', name: 'boss', lv: 1 }], ['신고 수', { reports: 1 }], ['없는 회원', { uid: 'nobody', name: 'nobody', lv: 1 }], ['제한된 회원', { uid: 'sp3', name: 'sp3', lv: 1 }], ['소식', { board: 'news' }], ['공지 말머리', { tag: '공지' }], ['사진', { photos: 1 }], ['고정', { pin: true }], ['예약', { booked: true, hidden: true }], ['긴 글', { body: 'a'.repeat(1001) }], ['빈 글', { body: '\u200b' }], ['긴 제목', { title: 'a'.repeat(61) }],
+    ['닷새 전', {}, { t: Date.now() - 5 * 864e5 }], ['앞날', {}, { t: Date.now() + 6e4 }], ['번호와 다른 때', { createdAt: old() }], ['회원 화면의 번호', {}, { id: pid(T) }], ['숨긴 글의 댓글', { parent: hiddenPost }], ['없는 글의 댓글', { parent: pid() }], ['다른 글의 답글', { parent: owner, replyTo: other }], ['상관없는 사람에게 알림', { parent: owner, to: ['ann'] }], ['긴 댓글', { parent: owner, body: 'a'.repeat(301) }], ['댓글에 제목', { parent: owner, title: 'a' }]]) await no(`비상 글 옮기기: ${name}`, move(x, o));
+  for (const [name, db] of [['회원', as('sp1')], ['관리자', as('boss')], ['다른 프로그램', env.authenticatedContext('pc', { email: 'news-pc@yeeul-home.firebaseapp.com', firebase: { sign_in_provider: 'password', identities: {} } }).firestore()], ['주소가 없는 계정', robot]]) await no(`비상 글 옮기기: ${name}이`, move({}, { db }));
+  await no('있는 글 덮어쓰기', move({ uid: 'sp1' }, { id: owner }));
+  await yes('비상 숨김: 글', F.updateDoc(F.doc(bot, 'posts', owner), { hidden: true })); await yes('비상 숨김: 댓글', F.updateDoc(F.doc(bot, 'comments', said), { hidden: true }));
+  await no('비상 숨김: 다시 보이기', F.updateDoc(F.doc(bot, 'posts', owner), { hidden: false })); await no('비상 숨김: 내용까지', F.updateDoc(F.doc(bot, 'comments', other), { hidden: true, body: 'x' })); await no('비상 숨김: 회원이', F.updateDoc(F.doc(as('sp1'), 'comments', other), { hidden: true }));
+  await yes('자동 실행: 쓴 회원 하나', F.getDoc(F.doc(bot, 'users', 'sp1'))); await yes('자동 실행: 쓴 회원의 이용 제한', F.getDoc(F.doc(bot, 'bans', 'a'.repeat(64)))); await no('자동 실행: 이용 제한 만들기', F.setDoc(F.doc(bot, 'bans', 'a'.repeat(64)), { at: now(), name: 'x' })); await yes('자동 실행: 별명 목록', F.getDocs(F.query(F.collection(bot, 'names'), F.limit(300)))); await yes('자동 실행: 별명 세기', F.getCountFromServer(F.collection(bot, 'names'))); await yes('자동 실행: 관리자 번호', F.getDocs(F.collection(bot, 'admins')));
+  await no('자동 실행: 회원 고치기', F.updateDoc(F.doc(bot, 'users', 'sp1'), { days: 400 })); await no('자동 실행: 별명 만들기', F.setDoc(F.doc(bot, 'names', 'x'), { uid: 'sp1' })); await no('자동 실행: 관리자 만들기', F.setDoc(F.doc(bot, 'admins', 'sp1'), {}));
+  for (const col of ['names', 'admins']) { await no(`회원: ${col} 목록`, F.getDocs(F.query(F.collection(as('sp1'), col), F.limit(1)))); await no(`관리자: ${col} 목록`, F.getDocs(F.query(F.collection(as('boss'), col), F.limit(1)))); }
+}
+
 console.log(`${n}개 가운데 ${n - bad}개 통과`);
 await env.cleanup();
 process.exit(bad ? 1 : 0);

@@ -1,5 +1,5 @@
 // 출석 등급과 하루 횟수를 보이는 조각. 내 정보(me.js), 왼쪽 메뉴(side.js), 글쓰기(board.js)가 함께 씁니다. 글은 문구/14-회원.md에서 옵니다.
-import { store } from './account.js';
+import { me, store } from './account.js';
 import { badge, button, el, grades, levelOf, modal, t } from './ui.js';
 
 const ROUND = 2 * Math.PI * 26;
@@ -23,7 +23,7 @@ export function goal(days) {
 // 오늘 남은 좋아요와 글. 관리자는 제한이 없다고 알립니다.
 export function quotaLine() {
   const now = store.quota();
-  if (!now) return el('p', { className: 'quota', textContent: t('회원/횟수 제한 없음') });
+  if (!now) return el('p', { className: 'quota', textContent: t('회원/횟수 제한 없음'), hidden: !me?.admin }); // 저장소가 쉴 때는 회원도 남은 횟수를 알 수 없습니다.
   const part = (key, { left, max }) => el('span', { className: left ? '' : 'is-out' }, `${t(key)} `, el('strong', { textContent: `${left}/${max}` }));
   return el('p', { className: 'quota' }, el('span', { textContent: t('회원/오늘 남은 횟수') }), part('회원/좋아요', now.like), part('회원/게시글', now.post));
 }
