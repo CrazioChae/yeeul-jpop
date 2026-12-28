@@ -128,9 +128,9 @@ service cloud.firestore {
     }
     // 글 고정: 관리자만
     function isPin() { return admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pin']) && request.resource.data.pin is bool; }
-    // 글 고치기: 쓴 사람이 제목, 내용, 말머리만. 관리자는 자기가 올린 소식의 앨범 표지도 바꾸거나 뺍니다. 글쓰기처럼 20초에 한 번이고, 숨긴 글은 고칠 수 없습니다.
+    // 글 고치기: 쓴 사람이 제목, 내용, 말머리만. 관리자는 자기가 올린 소식의 앨범 표지도 바꾸거나 뺍니다. 글쓰기처럼 20초에 한 번이고, 숨긴 글은 고칠 수 없습니다. 신고된 글은 관리자가 확인하기 전에 내용을 바꾸지 못하게, 신고가 지워질 때까지 고칠 수 없습니다(관리자의 글은 빼고).
     function isEdit(id) {
-      return member() && resource.data.uid == me() && resource.data.hidden == false
+      return member() && resource.data.uid == me() && resource.data.hidden == false && (resource.data.reports == 0 || admin())
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'body', 'tag', 'editedAt', 'cover'])
         && (!('cover' in request.resource.data.diff(resource.data).affectedKeys()) || (admin() && resource.data.board == 'news' && okCover(request.resource.data)))
         && len(request.resource.data.title, 60) && len(request.resource.data.body, 1000) && okTag(request.resource.data.tag)

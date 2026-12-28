@@ -555,6 +555,7 @@ function postRow(x) {
   const getPhotos = () => { urls ??= Promise.resolve(store?.shots?.(x.id) ?? filePhotos()).catch((e) => { urls = null; throw e; }); return urls; };
   const play = (on) => players.forEach((spot, v) => spot.replaceChildren(...(on ? [el('iframe', { className: v.short ? 'is-short' : '', src: playerUrl(v), title: t('칸 이름/유튜브 영상'), loading: 'lazy', allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowFullscreen: true, referrerPolicy: 'strict-origin-when-cross-origin' })] : [])));
   const startEdit = () => {
+    if (x.reports > 0 && !me.admin) return say('알림/신고된 글을 고치려 할 때'); // firestore.rules의 isEdit와 같습니다.
     const act = text.parentElement.querySelector(':scope > .bd-act');
     const old = canCover(x) ? cover : null; // 고치는 칸에 표지가 나오므로 글의 표지는 잠깐 숨깁니다.
     const back = () => { form.remove(); act.hidden = false; text.hidden = !rich && !said.text; play(box.open); if (old) old.style.display = ''; };
@@ -563,7 +564,7 @@ function postRow(x) {
     play(false);
     if (old) old.style.display = 'none';
     text.before(form);
-    form.querySelector('.bd-title-in').focus();
+    return form.querySelector('.bd-title-in').focus();
   };
   const sources = x.sources?.length ? el('p', { className: 'bd-src' }, el('span', { textContent: t('칸 이름/출처') }), ...x.sources.map((href) => el('a', { href, target: '_blank', rel: 'noopener nofollow', textContent: new URL(href).hostname.replace(/^www\./, '') }))) : null;
   // 소식의 앨범 표지(cover.js)와 음원 서비스(music.js). 맨 위는 Apple Music 공식 배지이고, 나머지는 배지와 같은 모양으로 만든 칸입니다.

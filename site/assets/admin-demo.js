@@ -37,6 +37,11 @@ export async function connect(_, onUser) {
     flagged: async () => flagged,
     badPhotos: async () => bad,
     removePost: async ({ id }) => { bad = bad.filter((x) => x.id !== id); },
+    reporters: async (x) => [
+      { uid: 'r1', key: 'r1', name: '견본 신고자 1', at: ago(1), n: 9 }, { uid: 'r2', key: 'r2', name: '견본 신고자 2', at: ago(2), n: 1, fresh: true },
+      { uid: 'r3', name: '', at: ago(3), n: 2 }, { uid: 'r4', key: 'r4', name: '견본 신고자 4', at: ago(200), n: 3, old: true, banned: true },
+    ].slice(x.reports > 1 ? 0 : 3),
+    ban: async (x, days) => { bans = [{ key: x.key, name: x.name, at: new Date(), until: days ? ago(-24 * days) : null, appeal: '' }, ...bans]; },
     clearFlag: async (x) => { flagged = flagged.filter((y) => y !== x); },
     hide: async (x) => { x.hidden = true; },
     drafts: async () => drafts,

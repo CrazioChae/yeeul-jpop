@@ -234,7 +234,11 @@ export async function connect(config, onUser) {
       const stamp = await limit.write(me.uid, `edit_${x.id}`, me.admin), batch = F.writeBatch(db);
       batch.update(ref('posts', x.id), { title, body, tag, editedAt: now(), ...(cover !== undefined && { cover: cover ?? F.deleteField() }) });
       batch.update(ref('users', me.uid), stamp);
-      await batch.commit();
+      // 글을 연 뒤에 신고됐으면 저장소가 거절하므로, 그 까닭을 알립니다.
+      try { await batch.commit(); } catch (e) {
+        if (e.code === 'permission-denied' && !me.admin && await F.getDoc(ref('posts', x.id)).then((d) => d.data()?.reports > 0, () => false)) throw new Error('reported');
+        throw e;
+      }
     },
     retag: (x, tag) => F.updateDoc(ref('posts', x.id), { tag }),
     pin: (x, on) => F.updateDoc(ref('posts', x.id), { pin: on }),

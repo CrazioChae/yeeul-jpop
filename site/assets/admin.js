@@ -17,7 +17,7 @@ let store = null, turn;
 const ERR_KEYS = new Set([
   '저장하지 못했을 때', '다 지우지 못했을 때', '로그인하지 못했을 때', '불러오지 못했을 때', '복사하지 못했을 때',
   '소식 출처가 잘못됐을 때', '소식에 쓸 수 없는 내용이 있을 때', '별명이 없을 때', '권한이 없을 때',
-  '예약 시각이 잘못됐을 때', '예약 시각을 고르지 않았을 때', '이미 올라간 예약일 때', '앨범을 찾지 못했을 때', '요청 off', '요청 gone', '요청 busy', '요청 asked',
+  '신고한 사람을 불러오지 못했을 때', '예약 시각이 잘못됐을 때', '예약 시각을 고르지 않았을 때', '이미 올라간 예약일 때', '앨범을 찾지 못했을 때', '요청 off', '요청 gone', '요청 busy', '요청 asked',
 ]);
 
 const ICONS = {
@@ -282,6 +282,28 @@ const names = (title, note) => el('span', { className: 'ad-sum-title' }, el('str
 const sum = (title, note, at, marks) => el('summary', {}, ...marks, names(title, note), at && el('time', { dateTime: at.toISOString(), textContent: fmt.format(at) }));
 const line = (marks, title, note, at, body, cls) => el('details', { className: `ad-row ${cls}` }, sum(title, note, at, marks), el('div', { className: 'ad-row-in' }, ...body));
 
+// 신고한 사람들. 글을 펼칠 때 불러옵니다. 허위 신고를 되풀이하는 사람은 여기서 이용을 제한합니다.
+const BAN_DAYS = [1, 3, 7, 14, 30, 0]; // board.js와 같습니다. 0은 영구 제한
+function reporter(x) {
+  const marks = [x.old && pill('상태/전에 지운 신고'), x.fresh && pill('상태/새 계정', 'new')], stopped = pill('상태/이용 제한 중', 'perm');
+  stopped.hidden = !x.banned;
+  const days = el('select', { ariaLabel: t('칸 이름/제한 기간') }, ...BAN_DAYS.map((d) => el('option', { value: d, textContent: d ? `${d}일` : t('칸 이름/영구 제한') })));
+  const ok = button('제한하기', async () => await sure('신고한 사람 제한 확인', '제한하기', { who: `${x.name} · ${days.selectedOptions[0].textContent}`, red: true }) && run(ok, async () => { await store.ban(x, Number(days.value)); stopped.hidden = false; tool.hidden = true; say('신고한 사람을 제한한 뒤'); }), RED);
+  const tool = el('div', { className: 'ad-pick ad-ban-tool', hidden: !x.key || x.me || x.banned }, days, ok);
+  return el('li', {}, el('div', { className: 'ad-told-who' }, el('strong', { textContent: x.name || t('칸 이름/탈퇴한 회원') }), ...marks.filter(Boolean), stopped,
+    el('small', { textContent: `${fmt.format(x.at)} · ${t('칸 이름/신고한 횟수')} ${x.n}` })), tool);
+}
+function reporters(x) {
+  const list = el('ul', {}, el('li', { textContent: t('알림/불러오는 중') }));
+  let done = false;
+  const open = async () => {
+    if (done) return;
+    done = true;
+    try { const xs = await store.reporters(x); list.replaceChildren(...(xs.length ? xs.map(reporter) : [el('li', { textContent: t('알림/신고한 사람이 없을 때') })])); } catch (e) { console.warn(e.code ?? e.message); done = false; list.replaceChildren(el('li', { textContent: t('알림/신고한 사람을 불러오지 못했을 때') })); }
+  };
+  return { open, node: el('div', { className: 'ad-told' }, el('h3', { className: 'ad-label', textContent: t('칸 이름/신고한 사람') }), list) };
+}
+
 /* 협업 문의 */
 async function contacts(live) {
   if (!store) return main.replaceChildren(empty('화면 위쪽/켜지 않았을 때'));
@@ -324,9 +346,11 @@ async function tips(live) {
     const hide = button('숨기기', async () => await sure('숨기기 확인', '숨기기', { red: true }) && run(hide, async () => { await store.hide(x); state.hidden = false; hide.hidden = see.hidden = true; say('글을 숨긴 뒤'); }), RED);
     const see = el('a', { className: 'btn btn-ghost', href: `community.html?post=${x.col === 'posts' ? x.id : x.parent}`, target: '_blank', rel: 'noopener', textContent: t('버튼/글 보기') });
     hide.hidden = see.hidden = x.hidden;
+    const told = reporters(x);
     const node = line([el('span', { className: 'ad-state', dataset: { state: 'new' }, textContent: `${t('칸 이름/신고 수')} ${x.reports}` }), state], x.title || x.body.split('\n')[0].slice(0, 60), `${t(`칸 이름/${x.col === 'posts' ? '글' : '댓글'}`)} · ${x.name}`, x.at, [
       el('p', { className: 'ad-body', textContent: noSpots(x.body, x.photos) }),
-      el('div', { className: 'btn-row' }, see, clear, hide)], 'ad-flag');
+      told.node, el('div', { className: 'btn-row' }, see, clear, hide)], 'ad-flag');
+    node.addEventListener('toggle', () => node.open && told.open());
     node.words = () => `${x.name} ${x.title ?? ''} ${x.body}`;
     return node;
   }));

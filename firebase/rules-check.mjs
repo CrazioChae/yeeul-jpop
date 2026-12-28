@@ -337,6 +337,9 @@ await no('남의 글 지우기', F.deleteDoc(F.doc(as('bob'), 'posts', p1)));
   await raw(async (db) => { await F.setDoc(F.doc(db, 'posts', p), base); await F.setDoc(F.doc(db, 'posts', h), { ...base, hidden: true, reports: 3 }); await F.setDoc(F.doc(db, 'posts', p.slice(0, 13) + 'banposta'), { ...base, uid: 'edb', name: 'edb' }); });
   const edit = async (uid, x = {}, { id = p, stamp = true, wait = true } = {}) => { if (wait && uid !== 'zed') await rest(uid); const db = as(uid), b = F.writeBatch(db); b.update(F.doc(db, 'posts', id), { title: '새 제목', body: '새 글', tag: '정보', editedAt: now(), ...x }); if (stamp) b.update(F.doc(db, 'users', uid), await userMark(uid, `edit_${id}`)); return b.commit(); };
   await yes('내 글 고치기', edit('edi')); await no('바로 또 고치기', edit('edi', {}, { wait: false })); await no('쓴 시각 표시 없이', edit('edi', {}, { stamp: false })); await no('남의 글 고치기', edit('edo')); await no('관리자도 남의 글 내용은 못 고침', edit('boss')); await no('숨긴 글 고치기', edit('edi', {}, { id: h })); await no('제한된 사람', edit('edb', {}, { id: p.slice(0, 13) + 'banposta' }));
+  const told = (n) => raw((db) => F.updateDoc(F.doc(db, 'posts', p), { reports: n }));
+  await told(1); await no('신고된 글 고치기', edit('edi')); await no('신고 수를 지우며 고치기', edit('edi', { reports: 0 })); await yes('신고를 지운 뒤', F.updateDoc(F.doc(as('boss'), 'posts', p), { reports: 0, valid: 0, hidden: false })); await yes('신고를 지운 뒤 고치기', edit('edi'));
+  const bp = pid(); await raw((db) => F.setDoc(F.doc(db, 'posts', bp), { ...base, uid: 'boss', name: 'boss', staff: true, reports: 1 })); await yes('신고된 글도 관리자는 자기 글 고치기', edit('boss', {}, { id: bp }));
   await no('빈 제목', edit('edi', { title: ' ' })); await no('긴 제목', edit('edi', { title: 'ㄱ'.repeat(61) })); await no('긴 내용', edit('edi', { body: 'ㄱ'.repeat(1001) })); await no('긴 말머리', edit('edi', { tag: 'ㄱ'.repeat(11) })); await no('고친 시각 속이기', edit('edi', { editedAt: old() })); await no('고치면서 별명 바꾸기', edit('edi', { name: 'x' })); await no('고치면서 날짜 바꾸기', edit('edi', { createdAt: now() })); await no('고치면서 신고 지우기', edit('edi', { reports: 5 })); await no('고치면서 좋아요 올리기', edit('edi', { likes: 9 }));
   const tag = (uid, x) => F.updateDoc(F.doc(as(uid), 'posts', p), x);
   await yes('관리자가 말머리 바꾸기', tag('boss', { tag: '공연' })); await no('회원이 남의 말머리 바꾸기', tag('edo', { tag: '공연' })); await no('관리자가 말머리와 내용', tag('boss', { tag: '질문', body: 'x' })); await no('빈 말머리', tag('boss', { tag: '' }));
@@ -859,6 +862,16 @@ await yes('관리자가 글 10개와 사진 30장 한꺼번에 완전히 지우�
   await yes('자동 실행: 쓴 회원 하나', F.getDoc(F.doc(bot, 'users', 'sp1'))); await yes('자동 실행: 쓴 회원의 이용 제한', F.getDoc(F.doc(bot, 'bans', 'a'.repeat(64)))); await no('자동 실행: 이용 제한 만들기', F.setDoc(F.doc(bot, 'bans', 'a'.repeat(64)), { at: now(), name: 'x' })); await yes('자동 실행: 별명 목록', F.getDocs(F.query(F.collection(bot, 'names'), F.limit(300)))); await yes('자동 실행: 별명 세기', F.getCountFromServer(F.collection(bot, 'names'))); await yes('자동 실행: 관리자 번호', F.getDocs(F.collection(bot, 'admins')));
   await no('자동 실행: 회원 고치기', F.updateDoc(F.doc(bot, 'users', 'sp1'), { days: 400 })); await no('자동 실행: 별명 만들기', F.setDoc(F.doc(bot, 'names', 'x'), { uid: 'sp1' })); await no('자동 실행: 관리자 만들기', F.setDoc(F.doc(bot, 'admins', 'sp1'), {}));
   for (const col of ['names', 'admins']) { await no(`회원: ${col} 목록`, F.getDocs(F.query(F.collection(as('sp1'), col), F.limit(1)))); await no(`관리자: ${col} 목록`, F.getDocs(F.query(F.collection(as('boss'), col), F.limit(1)))); }
+}
+// 신고한 사람은 관리자만 봅니다(admin-firebase.js의 reporters). 거짓 신고를 되풀이하면 제한하고, 90일이 지난 기록은 관리자 페이지를 열 때 지웁니다.
+{
+  console.log('신고한 사람');
+  const id = `posts_${pid()}_tell`, R = (db) => F.collection(db, 'reports'), boss = as('boss');
+  await raw(async (db) => { await F.setDoc(F.doc(db, 'users', 'tell'), { name: 'tell', key: leftId('tell'), joinedAt: old(), lastAt: old() }); await F.setDoc(F.doc(db, 'reports', id), { col: 'posts', target: 'x', uid: 'tell', createdAt: F.Timestamp.fromMillis(Date.now() - 91 * 864e5) }); });
+  const by = (db) => F.getDocs(F.query(R(db), F.where('target', '==', 'x'), F.limit(100))), n = (db) => F.getCountFromServer(F.query(R(db), F.where('uid', '==', 'tell'))), late = (db) => F.getDocs(F.query(R(db), F.where('createdAt', '<', F.Timestamp.fromMillis(Date.now() - 90 * 864e5)), F.limit(100)));
+  await yes('관리자가 신고한 사람 보기', by(boss)); await yes('관리자가 신고 횟수 세기', n(boss)); await yes('관리자가 신고한 사람의 별명 보기', F.getDoc(F.doc(boss, 'users', 'tell'))); await yes('관리자가 90일 지난 신고 찾기', late(boss));
+  for (const [who, db] of [['글쓴이', as('own1')], ['신고한 사람', as('tell')], ['방문자', guest()]]) { await no(`${who}이 신고한 사람 보기`, by(db)); await no(`${who}이 신고 횟수 세기`, n(db)); await no(`${who}이 신고 기록 지우기`, F.deleteDoc(F.doc(db, 'reports', id))); }
+  await yes('관리자가 신고한 사람 제한하기', F.setDoc(F.doc(boss, 'bans', leftId('tell')), { at: now(), name: 'tell', until: F.Timestamp.fromMillis(Date.now() + 7 * 864e5) })); await no('제한된 사람이 글쓰기', write('tell')); await yes('관리자가 신고 기록 지우기', F.deleteDoc(F.doc(boss, 'reports', id)));
 }
 // 삭제한 글은 관리자만 볼 수 있게 30일 보관하고, 그 뒤에 자동 실행이 완전히 지웁니다.
 {
