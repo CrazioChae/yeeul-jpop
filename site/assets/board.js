@@ -10,7 +10,7 @@ import { plain } from './letters.js';
 import { suggestTag } from './tag.js';
 import { nextPost } from './limit.js';
 import { coverBox } from './cover-box.js';
-import { $, ask, badge, button, config, el, endFmt, failed, flag, fmt, grades, levelOf, problem, run, say, staffMark, t, toast } from './ui.js';
+import { $, ask, button, config, el, endFmt, failed, flag, fmt, grades, levelOf, limitText, nameTag, problem, run, say, t, toast } from './ui.js';
 import { appleBadge, musicLinks } from './music.js';
 import { openViewer } from './viewer.js';
 import { playerUrl, splitVideos } from './youtube.js';
@@ -38,8 +38,13 @@ const hint = (text) => el('span', { className: 'bd-sr', textContent: text });
 let read, live, file; // read는 지금 읽는 곳: live(저장소) 또는 file(홈페이지 파일)
 let known; // 로그인했는지 알게 되면 끝나는 약속
 const settled = new Promise((ok) => { known = ok; });
-// 글과 댓글에 지금 출석 등급을 함께 적습니다.
-const add = async (x) => store.add({ ...x, lv: levelOf(me?.days ?? 0) });
+// 글과 댓글에 지금 등급을 함께 적습니다. 오늘 쓸 수 있는 마지막 것을 썼으면 한도에 닿았다고 알릴 글을 돌려줍니다.
+const add = async (x) => {
+  await store.add({ ...x, lv: levelOf(me?.xp ?? 0) });
+  return usedUp(x.parent ? 'talk' : 'post');
+};
+const LIMIT = { like: '알림/오늘 좋아요를 다 눌렀을 때', post: '알림/오늘 글을 다 썼을 때', talk: '알림/오늘 댓글을 다 썼을 때' };
+const usedUp = (kind) => { const now = me && store.quota()?.[kind]; return now && !now.left ? limitText(LIMIT[kind], now.max) : ''; };
 // 저장소가 쉴 때(me.spare)는 홈페이지 파일을 보이고, 비상 접수한 내 글과 댓글을 거기에 더합니다. 다른 사람에게는 다음 배포 뒤에 보입니다.
 const withMine = (xs, col, test = () => true) => {
   const own = new Map((me?.spare ? store.spared() : []).filter((x) => x.col === col && test(x)).map((x) => [x.id, { ...x, saved: true }]));
@@ -47,7 +52,7 @@ const withMine = (xs, col, test = () => true) => {
   const rest = xs.filter((x) => !own.has(x.id) && !store.dropped(x.id));
   return own.size ? [...rest, ...own.values()].sort((a, b) => (a.id < b.id ? -1 : 1)) : rest;
 };
-const added = () => say(me?.spare ? '알림/비상 접수한 뒤' : '알림/올린 뒤');
+const added = (end) => (me?.spare ? say('알림/비상 접수한 뒤') : toast([t('알림/올린 뒤'), end].filter(Boolean).join(' ')));
 const field = (label, input) => el('label', {}, el('span', { textContent: label }), input);
 
 const note = (key) => el('p', { className: 'bd-note bd-pic-note', textContent: t(key) });
@@ -145,7 +150,7 @@ function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done })
       if (mention && x.body === `@${mention}`) return;
       const bad = problem(splitGifs(x.body).text);
       if (bad) return say(bad);
-      run(ok, async () => { await add(x); form.reset(); await done(); added(); });
+      run(ok, async () => { const end = await add(x); form.reset(); await done(); added(end); });
     };
     return form;
   }
@@ -188,7 +193,7 @@ function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done })
       },
     });
   }
-  // 오늘 남은 글 수를 보입니다. 다 올렸거나 한 시간 안에 글을 올렸으면 언제 다시 올릴 수 있는지 미리 알리고, 그때가 되면 안내를 지웁니다.
+  // 오늘 남은 글 수를 보입니다. 다 올렸거나 다음 글까지 기다려야 하면 언제 다시 올릴 수 있는지 미리 알리고, 그때가 되면 안내를 지웁니다.
   const wait = el('p', { className: 'bd-note', hidden: true });
   let timer;
   const tell = () => {
@@ -198,8 +203,8 @@ function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done })
     const now = store.quota();
     wait.hidden = !now;
     if (!now) return;
-    const { left, max } = now.post, lv = levelOf(me.days), until = left && nextPost(me.postAt);
-    wait.replaceChildren(el('strong', { textContent: `${t('알림/오늘 남은 글')} ${left}/${max}` }), ` · Lv.${lv} ${grades[lv - 1].name}`, ...(left && !until ? [] : [el('br'), left ? `${t('알림/글 간격이 모자랄 때')} ${fmt.format(until)}` : t('알림/오늘 글을 다 썼을 때')]));
+    const { left, max } = now.post, lv = levelOf(me.xp), until = left && nextPost(me.postAt, grades[lv - 1].gap);
+    wait.replaceChildren(el('strong', { textContent: `${t('알림/오늘 남은 글')} ${left}/${max}` }), ` · Lv.${lv} ${grades[lv - 1].name}`, ...(left && !until ? [] : [el('br'), left ? `${t('알림/글 간격이 모자랄 때')} ${fmt.format(until)}` : limitText(LIMIT.post, max)]));
     if (until) timer = setTimeout(tell, until - Date.now() + 500);
   };
   tell();
@@ -219,7 +224,7 @@ function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done })
     if (bad) return say(bad);
     if (!x.tag) { say('알림/말머리를 고르지 않았을 때'); picker.group.firstChild?.focus(); return; }
     run(ok, async () => {
-      await add({ ...x, photos: await photos.read(), thumb: await photos.thumb() });
+      const end = await add({ ...x, photos: await photos.read(), thumb: await photos.thumb() });
       form.reset();
       body.clear();
       topic.clear();
@@ -227,7 +232,7 @@ function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done })
       suggest();
       tell();
       await done();
-      added();
+      added(end);
     });
   };
   return form;
@@ -301,9 +306,6 @@ function actions(x, refresh) {
   if (me.admin && x.uid !== me.uid) list.push(...(isPost && !x.hidden ? tagTool(x) : []), ...banTool(x, refresh));
   return list;
 }
-// 관리자는 파란 체크, 다른 이용자는 글을 쓸 때의 등급. 등급이 생기기 전에 쓴 글은 첫 등급으로 보입니다.
-const who = (x) => [el('strong', { textContent: x.name }), x.staff ? staffMark() : badge(x.lv ?? 1)].filter(Boolean);
-
 // 사진. 누르면 크게 보고 옆으로 넘깁니다. spots는 [넣을 상자, 그 상자에 들어갈 사진 번호들]입니다.
 const photoSpots = () => {
   const spots = [];
@@ -359,7 +361,7 @@ function card(x, refresh, { onReply, isSub = false, names } = {}) {
   const content = el('div', { className: 'bd-c-main' },
     x.gone ? el('p', { className: 'bd-gone' }, el('strong', { textContent: t(`칸 이름/삭제 ${GONE[x.goneBy]}`) }), ` · ${fmt.format(x.goneAt)} · ${dayOnly.format(x.goneAt.getTime() + KEEP * 864e5)}${t('칸 이름/완전히 지울 날')}`) : null,
     x.title ? el('h3', { textContent: x.title }) : null,
-    el('div', { className: 'bd-meta' }, ...who(x), el('time', { dateTime: x.at.toISOString(), textContent: fmt.format(x.at) })),
+    el('div', { className: 'bd-meta' }, nameTag(x), el('time', { dateTime: x.at.toISOString(), textContent: fmt.format(x.at) })),
     said.text ? el('p', { className: 'bd-body' }, ...formatCommentBody(said.text, names)) : null,
     ...said.gifs.map(gifBox),
     ...post,
@@ -426,32 +428,23 @@ function renderThread(x, ctx, depth = 0, path = []) {
   return li;
 }
 
-// 좋아요 단추. 내 글에도, 글마다 한 번 누를 수 있고, 다시 누르면 취소합니다. 로그인하지 않았으면 로그인 칸을 엽니다.
-// 같은 글에는 하루에 한 번만 누를 수 있어, 취소는 잠깐 뒤에 저장합니다. 그 안에 다시 누르면 없던 일이 됩니다. 연달아 눌러도 저장소를 쓰지 않습니다.
-const UNDO = 1500;
+// 좋아요 단추. 내 글에도 누를 수 있고, 다시 누르면 취소합니다. 로그인하지 않았으면 로그인 칸을 엽니다.
+// 몇 번을 다시 눌러도 저장소에는 글마다 하루에 한 번만 적습니다(likes.js). 하루 횟수는 처음 누르는 글에만 씁니다.
 function likeButton(x, redraw) {
   const num = el('span');
   const b = el('button', { type: 'button', className: 'bd-like' }, icon('heart'), el('span', { textContent: t('버튼/좋아요') }), num);
   const draw = () => { num.textContent = x.likes ? String(x.likes) : ''; b.setAttribute('aria-pressed', String(!!x.liked)); redraw(); };
-  const show = (liked, likes) => { Object.assign(x, { liked, likes }); draw(); drawHot(); };
-  // 눌렀는지 취소했는지 바로 알립니다. 취소는 다른 색입니다.
-  const tell = (on) => {
-    const now = on && store.quota();
-    toast(`${t(on ? '알림/좋아요를 누른 뒤' : '알림/좋아요를 취소한 뒤')}${now ? ` ${t('알림/오늘 남은 좋아요')} ${now.like.left}/${now.like.max}` : ''}`, { cancel: !on, icon: on ? '♥' : '♡' });
-  };
   b.onclick = () => {
     if (!me) return openPanel();
-    if (x.undo) { clearTimeout(x.undo); x.undo = 0; show(true, x.likes + 1); return tell(true); }
-    if (!x.liked) return run(b, async () => { show(true, await store.like(x, true)); tell(true); });
-    show(false, x.likes - 1);
-    tell(false);
-    x.undo = setTimeout(async () => {
-      x.undo = 0;
-      b.disabled = true;
-      try { show(false, await store.like(x, false)); } catch (e) { show(true, x.likes + 1); failed(e); }
-      b.disabled = false;
-    }, UNDO);
-    return undefined;
+    return run(b, async () => {
+      const on = !x.liked, before = store.quota()?.like.left, likes = await store.like(x, on), now = store.quota()?.like;
+      Object.assign(x, { liked: on, likes });
+      draw();
+      drawHot();
+      // 눌렀는지 취소했는지 바로 알립니다. 취소는 다른 색입니다. 하루 횟수를 썼으면 남은 횟수도 알립니다.
+      const spent = now && now.left < before;
+      toast([t(on ? '알림/좋아요를 누른 뒤' : '알림/좋아요를 취소한 뒤'), spent && (usedUp('like') || `${t('알림/오늘 남은 좋아요')} ${now.left}/${now.max}`)].filter(Boolean).join(' '), { cancel: !on, icon: on ? '♥' : '♡' });
+    });
   };
   draw();
   return { button: b, check: async () => { if (me && x.liked === undefined) { x.liked = await store.liked(x); draw(); } } };
@@ -494,6 +487,9 @@ board.shown = (rows, plain, typing) => {
 
 // 목록에 보이는 한 줄. 좋아요와 댓글 수가 바뀌면 drawNums로 다시 그립니다.
 function headOf(x) {
+  // 아직 저장소에 적지 않은 내 좋아요가 있으면 좋아요 수에 더해 보입니다.
+  const mine = me && !x.shifted && store.heldLike(x.id);
+  if (mine) Object.assign(x, { liked: mine.on, likes: Math.max(0, (x.likes ?? 0) + mine.shift), shifted: true });
   const nums = el('span', { className: 'cb-nums' });
   const drawNums = () => {
     const n = counts.get(x.id);
@@ -503,7 +499,7 @@ function headOf(x) {
   drawn.set(x.id, drawNums);
   drawNums();
   return { drawNums, head: {
-    key: dayKey.format(x.at), id: x.id, tag: x.tag ?? '', title: x.title, pics: x.photos ? `${t('칸 이름/사진 이름')} ${x.photos}` : '', who: who(x), date: dayKey.format(x.at).slice(0, 10), at: endFmt.format(x.at), edited: x.editedAt ? t('알림/고친 표시') : '',
+    key: dayKey.format(x.at), id: x.id, tag: x.tag ?? '', title: x.title, pics: x.photos ? `${t('칸 이름/사진 이름')} ${x.photos}` : '', who: nameTag(x), date: dayKey.format(x.at).slice(0, 10), at: endFmt.format(x.at), edited: x.editedAt ? t('알림/고친 표시') : '',
     pin: x.pin ? t('알림/고정 표시') : '', thumb: x.thumb && `data:image/jpeg;base64,${x.thumb}`, nums,
   } };
 }
@@ -764,7 +760,7 @@ async function openNews() {
   if (!newsBox.hidden) { newsBox.hidden = true; newsBtn.setAttribute('aria-expanded', 'false'); return drawNews(); }
   const xs = await store.inbox();
   newsBox.replaceChildren(...(xs.length ? xs.map((x) => el('li', { className: x.fresh ? 'is-new' : '' }, el('a', { href: linkTo(x.parent) },
-    el('span', { className: 'bd-meta' }, ...who(x), el('time', { dateTime: x.at.toISOString(), textContent: fmt.format(x.at) }), x.fresh ? el('span', { className: 'bd-new', textContent: t('알림/새 댓글 표시') }) : null),
+    el('span', { className: 'bd-meta' }, nameTag(x), el('time', { dateTime: x.at.toISOString(), textContent: fmt.format(x.at) }), x.fresh ? el('span', { className: 'bd-new', textContent: t('알림/새 댓글 표시') }) : null),
     el('span', { className: 'bd-news-body', textContent: x.body }), el('small', { textContent: x.title })))) : [el('li', { className: 'bd-empty', textContent: t('알림/온 댓글이 없을 때') })]));
   newsBox.hidden = false;
   newsBtn.setAttribute('aria-expanded', 'true');
@@ -821,7 +817,7 @@ function onUser(u, was) {
   $('#board-news-go').hidden = board.now !== 'news' || !me?.admin;
   if (!me) { hiddenBox.hidden = newsBtn.hidden = newsBox.hidden = true; if (rulesEl) delete rulesEl.dataset.inline; }
   const all = Object.values(feeds);
-  if (was?.uid !== me?.uid) all.forEach((f) => [...f.pinned, ...f.posts, ...Array.isArray(f.all) ? f.all : []].forEach((x) => { clearTimeout(x.undo); delete x.undo; delete x.liked; }));
+  if (was?.uid !== me?.uid) all.forEach((f) => [...f.pinned, ...f.posts, ...Array.isArray(f.all) ? f.all : []].forEach((x) => { delete x.liked; }));
   if (!!was !== !!me) for (const name of Object.keys(feeds)) if (feeds[name].posts.length || feeds[name].pinned.length) show(name); // 단추가 달라지므로 다시 그립니다.
   if (u.state === 'in') {
     if (!me.spare) checkNews();

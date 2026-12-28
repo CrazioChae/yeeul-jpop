@@ -2,7 +2,7 @@
 // 저장소를 읽지 못하면 비상 글쓰기를 열고(now/open), 그동안 받은 글과 댓글을 홈페이지 파일에 넣습니다.
 // 저장소가 돌아오면 닫고, 받은 글을 저장소로 옮긴 뒤 비상 통로에서 지웁니다. 비상 숨김도 저장소에 옮깁니다.
 import { NOW, colOf, itemsOf, line } from '../site/assets/spare.js';
-import { levelOf } from '../site/assets/limit.js';
+import { levelOf, xpOf } from '../site/assets/limit.js';
 
 const DAY = 864e5, EACH = 3e5; // 자동 실행 간격(5분)
 export const SPAN = 1e8; // 하루에 비상 글을 받는 데 쓰는 양(바이트). 넘을 만큼 많으면 띄엄띄엄 받습니다. 무료 한도는 하루 360MB쯤입니다.
@@ -71,7 +71,7 @@ export function spare({ databaseURL, projectId }, token) {
       const move = async (x, again = false) => {
         const user = now - x.at < KEEP && await userOf(x.uid);
         if (!user) return 'gone';
-        const { id, col, k: _, uid, at, parent, replyTo, ...text } = x, y = { ...text, uid, staff: bosses.has(uid), name: user.name, lv: levelOf(user.days ?? 0), createdAt: new Date(at), hidden: hidden.has(id), reports: 0 };
+        const { id, col, k: _, uid, at, parent, replyTo, ...text } = x, y = { ...text, uid, staff: bosses.has(uid), name: user.name, lv: levelOf(xpOf(user)), createdAt: new Date(at), hidden: hidden.has(id), reports: 0 };
         if (parent) {
           const post = await postOf(`posts/${parent}`), above = replyTo && await postOf(`comments/${replyTo}`);
           if (!post) return 'gone';
@@ -87,7 +87,7 @@ export function spare({ databaseURL, projectId }, token) {
             const ban = await read(`bans/${user.key}`), late = await userOf(uid, true);
             if (ban && !(ban.until <= now)) return 'gone';
             bosses = await team();
-            return late && late.name === user.name && late.days === user.days && y.staff === bosses.has(uid) ? 'shut' : move(x, true);
+            return late && late.name === user.name && xpOf(late) === xpOf(user) && y.staff === bosses.has(uid) ? 'shut' : move(x, true);
           }
           if (e.message !== 'board 409') throw e;
         }

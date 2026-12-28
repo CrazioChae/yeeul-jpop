@@ -1,4 +1,4 @@
-// 내 정보 화면. 위에는 가입일, 출석, 등급과 오늘 남은 횟수가 나오고, 아래는 단추로 고른 화면 하나만 나옵니다(내가 쓴 글, 내가 쓴 댓글, 받은 댓글, 알림 설정, 계정과 별명). 글은 문구/14-회원.md에서 옵니다.
+// 내 정보 화면. 위에는 가입일, 출석, 등급과 경험치, 오늘 남은 횟수가 나오고, 아래는 단추로 고른 화면 하나만 나옵니다(내가 쓴 글, 내가 쓴 댓글, 받은 댓글, 알림 설정, 계정과 별명). 글은 문구/14-회원.md에서 옵니다.
 import { gate, leaveButton, signOut, start, store, watch } from './account.js';
 import { goal, gradeGuide, quotaLine, ring } from './grade.js';
 import { $, badge, button, el, endFmt, fmt, levelOf, okName, run, say, staffMark, t } from './ui.js';
@@ -7,14 +7,6 @@ const RENAME = 30 * 864e5; // 별명을 다시 바꿀 수 있는 간격. firesto
 const PAGE = 5; // 목록은 다섯 줄씩 보입니다.
 const dayFmt = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium' });
 
-// 지난번보다 등급이 오르면 한 번 축하합니다.
-function cheer(lv) {
-  try {
-    const was = Number(localStorage.getItem('yeeul-lv'));
-    localStorage.setItem('yeeul-lv', lv);
-    if (was && lv > was) say('회원/등급이 오른 뒤');
-  } catch { /* 저장소를 막아 둔 브라우저 */ }
-}
 const emptyRow = (key) => el('li', { className: 'bd-empty', textContent: t(key) });
 
 // 글과 댓글 목록. row는 [이동할 글 번호, 보일 글, 앞에 붙는 표시, 오른쪽에 붙는 글]입니다.
@@ -112,7 +104,7 @@ const fromHash = () => { const id = location.hash.slice(1); return LISTS[id] || 
 addEventListener('hashchange', () => pick(fromHash() || 'posts'));
 
 function drawMe(me) {
-  const lv = levelOf(me.days), posts = el('span', { textContent: '…' }), stage = el('section', { className: 'me-stage' });
+  const posts = el('span', { textContent: '…' }), stage = el('section', { className: 'me-stage' });
   const stat = (key, value) => el('div', {}, el('dt', { textContent: t(key) }), el('dd', {}, value));
   const pills = {}, many = (n) => (n >= 100 ? '100+' : String(n));
   const tabs = Object.values(GROUPS).flat().map((id) => {
@@ -130,13 +122,12 @@ function drawMe(me) {
   };
   view.replaceChildren(el('div', { className: 'me-card' },
     el('div', { className: 'me-hero' },
-      el('div', { className: 'me-top' }, el('span', { className: 'me-ava', textContent: [...me.name][0], ariaHidden: 'true' }), el('div', {}, el('h2', {}, me.name, me.admin ? staffMark() : null), badge(lv))),
+      el('div', { className: 'me-top' }, el('span', { className: 'me-ava', textContent: [...me.name][0], ariaHidden: 'true' }), el('div', {}, el('h2', {}, me.name, me.admin ? staffMark() : null), badge(levelOf(me.xp)))),
       el('dl', { className: 'me-stats' }, stat('회원/가입일', dayFmt.format(me.joined)), stat('회원/출석 일수', `${me.days}일`), stat('회원/쓴 글', posts)),
-      el('div', { className: 'me-grade' }, ring(me.days), el('div', { className: 'me-goal' }, ...goal(me.days), button(t('회원/등급 안내 보기'), () => gradeGuide(me.days), 'bd-link')))),
+      el('div', { className: 'me-grade' }, ring(me.xp), el('div', { className: 'me-goal' }, ...goal(me.xp), button(t('회원/등급 안내 보기'), () => gradeGuide(me.xp), 'bd-link')))),
     quotaLine(),
     el('nav', { className: 'me-nav', ariaLabel: t('메뉴/내 정보') }, ...Object.entries(GROUPS).map(([key, ids]) => el('div', { className: 'me-tabs', role: 'group', ariaLabel: t(key) }, el('span', { textContent: t(key), ariaHidden: 'true' }), ...tabs.filter((b) => ids.includes(b.value))))),
     stage));
-  cheer(lv);
   pick(fromHash() || 'posts');
   store.count('posts').then((n) => { posts.textContent = n >= 100 ? '100개 이상' : `${n}개`; pill('posts', n); }, (e) => { console.warn(e.code ?? e.message); posts.textContent = '-'; });
   store.count('comments').then((n) => pill('comments', n), (e) => console.warn(e.code ?? e.message));

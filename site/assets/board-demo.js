@@ -1,6 +1,19 @@
 // 내 컴퓨터에서 게시판 모양을 볼 때만 씁니다. 저장하지 않고, 공개한 홈페이지에서는 불러오지 않습니다.
+// 관리자로 보입니다. 회원 화면을 보려면 localStorage의 yeeul-demo에 경험치(예: 128)를 적고 다시 엽니다.
+import { heldLikes } from './likes.js';
+import { limits, quota, xpToday } from './limit.js';
 export async function connect(_, onUser) {
-  const me = { uid: 'me', name: '', admin: true, joined: new Date(), days: 4, nameAt: null, mute: [] };
+  const xp = Number(localStorage.getItem('yeeul-demo') ?? NaN), old = new Date(Date.now() - 40 * 864e5);
+  const me = { uid: 'me', name: '', admin: Number.isNaN(xp), joined: old, days: 4, xp: xp || 0, nameAt: null, postAt: null, mute: [] };
+  let record = { xp: me.xp, days: 4, joinedAt: { toMillis: () => +old } };
+  const limit = limits({ doc: () => 0, getDocFromServer: async () => ({ data: () => record }), serverTimestamp: () => ({ toDate: () => new Date() }) }), held = heldLikes('me', () => sessionStorage);
+  held.clear();
+  const earn = ({ gain, stamp }) => {
+    record = { ...record, ...stamp, ...(stamp.postAt && { postAt: { toDate: () => me.postAt } }) };
+    Object.assign(me, { xp: stamp.xp, days: record.days, ...(stamp.postAt && { postAt: new Date() }) });
+    if (gain) document.dispatchEvent(new CustomEvent('yeeul-xp', { detail: { from: stamp.xp - gain, to: stamp.xp, gain } }));
+  };
+  const enter = () => { const got = record.day ? null : limit.attend(record); if (got) { record = { ...record, ...got.stamp }; me.xp = got.stamp.xp; } onUser({ state: 'in', me }); if (got) earn(got); };
   let n = 0;
   const make = (x) => ({ id: String(++n), col: x.parent ? 'comments' : 'posts', staff: false, hidden: false, reports: 0, at: new Date(Date.now() - (9 - n) * 36e5), ...x });
   let all = [
@@ -14,18 +27,27 @@ export async function connect(_, onUser) {
     make({ uid: 'd', name: '견본 이용자 4', title: '작성자가 삭제한 견본 글', tag: '자유', body: '삭제한 뒤 30일 동안 운영자에게만 보입니다.', hidden: true, gone: true, goneBy: 'self', goneAt: new Date(Date.now() - 2 * 864e5) }),
     make({ uid: 'e', name: '견본 탈퇴자', title: '탈퇴하면서 삭제된 견본 글', tag: '자유', body: '되살릴 수 없습니다.', hidden: true, gone: true, goneBy: 'left', goneAt: new Date(Date.now() - 9 * 864e5) }),
   ];
-  const reported = new Set(), liked = new Set();
+  const reported = new Set(), ever = new Set();
   const find = (x) => all.find((y) => y.id === x.id);
   const show = (f) => all.filter(f).map((x) => ({ ...x }));
   setTimeout(() => onUser({ state: 'out' }));
   return {
-    login: async () => onUser(me.name ? { state: 'in', me } : { state: 'new' }),
+    login: async () => (me.name ? enter() : onUser({ state: 'new' })),
     logout: async () => onUser({ state: 'out' }),
-    join: async (name) => { if (all.some((x) => x.name.replace(/[ _]/g, '') === name.replace(/[ _]/g, ''))) throw new Error('taken'); me.name = name; onUser({ state: 'in', me }); },
+    join: async (name) => { if (all.some((x) => x.name.replace(/[ _]/g, '') === name.replace(/[ _]/g, ''))) throw new Error('taken'); me.name = name; enter(); },
     pins: async (board) => show((x) => board === 'user' && x.pin && !x.hidden),
     get: async (id) => show((x) => x.id === id && !x.hidden)[0] ?? null,
-    liked: async (x) => liked.has(x.id),
-    like: async (x, on) => { find(x).likes = (find(x).likes ?? 0) + (on ? 1 : -1); liked[on ? 'add' : 'delete'](x.id); return find(x).likes; },
+    heldLike: (id) => { const mine = held.get(id); return mine && { on: mine.on, shift: mine.on - mine.kept }; },
+    liked: async (x) => !!held.get(x.id)?.on,
+    like: async (x, on) => {
+      if (ever.has(x.id)) { held.put(x.id, { ...held.get(x.id), on }); return (x.likes ?? 0) + (on ? 1 : -1); }
+      const got = limit.like(record, x.id, me.admin);
+      ever.add(x.id);
+      held.put(x.id, { day: got.stamp.lDay, kept: true, on: true });
+      find(x).likes = (find(x).likes ?? 0) + 1;
+      earn(got);
+      return find(x).likes;
+    },
     hots: async () => show((x) => x.likes >= 3 && !x.hidden),
     edit: async (x, to) => { Object.assign(find(x), to, { editedAt: new Date() }); },
     retag: async (x, tag) => { find(x).tag = tag; },
@@ -34,7 +56,8 @@ export async function connect(_, onUser) {
     mine: async (col) => ({ items: show((x) => x.uid === 'me' && x.col === col).map((x) => ({ ...x, title: x.title ?? show((y) => y.id === x.parent)[0]?.title })) }),
     rename: async (name) => { me.name = name; all.forEach((x) => { if (x.uid === 'me') x.name = name; }); },
     news: async () => [],
-    quota: () => null,
+    quota: () => (me.admin ? null : quota(record)),
+    today: () => xpToday(record),
     alerts: async () => [
       { kind: 'reply', post: '2', name: '예을이팬', text: '저도 그 노래 좋아해요!', at: new Date(Date.now() - 6e5), fresh: true }, { kind: 'like', post: '1', likes: 4, text: '견본 글입니다', at: new Date(Date.now() - 36e5), fresh: true },
       { kind: 'level', at: new Date(Date.now() - 864e5) }, { kind: 'comment', post: '1', name: '견본 이용자 2', text: '견본 댓글입니다.', at: new Date(Date.now() - 2 * 864e5) },
@@ -51,7 +74,7 @@ export async function connect(_, onUser) {
     hide: async (x) => { find(x).hidden = true; },
     revive: async (x) => { for (const y of all) if (y.id === x.id || (y.parent === x.id && y.goneBy === 'post')) Object.assign(y, { hidden: false, gone: false }); },
     erase: async (x) => { all = all.filter((y) => y.id !== x.id && y.parent !== x.id); },
-    add: async ({ photos = [], thumb, ...x }) => { all.push(make({ ...x, ...(photos.length && { photos: photos.length, pics: photos, thumb: btoa(String.fromCharCode(...thumb)) }), uid: 'me', name: me.name, staff: true, at: new Date() })); },
+    add: async ({ photos = [], thumb, ...x }) => { earn(await limit.write('me', x.parent ? 'comments_1' : 'posts_1', me.admin)); all.push(make({ ...x, ...(photos.length && { photos: photos.length, pics: photos, thumb: btoa(String.fromCharCode(...thumb)) }), uid: 'me', name: me.name, staff: me.admin, at: new Date() })); },
     remove: async (x) => { for (const y of all) if (!y.gone && (y.id === x.id || y.parent === x.id)) Object.assign(y, { hidden: true, gone: true, goneAt: new Date(), goneBy: y.id !== x.id ? 'post' : x.uid === 'me' ? 'self' : 'admin' }); },
     report: async (x) => { if (reported.has(x.id)) throw new Error('already'); reported.add(x.id); },
     restore: async (x) => { all.find((y) => y.id === x.id).hidden = false; },

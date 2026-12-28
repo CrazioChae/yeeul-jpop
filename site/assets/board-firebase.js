@@ -1,7 +1,8 @@
 import { LARGE, okPhoto, soon } from './board-read.js';
 import { dayNo } from './design.js';
 import { STAFF } from './letters.js';
-import { levelOf, limits, quota, trusted } from './limit.js';
+import { likeSaver } from './likes.js';
+import { levelOf, limits, quota, trusted, xpOf, xpToday } from './limit.js';
 import { booth, isOpen, line } from './spare.js';
 import { sweeper } from './sweep.js';
 // 게시판 로그인과 저장(Firebase). 읽기는 board-read.js가 합니다. 이용자가 동의 칸을 누르거나 전에 로그인한 적이 있을 때만 불러옵니다.
@@ -19,8 +20,9 @@ export async function connect(config, onUser) {
 
   const WAIT = 7 * 864e5; // 탈퇴하거나 가입한 뒤 다시 가입할 수 없는 기간. firestore.rules와 같아야 합니다.
   let blocked = false;
-  let record = {}; // 회원 기록에 적힌 출석 일수(days), 오늘의 좋아요(lDay, lN, lIds)와 글(pDay, pN). 오늘 남은 횟수를 저장소를 읽지 않고 알려 줍니다.
-  let me = null; // { uid, name, admin, seen, joined, days, nameAt, postAt, lvAt, mute, spare }
+  let record = {}; // 회원 기록에 적힌 경험치(xp)와 오늘의 출석(day), 좋아요(lDay, lN), 글(pDay, pN), 댓글(cDay, cN). 오늘 남은 횟수를 저장소를 읽지 않고 알려 줍니다.
+  let me = null; // { uid, name, admin, seen, joined, days, xp, nameAt, postAt, lvAt, mute, spare }
+  let likes = null, flushed = Promise.resolve(); // 내 좋아요를 적는 도구(likes.js)와, 어제까지 미룬 것을 적는 일
   const ref = (col, id) => F.doc(db, col, id);
   const own = () => auth.currentUser.uid;
   const now = F.serverTimestamp;
@@ -62,14 +64,23 @@ export async function connect(config, onUser) {
   };
 
   // 출석: 한국 날짜로 하루에 한 번 1을 더하고, 그날의 방문자 수도 함께 1 올립니다. 관리자는 방문자로 세지 않습니다. 기기의 날짜가 틀리면 저장소가 거절하고, 다음에 다시 셉니다.
+  // 적은 것({ gain, stamp })을 돌려주고, 이미 셌거나 적지 못했으면 null입니다.
   const attend = async (uid, x, admin) => {
-    const day = Number(dayNo()), days = x.days ?? 0, batch = F.writeBatch(db);
-    if (x.day >= day) return days;
-    // 등급이 오르는 날이면 그때를 함께 적습니다. 왼쪽 메뉴의 알림에 보입니다.
-    const up = levelOf(days + 1) > levelOf(days);
-    batch.update(ref('users', uid), { days: days + 1, day, ...(up && { lvAt: now() }) });
+    const day = Number(dayNo()), batch = F.writeBatch(db);
+    if (x.day >= day) return null;
+    const got = limit.attend(x);
+    batch.update(ref('users', uid), got.stamp);
     if (!admin) batch.set(ref('visits', String(day)), { n: F.increment(1) }, { merge: true });
-    try { await batch.commit(); if (up && me) me.lvAt = new Date(); return days + 1; } catch (e) { console.warn(e.code); return days; }
+    try { await batch.commit(); return got; } catch (e) { console.warn(e.code); return null; }
+  };
+  // 저장한 것을 이 화면의 내 기록에도 더합니다. 경험치를 얻었으면 게이지를 보이게 알립니다(side.js, xp.js).
+  const earn = ({ gain, stamp }) => {
+    record = { ...record, ...stamp };
+    me.xp = stamp.xp;
+    if (stamp.days) me.days = stamp.days;
+    if (stamp.lvAt) me.lvAt = new Date();
+    if (stamp.postAt) me.postAt = new Date();
+    if (gain) document.dispatchEvent(new CustomEvent('yeeul-xp', { detail: { from: stamp.xp - gain, to: stamp.xp, gain } }));
   };
   const minePosts = () => [F.where('uid', '==', me.uid), F.where('hidden', '==', false)];
   // 댓글에 그 글의 제목과 내 글인지를 붙입니다. 지웠거나 숨긴 글이면 제목이 없습니다.
@@ -91,7 +102,7 @@ export async function connect(config, onUser) {
     try {
       const key = await keyOf(u);
       const [user, ban, admin] = await within(Promise.all([F.getDoc(ref('users', u.uid)), F.getDoc(ref('bans', key)), F.getDoc(ref('admins', u.uid))]));
-      if (user.exists()) me = { uid: u.uid, name: user.data().name, admin: admin.exists(), seen: (user.data().seenAt ?? user.data().joinedAt)?.toMillis() ?? 0, joined: user.data().joinedAt.toDate(), nameAt: user.data().nameAt?.toDate() ?? null, postAt: user.data().postAt?.toDate() ?? null, days: user.data().days ?? 0, lvAt: user.data().lvAt?.toDate() ?? null, mute: user.data().mute ?? [] };
+      if (user.exists()) me = { uid: u.uid, name: user.data().name, admin: admin.exists(), seen: (user.data().seenAt ?? user.data().joinedAt)?.toMillis() ?? 0, joined: user.data().joinedAt.toDate(), nameAt: user.data().nameAt?.toDate() ?? null, postAt: user.data().postAt?.toDate() ?? null, days: user.data().days ?? 0, xp: xpOf(user.data()), lvAt: user.data().lvAt?.toDate() ?? null, mute: user.data().mute ?? [] };
       if (me && !user.data().key) await F.updateDoc(user.ref, { key });
       // 별명을 겹치지 않게 하기 전에 가입한 사람은 이때 별명을 맡아 둡니다.
       if (me) F.getDoc(nameRef(me.name)).then((d) => d.exists() || F.setDoc(d.ref, { uid: u.uid })).catch(() => {});
@@ -112,15 +123,23 @@ export async function connect(config, onUser) {
         }
         await Promise.all(past.map((d) => F.deleteDoc(d.ref)));
       }
-      if (me && !banned) { me.days = await attend(u.uid, user.data(), me.admin); record = { ...user.data(), days: me.days }; }
+      let came = null;
+      if (me && !banned) {
+        record = user.data();
+        came = await attend(u.uid, record, me.admin);
+        if (came) { record = { ...record, ...came.stamp }; Object.assign(me, { days: came.stamp.days, xp: came.stamp.xp, ...(came.stamp.lvAt && { lvAt: new Date() }) }); }
+        likes = likeSaver(F, db, limit, { uid: u.uid, admin: me.admin, earn: (got) => { if (me?.uid === u.uid) earn(got); } });
+        flushed = likes.flush().catch((e) => console.warn(e.message));
+      }
       onUser(banned ? { state: 'banned', until: stop === 'ever' ? null : stop, sent: 'appeal' in ban.data(), joined: user.exists() } : me ? { state: 'in', me } : { state: 'new' });
+      if (came && me) earn(came);
     } catch (e) {
       console.warn(e.code ?? e.message);
       let was = null;
       try { was = JSON.parse(localStorage.getItem('yeeul-me')); } catch { /* 저장소를 막아 둔 브라우저 */ }
       const got = await detour(u.uid, was?.name).catch((x) => { console.warn(x.message); return null; });
       if (!got || auth.currentUser?.uid !== u.uid) return onUser({ state: 'error' });
-      me = { uid: u.uid, ...got, spare: true, seen: Date.now(), joined: null, nameAt: null, postAt: null, days: Number(was?.days) || 0, lvAt: null, mute: [] };
+      me = { uid: u.uid, ...got, spare: true, seen: Date.now(), joined: null, nameAt: null, postAt: null, days: 0, xp: Number(xpOf(was)) || 0, lvAt: null, mute: [] };
       onUser({ state: 'in', me });
     }
   });
@@ -139,12 +158,17 @@ export async function connect(config, onUser) {
       // 확인하는 사이에 다른 사람이 먼저 쓴 별명이면 저장소가 거절합니다.
       try { await batch.commit(); } catch (e) { throw await taken(used, name, e); }
       const admin = (await F.getDoc(ref('admins', own()))).exists();
-      me = { uid: own(), name, admin, seen: Date.now(), joined: new Date(), nameAt: null, postAt: null, days: await attend(own(), {}, admin), lvAt: null, mute: [] };
-      record = { days: me.days };
+      const came = await attend(own(), {}, admin);
+      me = { uid: own(), name, admin, seen: Date.now(), joined: new Date(), nameAt: null, postAt: null, days: came?.stamp.days ?? 0, xp: came?.stamp.xp ?? 0, lvAt: null, mute: [] };
+      record = came?.stamp ?? {};
+      likes = likeSaver(F, db, limit, { uid: me.uid, admin, earn });
       onUser({ state: 'in', me });
+      if (came) earn(came);
     },
-    // 오늘 남은 좋아요와 글. 관리자는 제한이 없어 null입니다.
+    // 오늘 남은 좋아요, 글, 댓글. 관리자는 제한이 없어 null입니다.
     quota: () => (me.admin || room ? null : quota(record)),
+    // 오늘 모은 경험치. 저장소가 쉴 때는 알 수 없습니다.
+    today: () => (room ? null : xpToday(record)),
     // 비상 접수한 내 글과 댓글
     spared: () => room?.mine() ?? [],
     dropped: (id) => !!room?.dropped(id),
@@ -174,20 +198,20 @@ export async function connect(config, onUser) {
       const { parent, replyTo, to = [], title, body, tag, video, photos = [], thumb, lv } = x;
       const col = parent ? 'comments' : 'posts', t = Date.now();
       const id = `${String(parent ? t : 9999999999999 - t).padStart(13, '0')}${rand()}`;
-      let stamp;
-      try { stamp = await within(limit.write(me.uid, `${col}_${id}`, me.admin)); } catch (e) {
+      let got;
+      try { got = await within(limit.write(me.uid, `${col}_${id}`, me.admin)); } catch (e) {
         // 저장소가 쉬면 비상 통로로 보냅니다. 아직 아무것도 저장하지 않았으므로 같은 글이 두 번 올라가지 않습니다.
-        if (['noPost', 'gap', 'daily'].includes(e.message) || e.code === 'permission-denied' || !await detour(me.uid, me.name).catch(() => null)) throw e;
+        if (['noPost', 'noTalk', 'gap', 'daily'].includes(e.message) || e.code === 'permission-denied' || !await detour(me.uid, me.name).catch(() => null)) throw e;
         me.spare = true;
         return room.add(x);
       }
       const batch = F.writeBatch(db);
       batch.set(ref(col, id), { uid: me.uid, name: me.name, staff: me.admin, ...(lv && { lv }), ...(parent ? { parent, ...(replyTo && { replyTo }), ...(to.length && { to }) } : { board: 'user', title, tag, ...(video && { video }), ...(photos.length && { photos: photos.length, ...(thumb && { thumb: F.Bytes.fromUint8Array(thumb) }) }) }), body, createdAt: now(), hidden: false, reports: 0 });
       photos.forEach((x, i) => batch.set(ref('photos', `${id}_${i}`), { uid: me.uid, data: F.Bytes.fromUint8Array(x), createdAt: now() }));
-      batch.update(ref('users', me.uid), stamp);
+      batch.update(ref('users', me.uid), got.stamp);
       await batch.commit();
+      earn(got);
       if (photos.length) shots.set(id, photos.map((x) => URL.createObjectURL(new Blob([x], { type: 'image/jpeg' }))));
-      if (!parent) { me.postAt = new Date(); record = { ...record, pDay: stamp.pDay, pN: stamp.pN }; }
       return undefined;
     },
     // 협업 문의(contact)와 제보(tip). 한 사람이 종류마다 하루에 한 번 보냅니다. 관리자는 제한이 없습니다. 별명을 정하지 않아도 보낼 수 있습니다.
@@ -213,25 +237,13 @@ export async function connect(config, onUser) {
     hide: (x) => F.updateDoc(ref(x.col, x.id), { hidden: true }),
     revive: trash.restore,
     erase: trash.erase,
-    liked: async (x) => (await F.getDoc(ref('likes', `${x.id}_${me.uid}`))).exists(),
-    async like(x, on) {
-      const post = ref('posts', x.id), like = ref('likes', `${x.id}_${me.uid}`);
-      // 여러 사람이 동시에 눌러도 숫자가 맞게, 지금 숫자를 읽고 바꿉니다. 바뀐 숫자를 돌려줍니다.
-      const user = ref('users', me.uid);
-      if (on) limit.like(record, x.id, me.admin);
-      return F.runTransaction(db, async (tx) => {
-        const n = ((await tx.get(post)).data().likes ?? 0) + (on ? 1 : -1);
-        if (on) record = (await tx.get(user)).data();
-        if (on) tx.update(user, limit.like(record, x.id, me.admin));
-        if (on) tx.set(like, { uid: me.uid, createdAt: now() }); else tx.delete(like);
-        // likedAt은 글쓴이에게 알릴 때 씁니다. 자기 글에 누른 것은 알리지 않습니다.
-        tx.update(post, { likes: n, hot: n >= 3, ...(on && x.uid !== me.uid && { likedAt: now() }) }); // 3은 board.js의 HOT, firestore.rules와 같아야 합니다.
-        return n;
-      }).then((n) => { if (on) record = { ...record, ...limit.like(record, x.id, me.admin) }; return n; });
-    },
+    // 이 기기에만 적어 둔 내 좋아요. on은 마지막으로 누른 상태, shift는 저장된 좋아요 수와의 차이입니다. 없으면 undefined입니다.
+    heldLike: (id) => likes?.held(id),
+    liked: async (x) => { await flushed; return likes?.liked(x) ?? false; },
+    like: (x, on) => likes.like(x, on),
     // 글을 고치는 것도 글쓰기처럼 20초에 한 번입니다.
     async edit(x, { title, body, tag, cover }) {
-      const stamp = await limit.write(me.uid, `edit_${x.id}`, me.admin), batch = F.writeBatch(db);
+      const { stamp } = await limit.write(me.uid, `edit_${x.id}`, me.admin), batch = F.writeBatch(db);
       batch.update(ref('posts', x.id), { title, body, tag, editedAt: now(), ...(cover !== undefined && { cover: cover ?? F.deleteField() }) });
       batch.update(ref('users', me.uid), stamp);
       // 글을 연 뒤에 신고됐으면 저장소가 거절하므로, 그 까닭을 알립니다.
@@ -289,7 +301,7 @@ export async function connect(config, onUser) {
       return [
         ...talk.filter((x) => x.title).map((x) => ({ kind: kind(x), post: x.parent, name: x.name, text: x.body, at: x.at })),
         ...posts.filter((x) => x.likedAt && x.likes > 0).map((x) => ({ kind: 'like', post: x.id, likes: x.likes, text: x.title, at: x.likedAt.toDate() })),
-        ...(me.lvAt && levelOf(me.days) > 1 ? [{ kind: 'level', at: me.lvAt }] : []),
+        ...(me.lvAt && levelOf(me.xp) > 1 ? [{ kind: 'level', at: me.lvAt }] : []),
       ].filter((x) => wanted(x.kind)).sort((a, b) => b.at - a.at).map((x) => ({ ...x, fresh: x.at > me.seen }));
     },
     // 끈 알림의 목록을 저장합니다. 다른 기기에도 그대로 적용됩니다.
@@ -344,7 +356,7 @@ export async function connect(config, onUser) {
         for (const d of docs) {
           const batch = F.writeBatch(db);
           batch.delete(d.ref);
-          batch.update(ref('posts', d.id.slice(0, 21)), { likes: F.increment(-1) });
+          if (!d.data().off) batch.update(ref('posts', d.id.slice(0, 21)), { likes: F.increment(-1) });
           await batch.commit().catch(() => F.deleteDoc(d.ref)); // 글이 이미 지워졌으면 기록만 지웁니다.
         }
       }
@@ -363,6 +375,7 @@ export async function connect(config, onUser) {
         batch.set(ref('left', await keyOf(auth.currentUser)), { at: now(), name: user.data().name });
       }
       await batch.commit();
+      likes?.clear();
       // 비상 통로에 옮겨 둔 별명. 지우지 못해도 자동 실행이 명단을 새로 옮길 때 지워집니다.
       await spare?.('DELETE', `who/${own()}`).catch((e) => console.warn(e.message));
       await A.deleteUser(auth.currentUser);

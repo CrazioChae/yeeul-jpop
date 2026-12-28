@@ -41,7 +41,7 @@ function keep(n) {
   try { if (n === null) localStorage.removeItem(SAVED); else localStorage.setItem(SAVED, JSON.stringify({ n, at: Date.now() })); } catch { /* 저장소를 막아 둔 브라우저 */ }
 }
 function alertRow(x, me) {
-  const level = levelOf(me.days), text = x.kind === 'level' ? t('메뉴/등급 알림') : x.kind === 'like' ? t('메뉴/좋아요 알림') : `${x.name}${t(x.kind === 'reply' ? '메뉴/답글 알림' : '메뉴/댓글 알림')}`;
+  const level = levelOf(me.xp), text = x.kind === 'level' ? t('메뉴/등급 알림') : x.kind === 'like' ? t('메뉴/좋아요 알림') : `${x.name}${t(x.kind === 'reply' ? '메뉴/답글 알림' : '메뉴/댓글 알림')}`;
   const sub = x.kind === 'level' ? `Lv.${level} ${grades[level - 1].name}` : x.kind === 'like' ? `♥ ${x.likes} · ${x.text}` : x.text;
   return el('li', { className: x.fresh ? 'is-new' : '' }, el('a', { href: x.post ? `community.html?post=${x.post}` : 'me.html', className: 'side-al' },
     iconEl(x.kind === 'like' || x.kind === 'level' ? x.kind : 'inbox'),
@@ -87,6 +87,14 @@ const guest = () => {
     el('a', { href: 'me.html', className: 'btn btn-accent btn-sm side-login', textContent: t('메뉴/로그인') })));
 };
 
+// 별명과 등급, 경험치 게이지, 오늘 남은 횟수
+const cardOf = (me) => el('div', { className: 'side-profile' },
+  el('div', { className: 'side-who' },
+    el('span', { className: 'side-ava', textContent: [...me.name][0], ariaHidden: 'true' }),
+    el('div', {}, el('strong', {}, me.name, me.admin ? staffMark() : null), badge(levelOf(me.xp)))),
+  el('div', { className: 'side-att' }, ring(me.xp), el('div', { className: 'me-goal' }, ...goal(me.xp))),
+  quotaLine());
+
 function draw(u) {
   if (u.state === 'out') return guest();
   if (u.state !== 'in') {
@@ -96,14 +104,7 @@ function draw(u) {
   }
   const { me } = u;
   setTrigger(me);
-  quota = quotaLine();
-
-  const profile = el('div', { className: 'side-profile' },
-    el('div', { className: 'side-who' },
-      el('span', { className: 'side-ava', textContent: [...me.name][0], ariaHidden: 'true' }),
-      el('div', {}, el('strong', {}, me.name, me.admin ? staffMark() : null), badge(levelOf(me.days)))),
-    el('div', { className: 'side-att' }, ring(me.days), el('div', { className: 'me-goal' }, ...goal(me.days))),
-    quota);
+  card = cardOf(me);
 
   alertPill = el('span', { className: 'side-pill', hidden: true });
   alertList = el('ul', { className: 'side-al-list' }, alertNote('메뉴/불러오는 중'));
@@ -116,24 +117,25 @@ function draw(u) {
   const foot = el('div', { className: 'side-foot' },
     el('button', { type: 'button', className: 'side-link side-out', onclick: () => { dlg.close(); signOut(); } }, iconEl('out'), el('span', { textContent: t('메뉴/로그아웃') })));
 
-  box.replaceChildren(...[profile, alerts, menu, adminBox, foot].filter(Boolean));
+  box.replaceChildren(...[card, alerts, menu, adminBox, foot].filter(Boolean));
   now = me;
   if (dlg.open) drawAlerts(me);
   return undefined;
 }
 
-// 예전에 방문자 수와 문의 간격을 세려고 기기에 남긴 날짜입니다. 이제 쓰지 않으므로 지웁니다.
-try { for (const key of ['yeeul-visit', 'yeeul-contact']) localStorage.removeItem(key); } catch { /* 저장소를 막아 둔 브라우저 */ }
+// 예전에 방문자 수와 문의 간격, 지난번 등급을 기기에 남긴 것입니다. 이제 쓰지 않으므로 지웁니다.
+try { for (const key of ['yeeul-visit', 'yeeul-contact', 'yeeul-lv']) localStorage.removeItem(key); } catch { /* 저장소를 막아 둔 브라우저 */ }
 
-let watching = false, now = null, quota = null; // now는 메뉴에 그려 둔 회원, quota는 오늘 남은 횟수를 보이는 줄
+let watching = false, now = null, card = null; // now는 메뉴에 그려 둔 회원, card는 그 사람의 등급과 오늘 남은 횟수를 보이는 칸
+const refresh = () => { if (!alertList || !now) return; const next = cardOf(now); card.replaceWith(next); card = next; };
+// 경험치를 얻으면 게이지를 보입니다. 저장이 끝난 뒤에 board-firebase.js가 알립니다.
+document.addEventListener('yeeul-xp', ({ detail }) => { refresh(); import('./xp.js').then((m) => m.play(detail)).catch((e) => console.warn(e.message)); });
 function show() {
   dlg.showModal();
   btn.setAttribute('aria-expanded', 'true');
   if (watching) {
     if (!alertList || !now) return;
-    const line = quotaLine(); // 그사이 좋아요를 누르거나 글을 올렸을 수 있습니다.
-    quota.replaceWith(line);
-    quota = line;
+    refresh(); // 그사이 좋아요를 누르거나 글을 올렸을 수 있습니다.
     drawAlerts(now);
     return;
   }

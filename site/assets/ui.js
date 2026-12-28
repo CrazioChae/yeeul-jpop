@@ -4,8 +4,8 @@ export { levelOf } from './limit.js';
 export const $ = (s) => document.querySelector(s);
 const json = (id) => JSON.parse($(id)?.textContent ?? '{}');
 const { board = {} } = json('#page-text');
-export const { config = null, grades: names = [], prefix = '', t: MEMBER = {} } = json('#member-text');
-export const grades = GRADES.map((g, i) => ({ ...g, name: `${prefix} ${names[i]}` }));
+export const { config = null, grades: names = [], shorts = [], t: MEMBER = {} } = json('#member-text');
+export const grades = GRADES.map((g, i) => ({ ...g, name: names[i], short: shorts[i] })); // short는 경험치 게이지(xp.js) 안에 씁니다.
 export const { words = [] } = board;
 const TXT = { ...MEMBER, ...board.t };
 export const t = (key) => TXT[key] ?? key;
@@ -26,15 +26,18 @@ export const flag = (v) => { try { if (v === undefined) return localStorage.getI
 
 // 관리자 이름 옆의 파란 체크 표시. 관리자가 쓴 글인지는 firestore.rules가 확인해 저장합니다.
 export const staffMark = () => el('span', { className: 'staff-mark', role: 'img', ariaLabel: t('알림/운영자 표시'), title: t('알림/운영자 표시'), innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="m7 12.4 3.4 3.4L17.2 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' });
-// 등급 표시. 앞에 붙는 말(lv-pre)은 자리가 좁은 글 목록에서 숨깁니다.
-export const badge = (lv) => (names[lv - 1] ? el('span', { className: 'lv' }, `Lv.${lv} `, el('span', { className: 'lv-pre', textContent: `${prefix} ` }), names[lv - 1]) : null);
+export const badge = (lv) => (names[lv - 1] ? el('span', { className: 'lv', textContent: `Lv.${lv} ${names[lv - 1]}` }) : null);
+// 별명과 그 아래의 등급. 관리자는 등급 대신 별명 옆에 파란 체크가 붙습니다. 등급이 생기기 전에 쓴 글은 첫 등급으로 보입니다.
+export const nameTag = (x) => el('span', { className: 'who' }, el('span', { className: 'who-name' }, el('strong', { textContent: x.name }), x.staff ? staffMark() : null), x.staff ? null : badge(x.lv ?? 1));
+// 하루 한도 안내. 글에 있는 N을 이 사람의 하루 횟수로 바꿉니다.
+export const limitText = (key, max) => t(key).replace('(N', `(${max}`);
 
 /* 화면 아래에 잠깐 나오는 알림 */
 // 알림과 확인은 모두 여기로 보입니다. 화면에 자리가 없으면 만듭니다.
 const out = $('#board-out') ?? document.body.appendChild(el('div', { className: 'bd-toast', id: 'board-out', hidden: true, role: 'status', ariaLive: 'polite' }));
 let toastTimer = null;
 const ERROR_KEYS = new Set([
-  '알림/저장하지 못했을 때', '알림/하루 개수를 넘었을 때', '알림/오늘 글을 다 썼을 때', '알림/오늘 좋아요를 다 눌렀을 때', '알림/오늘 좋아요를 누른 글일 때', '알림/글 간격이 모자랄 때', '알림/글쓰기를 멈췄을 때', '알림/불러오지 못했을 때', '알림/로그인하지 못했을 때',
+  '알림/저장하지 못했을 때', '알림/하루 개수를 넘었을 때', '알림/오늘 글을 다 썼을 때', '알림/오늘 좋아요를 다 눌렀을 때', '알림/오늘 댓글을 다 썼을 때', '알림/글 간격이 모자랄 때', '알림/글쓰기를 멈췄을 때', '알림/불러오지 못했을 때', '알림/로그인하지 못했을 때',
   '알림/막을 단어가 있을 때', '알림/연락처가 있을 때', '알림/보이는 글자가 없을 때', '알림/내용이 너무 길 때', '알림/별명을 쓸 수 없을 때',
   '알림/별명이 겹칠 때', '알림/이미 신고했을 때', '알림/아직 제한할 수 없을 때',
   '알림/사진이 너무 많을 때', '알림/영상이 너무 많을 때', '알림/사진이 너무 클 때', '알림/사진을 열 수 없을 때',
@@ -90,10 +93,10 @@ export function ask(msg, yes = t('메뉴/확인'), { title = yes, danger = false
 }
 
 // 처리하는 동안 단추를 잠그고, 실패하면 알립니다.
-const KNOWN = { noPost: '알림/오늘 글을 다 썼을 때', noLike: '알림/오늘 좋아요를 다 눌렀을 때', daily: '알림/하루 개수를 넘었을 때', again: '알림/오늘 좋아요를 누른 글일 때', gap: '알림/글 간격이 모자랄 때', locked: '알림/글쓰기를 멈췄을 때', already: '알림/이미 신고했을 때', reported: '알림/신고된 글을 고치려 할 때', taken: '알림/별명이 겹칠 때', badName: '알림/별명을 쓸 수 없을 때', noPhoto: '알림/비상 접수에 사진이 있을 때', moved: '알림/비상 접수한 글을 지울 수 없을 때', closed: '알림/비상 접수가 멈췄을 때', full: '알림/비상 접수가 다 찼을 때', back: '알림/게시판이 돌아왔을 때', resting: '알림/게시판이 쉴 때', noKey: '알림/아직 제한할 수 없을 때', photoBig: '알림/사진이 너무 클 때', photoType: '알림/사진을 열 수 없을 때', partly: '회원/예전 글의 별명을 다 바꾸지 못했을 때' };
+const KNOWN = { noPost: '알림/오늘 글을 다 썼을 때', noLike: '알림/오늘 좋아요를 다 눌렀을 때', noTalk: '알림/오늘 댓글을 다 썼을 때', daily: '알림/하루 개수를 넘었을 때', gap: '알림/글 간격이 모자랄 때', locked: '알림/글쓰기를 멈췄을 때', already: '알림/이미 신고했을 때', reported: '알림/신고된 글을 고치려 할 때', taken: '알림/별명이 겹칠 때', badName: '알림/별명을 쓸 수 없을 때', noPhoto: '알림/비상 접수에 사진이 있을 때', moved: '알림/비상 접수한 글을 지울 수 없을 때', closed: '알림/비상 접수가 멈췄을 때', full: '알림/비상 접수가 다 찼을 때', back: '알림/게시판이 돌아왔을 때', resting: '알림/게시판이 쉴 때', noKey: '알림/아직 제한할 수 없을 때', photoBig: '알림/사진이 너무 클 때', photoType: '알림/사진을 열 수 없을 때', partly: '회원/예전 글의 별명을 다 바꾸지 못했을 때' };
 export function failed(e, fail = '알림/저장하지 못했을 때') {
   console.warn(e.code ?? e.message);
-  if (e.until) toast(`${t(KNOWN[e.message])} ${fmt.format(e.until)}`, { err: true }); else say(KNOWN[e.message] ?? fail);
+  if (e.max) toast(limitText(KNOWN[e.message], e.max), { err: true }); else if (e.until) toast(`${t(KNOWN[e.message])} ${fmt.format(e.until)}`, { err: true }); else say(KNOWN[e.message] ?? fail);
 }
 export async function run(btn, fn, fail) {
   if (btn.disabled) return;

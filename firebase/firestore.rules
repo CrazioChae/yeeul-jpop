@@ -57,12 +57,21 @@ service cloud.firestore {
     }
     // 말머리: 회원은 정해진 것만 씁니다. "공지"처럼 운영자가 쓴 글로 보이는 말머리를 막습니다. 문구/3-커뮤니티.md의 "말머리"와 같아야 합니다.
     function okTag(tag) { return len(tag, 10) && (tag in ['자유', '곡·영상', '공연', '질문', '정보'] || admin()); }
-    // 등급: 출석 일수(days)로만 정합니다. 출석은 하루에 1씩만 오르므로 등급을 속일 수 없습니다. 일수와 등급별 하루 횟수는 limit.js의 GRADES와 같아야 합니다.
-    function grade(days) { return days >= 365 ? 5 : days >= 100 ? 4 : days >= 30 ? 3 : days >= 7 ? 2 : 1; }
+    // 등급: 경험치(xp)로만 정합니다. 경험치는 출석, 글, 댓글, 좋아요를 저장할 때 정해진 만큼만 올릴 수 있어 등급을 속일 수 없습니다. 경험치와 등급별 하루 횟수는 limit.js의 GRADES와 같아야 합니다.
+    // 경험치를 두기 전에 가입한 사람은 출석 하루를 8로 바꿔 셉니다.
+    function xpOf(d) { return d.get('xp', d.get('days', 0) * 8); }
+    function grade(xp) { return xp >= 3000 ? 6 : xp >= 1600 ? 5 : xp >= 800 ? 4 : xp >= 240 ? 3 : xp >= 50 ? 2 : 1; }
     // 등급별 하루 횟수. 회원 기록을 고칠 때만 씁니다. list는 낮은 등급부터 적은 횟수입니다.
-    function quota(list) { return list[grade(resource.data.get('days', 0)) - 1]; }
+    function quota(list) { return list[grade(xpOf(resource.data)) - 1]; }
+    // 회원 기록의 경험치가 이번에 얻는 만큼(gain)만 올랐는지. 등급이 오른 때(lvAt)는 지금 시각으로만 적습니다.
+    function grown(gain) {
+      return request.resource.data.xp == xpOf(resource.data) + gain
+        && (!('lvAt' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.lvAt == request.time);
+    }
+    // 글이나 댓글을 이번에 정말 올렸는지. 올리지 않고 횟수만 적어 경험치를 얻지 못하게 합니다. 예약한 소식(관리자)은 쓴 때가 앞날입니다.
+    function made(col) { return getAfter(/databases/$(db)/documents/$(col)/$(request.resource.data.lastId.split('_')[1])).data.createdAt == request.time || admin(); }
     // 글에 붙는 등급 표시: 자기 등급보다 높게 적을 수 없습니다.
-    function okLevel(d) { return !('lv' in d) || (d.lv is int && d.lv >= 1 && d.lv <= grade(user().get('days', 0))); }
+    function okLevel(d) { return !('lv' in d) || (d.lv is int && d.lv >= 1 && d.lv <= grade(xpOf(user()))); }
 
     // 하루에 몇 번째인지. 날이 바뀌면 1부터 다시 셉니다. day와 n은 날짜와 숫자를 적는 칸의 이름입니다.
     function counted(day, n, max) {
@@ -90,7 +99,7 @@ service cloud.firestore {
     // 비상 접수한 글과 댓글(firebase/database.rules.json). 저장소가 돌아오면 자동 실행이 옮깁니다. 나흘 안에 쓴 것만, 쓴 회원의 지금 별명과 등급으로 받습니다. 번호의 시각도 쓴 때와 같아야 합니다.
     function moved(d, ms) {
       let u = get(/databases/$(db)/documents/users/$(d.uid)).data;
-      return robot() && d.name == u.name && d.lv == grade(u.get('days', 0)) && d.staff == exists(/databases/$(db)/documents/admins/$(d.uid)) && d.hidden is bool && d.reports == 0
+      return robot() && d.name == u.name && d.lv == grade(xpOf(u)) && d.staff == exists(/databases/$(db)/documents/admins/$(d.uid)) && d.hidden is bool && d.reports == 0
         && d.createdAt is timestamp && d.createdAt.toMillis() == ms && d.createdAt < request.time && d.createdAt > request.time - duration.value(4, 'd')
         && !(exists(/databases/$(db)/documents/bans/$(u.key)) && active(get(/databases/$(db)/documents/bans/$(u.key)).data));
     }
@@ -115,16 +124,18 @@ service cloud.firestore {
         && !exists(/databases/$(db)/documents/reports/$(col + '_' + id + '_' + me()))
         && existsAfter(/databases/$(db)/documents/reports/$(col + '_' + id + '_' + me()));
     }
-    // 좋아요: 한 사람이 글마다 한 번, 하루에 등급별 횟수까지. 취소했다가 같은 날 다시 누를 수 없습니다(users의 lIds). 자기 글에도 누를 수 있습니다. 좋아요 기록(likes)을 만들거나 지울 때만 숫자가 1씩 바뀝니다. hot은 인기 글을 찾는 표시이고, 3은 board.js의 HOT과 같아야 합니다.
+    // 좋아요: 한 사람이 글마다 한 번. 자기 글에도 누를 수 있습니다. 처음 누르는 글은 하루에 등급별 횟수까지입니다. 좋아요 기록(likes)이 켜지거나 꺼질 때만 숫자가 1씩 바뀌고, 같은 글의 기록은 하루에 한 번만 바꿀 수 있습니다. hot은 인기 글을 찾는 표시이고, 3은 board.js의 HOT과 같아야 합니다.
     function isLike(id) {
       let like = /databases/$(db)/documents/likes/$(id + '_' + me());
       let was = resource.data.get('likes', 0);
+      let first = !exists(like);
+      let on = !first && !get(like).data.get('off', false);
       return google() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'hot', 'likedAt'])
         // likedAt은 글쓴이에게 알릴 때 씁니다. 남의 글에 누를 때만 지금 시각으로 적습니다.
         && (!('likedAt' in request.resource.data.diff(resource.data).affectedKeys()) || (request.resource.data.likes == was + 1 && resource.data.uid != me() && request.resource.data.likedAt == request.time))
-        && ((request.resource.data.likes == was + 1 && request.resource.data.hot == (was + 1 >= 3) && resource.data.hidden == false && member() && !exists(like) && existsAfter(like)
-            && getAfter(/databases/$(db)/documents/users/$(me())).data.likeAt == request.time && getAfter(/databases/$(db)/documents/users/$(me())).data.likeId == id)
-          || (request.resource.data.likes == was - 1 && request.resource.data.hot in [was - 1 >= 3, resource.data.hot] && exists(like) && !existsAfter(like)));
+        && ((request.resource.data.likes == was + 1 && request.resource.data.hot == (was + 1 >= 3) && resource.data.hidden == false && member() && !on && getAfter(like).data.off == false
+            && (!first || (getAfter(/databases/$(db)/documents/users/$(me())).data.likeAt == request.time && getAfter(/databases/$(db)/documents/users/$(me())).data.likeId == id)))
+          || (request.resource.data.likes == was - 1 && request.resource.data.hot in [was - 1 >= 3, resource.data.hot] && on && (!existsAfter(like) || getAfter(like).data.off == true)));
     }
     // 글 고정: 관리자만
     function isPin() { return admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pin']) && request.resource.data.pin is bool; }
@@ -201,15 +212,20 @@ service cloud.firestore {
       allow delete: if admin() || (robot() && expired(get(post()).data));
     }
 
-    // 좋아요 기록: 문서 번호는 "글 번호_누른 사람"입니다. 누른 사람만 볼 수 있습니다. 글이 이미 지워졌으면 기록만 지웁니다.
+    // 좋아요 기록: 문서 번호는 "글 번호_누른 사람"입니다. 누른 사람만 볼 수 있습니다. 취소해도 지우지 않고 off로 바꿔, 다시 눌러도 처음으로 세지 않습니다. 탈퇴할 때만 지웁니다. day는 마지막으로 바꾼 날입니다. 글이 이미 지워졌으면 기록만 지웁니다.
     match /likes/{id} {
       function post() { return /databases/$(db)/documents/posts/$(id[0:21]); }
       allow get: if google() && id == id[0:21] + '_' + me();
       allow list: if google() && resource.data.uid == me() && small();
       allow create: if member() && id.matches('^[0-9]{13}[A-Za-z0-9]{8}_.+$') && id == id[0:21] + '_' + me()
-        && request.resource.data.keys().hasOnly(['uid', 'createdAt']) && request.resource.data.uid == me() && request.resource.data.createdAt == request.time
-        && getAfter(post()).data.likes == get(post()).data.get('likes', 0) + 1;
-      allow delete: if google() && resource.data.uid == me() && (!exists(post()) || getAfter(post()).data.likes == get(post()).data.likes - 1);
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt', 'day', 'off']) && request.resource.data.uid == me() && request.resource.data.createdAt == request.time
+        && request.resource.data.off == false && isToday(request.resource.data.day) && getAfter(post()).data.likes == get(post()).data.get('likes', 0) + 1;
+      // 취소하거나 다시 누르기: 같은 글에는 하루에 한 번. 글의 좋아요 수도 함께 바꿔야 합니다.
+      allow update: if google() && resource.data.uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['off', 'day'])
+        && request.resource.data.off is bool && request.resource.data.off != resource.data.get('off', false)
+        && isToday(request.resource.data.day) && resource.data.get('day', 0) < request.resource.data.day
+        && getAfter(post()).data.likes == get(post()).data.get('likes', 0) + (request.resource.data.off ? -1 : 1);
+      allow delete: if google() && resource.data.uid == me() && (!exists(post()) || resource.data.get('off', false) || getAfter(post()).data.likes == get(post()).data.likes - 1);
     }
 
     match /comments/{id} {
@@ -251,26 +267,30 @@ service cloud.firestore {
         && okName(request.resource.data.name)
         && request.resource.data.joinedAt == request.time && request.resource.data.lastAt == request.time;
       // 관리자는 아래의 횟수와 간격 제한을 받지 않습니다. 숫자는 limit.js와 같아야 합니다.
-      // 글, 댓글, 고치기: 20초에 하나, 하루 60개까지(가입하고 24시간 동안은 20개).
-      // 글은 한 시간에 하나, 하루에 등급별 개수까지이고, 올린 때(postAt)와 오늘 올린 수(pDay, pN)를 함께 적습니다.
+      // 글, 댓글, 고치기: 20초에 하나, 합쳐서 하루 100개까지(가입하고 24시간 동안은 20개).
+      // 글은 등급별 간격(분)과 하루 개수까지, 댓글은 등급별 하루 개수까지입니다. 글을 올린 때(postAt)와 오늘 올린 글(pDay, pN), 댓글(cDay, cN)의 수를 함께 적습니다.
+      // 경험치: 그날 첫 글은 3, 댓글은 두 개까지 1씩. 고치기에는 없습니다.
       allow update: if google() && uid == me()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastAt', 'lastId', 'wDay', 'wN', 'postAt', 'pDay', 'pN'])
-        && (request.resource.data.lastId.matches('^posts_.*')
-          ? request.resource.data.postAt == request.time && (admin() || ((!('postAt' in resource.data) || resource.data.postAt < request.time - duration.value(1, 'h')) && counted('pDay', 'pN', quota([1, 2, 3, 4, 5]))))
-          : !request.resource.data.diff(resource.data).affectedKeys().hasAny(['postAt', 'pDay', 'pN']))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastAt', 'lastId', 'wDay', 'wN', 'postAt', 'pDay', 'pN', 'cDay', 'cN', 'xp', 'lvAt'])
         && request.resource.data.lastAt == request.time && request.resource.data.lastId is string && request.resource.data.lastId.size() <= 40
-        && (admin() || (resource.data.lastAt < request.time - duration.value(20, 's') && counted('wDay', 'wN', resource.data.joinedAt > request.time - duration.value(1, 'd') ? 20 : 60)));
-      // 좋아요: 하루에 등급별 횟수까지, 같은 글에는 하루에 한 번. 거두는 것은 세지 않습니다. lIds는 오늘 누른 글이고, 날이 바뀌면 새로 적습니다.
-      function likedToday() { return resource.data.get('lDay', 0) == request.resource.data.lDay ? resource.data.get('lIds', []) : []; }
-      allow update: if member() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeAt', 'likeId', 'lDay', 'lN', 'lIds'])
+        && (request.resource.data.lastId.matches('^posts_.*')
+          ? !request.resource.data.diff(resource.data).affectedKeys().hasAny(['cDay', 'cN']) && request.resource.data.postAt == request.time && grown(request.resource.data.pN <= 1 ? 3 : 0) && made('posts')
+            && (admin() || ((!('postAt' in resource.data) || resource.data.postAt < request.time - duration.value(quota([60, 60, 30, 20, 10, 10]), 'm')) && counted('pDay', 'pN', quota([1, 2, 5, 10, 15, 20]))))
+          : !request.resource.data.diff(resource.data).affectedKeys().hasAny(['postAt', 'pDay', 'pN'])
+            && (request.resource.data.lastId.matches('^comments_.*')
+              ? grown(request.resource.data.cN <= 2 ? 1 : 0) && made('comments') && (admin() || counted('cDay', 'cN', quota([10, 15, 30, 40, 50, 60])))
+              : grown(0) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['cDay', 'cN'])))
+        && (admin() || (resource.data.lastAt < request.time - duration.value(20, 's') && counted('wDay', 'wN', resource.data.joinedAt > request.time - duration.value(1, 'd') ? 20 : 100)));
+      // 처음 누르는 글의 좋아요: 하루에 등급별 횟수까지. 취소와 다시 누르기는 세지 않습니다. 경험치는 하루 두 번까지 1씩입니다.
+      allow update: if member() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeAt', 'likeId', 'lDay', 'lN', 'xp', 'lvAt'])
         && request.resource.data.likeAt == request.time && request.resource.data.likeId is string && request.resource.data.likeId.size() == 21
-        && (admin() || (counted('lDay', 'lN', quota([5, 10, 15, 20, 25])) && !(request.resource.data.likeId in likedToday()) && request.resource.data.lIds == likedToday().concat([request.resource.data.likeId])));
+        && getAfter(/databases/$(db)/documents/likes/$(request.resource.data.likeId + '_' + me())).data.createdAt == request.time
+        && grown(request.resource.data.lN <= 2 ? 1 : 0) && (admin() || counted('lDay', 'lN', quota([3, 5, 7, 10, 15, 20])));
       // 신고: 하루 10번까지
       allow update: if member() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reportAt', 'reportId', 'rDay', 'rN'])
         && request.resource.data.reportAt == request.time && request.resource.data.reportId is string && request.resource.data.reportId.size() <= 100 && (admin() || counted('rDay', 'rN', 10));
-      // 출석: 하루에 한 번 1씩만 올립니다. 등급이 오르는 날에는 그때(lvAt)를 함께 적습니다.
-      allow update: if google() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['days', 'day', 'lvAt'])
-        && (!('lvAt' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.lvAt == request.time)
+      // 출석: 하루에 한 번 1씩만 올리고 경험치 8을 더합니다.
+      allow update: if google() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['days', 'day', 'xp', 'lvAt']) && grown(8)
         && isToday(request.resource.data.day) && resource.data.get('day', 0) < request.resource.data.day && request.resource.data.days == resource.data.get('days', 0) + 1;
       // 끈 알림: 정해진 네 가지만, 하루 30번까지
       allow update: if google() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mute', 'mDay', 'mN'])
