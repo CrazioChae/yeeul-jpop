@@ -9,7 +9,7 @@ export const xpText = (xp) => { const next = grades[levelOf(xp)]; return next ? 
 // 다음 등급까지 얼마나 왔는지 보이는 둥근 게이지. 가장 높은 등급이면 꽉 찹니다.
 export function ring(xp) {
   const text = xpText(xp), [have, need] = text.split('/'), value = el('strong', { textContent: have });
-  value.style.fontSize = `${Math.min(15, 72 / have.length)}px`;
+  value.style.fontSize = `${Math.min(15, 66 / have.length)}px`;
   const box = el('div', { className: 'ring', role: 'img', ariaLabel: `${t('회원/경험치')} ${text}`, innerHTML: '<svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-bg" cx="32" cy="32" r="26"/><circle class="ring-fg" cx="32" cy="32" r="26"/></svg>' },
     el('div', { className: 'ring-in' }, value, el('small', { textContent: need ? `/${need}` : 'XP' })));
   const line = box.querySelector('.ring-fg').style;

@@ -123,9 +123,11 @@ function drawMe(me) {
   view.replaceChildren(el('div', { className: 'me-card' },
     el('div', { className: 'me-hero' },
       el('div', { className: 'me-top' }, el('span', { className: 'me-ava', textContent: [...me.name][0], ariaHidden: 'true' }), el('div', {}, el('h2', {}, me.name, me.admin ? staffMark() : null), badge(levelOf(me.xp)))),
-      el('dl', { className: 'me-stats' }, stat('회원/가입일', dayFmt.format(me.joined)), stat('회원/출석 일수', `${me.days}일`), stat('회원/쓴 글', posts)),
-      el('div', { className: 'me-grade' }, ring(me.xp), el('div', { className: 'me-goal' }, ...goal(me.xp), button(t('회원/등급 안내 보기'), () => gradeGuide(me.xp), 'bd-link')))),
-    quotaLine(),
+      el('dl', { className: 'me-stats' }, stat('회원/가입일', dayFmt.format(me.joined)), stat('회원/출석 일수', `${me.days}일`), stat('회원/쓴 글', posts))),
+    // 등급과 일일 퀘스트는 나란히, 같은 높이로 둡니다.
+    el('div', { className: 'me-xp' },
+      el('div', { className: 'me-grade' }, ring(me.xp), el('div', { className: 'me-goal' }, ...goal(me.xp), button(t('회원/등급 안내 보기'), () => gradeGuide(me.xp), 'bd-link'))),
+      quotaLine()),
     el('nav', { className: 'me-nav', ariaLabel: t('메뉴/내 정보') }, ...Object.entries(GROUPS).map(([key, ids]) => el('div', { className: 'me-tabs', role: 'group', ariaLabel: t(key) }, el('span', { textContent: t(key), ariaHidden: 'true' }), ...tabs.filter((b) => ids.includes(b.value))))),
     stage));
   pick(fromHash() || 'posts');
