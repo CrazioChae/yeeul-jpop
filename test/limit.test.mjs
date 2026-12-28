@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { people } from '../site/assets/visits.js';
 import { readFile } from 'node:fs/promises';
-import { DAILY, GIVE, GRADES, PAID, levelOf, limits, nextPost, nth, quota, trusted, writeMax, xpOf, xpToday } from '../site/assets/limit.js';
+import { DAILY, GIVE, GRADES, PAID, levelOf, limits, nextPost, nth, quests, quota, trusted, writeMax, xpOf } from '../site/assets/limit.js';
 import { heldLikes } from '../site/assets/likes.js';
 import { dayNo } from '../site/assets/design.js';
 
@@ -71,8 +71,10 @@ test('하루에 경험치를 15까지 주고, 등급이 오르면 그때를 적�
   for (let i = 0; i < 2; i++) take(await s().write('u', 'posts_1').catch(() => ({ gain: 0, stamp: {} })));
   assert.equal(x.lvAt, 'now', '51이 되면 두 번째 등급');
   for (let i = 0; i < 4; i++) { take(await s().write('u', 'comments_1')); take(s().like(x, 'a')); }
-  assert.deepEqual([sum, x.xp, xpToday(x)], [15, 55, { got: 15, max: 15 }]);
-  assert.deepEqual(xpToday({ day: day - 1, lDay: day, lN: 1 }), { got: 1, max: 15 });
+  assert.deepEqual([sum, x.xp], [15, 55]);
+  assert.deepEqual(quests(x), [{ kind: 'day', n: 1, max: 1, xp: 8 }, { kind: 'post', n: 1, max: 1, xp: 3 }, { kind: 'like', n: 2, max: 2, xp: 2 }, { kind: 'talk', n: 2, max: 2, xp: 2 }], '다 하면 모두 완료이고, 더 해도 넘지 않는다');
+  assert.deepEqual(quests({ day: day - 1, pDay: day - 1, pN: 1, lDay: day, lN: 1 }).map((q) => q.n), [0, 0, 1, 0], '날이 바뀌면 처음부터 다시 한다');
+  assert.equal(quests().reduce((all, q) => all + q.xp, 0), 15);
 });
 test('관리자는 간격과 하루 개수의 제한을 받지 않는다', async () => {
   const x = { joinedAt: old, xp: 9, postAt: when(Date.now()), wDay: day, wN: 500, pDay: day, pN: 500, cDay: day, cN: 500, lDay: day, lN: 500, rDay: day, rN: 500 }, s = store(x);

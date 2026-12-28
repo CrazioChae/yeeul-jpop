@@ -87,7 +87,7 @@ const guest = () => {
     el('a', { href: 'me.html', className: 'btn btn-accent btn-sm side-login', textContent: t('메뉴/로그인') })));
 };
 
-// 별명과 등급, 경험치 게이지, 오늘 남은 횟수
+// 별명과 등급, 경험치 게이지, 일일 퀘스트, 오늘 남은 횟수
 const cardOf = (me) => el('div', { className: 'side-profile' },
   el('div', { className: 'side-who' },
     el('span', { className: 'side-ava', textContent: [...me.name][0], ariaHidden: 'true' }),
@@ -126,7 +126,7 @@ function draw(u) {
 // 예전에 방문자 수와 문의 간격, 지난번 등급을 기기에 남긴 것입니다. 이제 쓰지 않으므로 지웁니다.
 try { for (const key of ['yeeul-visit', 'yeeul-contact', 'yeeul-lv']) localStorage.removeItem(key); } catch { /* 저장소를 막아 둔 브라우저 */ }
 
-let watching = false, now = null, card = null; // now는 메뉴에 그려 둔 회원, card는 그 사람의 등급과 오늘 남은 횟수를 보이는 칸
+let watching = false, now = null, card = null; // now는 메뉴에 그려 둔 회원, card는 그 사람의 등급과 일일 퀘스트, 오늘 남은 횟수를 보이는 칸
 const refresh = () => { if (!alertList || !now) return; const next = cardOf(now); card.replaceWith(next); card = next; };
 // 경험치를 얻으면 게이지를 보입니다. 저장이 끝난 뒤에 board-firebase.js가 알립니다.
 document.addEventListener('yeeul-xp', ({ detail }) => { refresh(); import('./xp.js').then((m) => m.play(detail)).catch((e) => console.warn(e.message)); });

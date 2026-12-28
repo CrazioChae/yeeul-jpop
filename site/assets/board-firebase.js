@@ -2,7 +2,7 @@ import { LARGE, okPhoto, soon } from './board-read.js';
 import { dayNo } from './design.js';
 import { STAFF } from './letters.js';
 import { likeSaver } from './likes.js';
-import { levelOf, limits, quota, trusted, xpOf, xpToday } from './limit.js';
+import { levelOf, limits, quests, quota, trusted, xpOf } from './limit.js';
 import { booth, isOpen, line } from './spare.js';
 import { sweeper } from './sweep.js';
 // 게시판 로그인과 저장(Firebase). 읽기는 board-read.js가 합니다. 이용자가 동의 칸을 누르거나 전에 로그인한 적이 있을 때만 불러옵니다.
@@ -167,8 +167,8 @@ export async function connect(config, onUser) {
     },
     // 오늘 남은 좋아요, 글, 댓글. 관리자는 제한이 없어 null입니다.
     quota: () => (me.admin || room ? null : quota(record)),
-    // 오늘 모은 경험치. 저장소가 쉴 때는 알 수 없습니다.
-    today: () => (room ? null : xpToday(record)),
+    // 일일 퀘스트. 저장소가 쉴 때는 알 수 없습니다.
+    quests: () => (room ? null : quests(record)),
     // 비상 접수한 내 글과 댓글
     spared: () => room?.mine() ?? [],
     dropped: (id) => !!room?.dropped(id),

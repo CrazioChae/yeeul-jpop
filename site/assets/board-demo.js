@@ -1,7 +1,7 @@
 // 내 컴퓨터에서 게시판 모양을 볼 때만 씁니다. 저장하지 않고, 공개한 홈페이지에서는 불러오지 않습니다.
 // 관리자로 보입니다. 회원 화면을 보려면 localStorage의 yeeul-demo에 경험치(예: 128)를 적고 다시 엽니다.
 import { heldLikes } from './likes.js';
-import { limits, quota, xpToday } from './limit.js';
+import { limits, quests, quota } from './limit.js';
 export async function connect(_, onUser) {
   const xp = Number(localStorage.getItem('yeeul-demo') ?? NaN), old = new Date(Date.now() - 40 * 864e5);
   const me = { uid: 'me', name: '', admin: Number.isNaN(xp), joined: old, days: 4, xp: xp || 0, nameAt: null, postAt: null, mute: [] };
@@ -57,7 +57,7 @@ export async function connect(_, onUser) {
     rename: async (name) => { me.name = name; all.forEach((x) => { if (x.uid === 'me') x.name = name; }); },
     news: async () => [],
     quota: () => (me.admin ? null : quota(record)),
-    today: () => xpToday(record),
+    quests: () => quests(record),
     alerts: async () => [
       { kind: 'reply', post: '2', name: '예을이팬', text: '저도 그 노래 좋아해요!', at: new Date(Date.now() - 6e5), fresh: true }, { kind: 'like', post: '1', likes: 4, text: '견본 글입니다', at: new Date(Date.now() - 36e5), fresh: true },
       { kind: 'level', at: new Date(Date.now() - 864e5) }, { kind: 'comment', post: '1', name: '견본 이용자 2', text: '견본 댓글입니다.', at: new Date(Date.now() - 2 * 864e5) },

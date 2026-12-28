@@ -27,13 +27,10 @@ export function quota(x) {
   const g = GRADES[levelOf(xpOf(x)) - 1], day = today();
   return Object.fromEntries(Object.entries(KEYS).map(([k, keys]) => [k, { left: Math.max(0, g[k] + 1 - nth(x, day, ...keys)), max: g[k] }]));
 }
-// 오늘 모은 경험치와 하루에 모을 수 있는 경험치
-export function xpToday(x) {
-  const day = today(), kinds = Object.entries(PAID);
-  return {
-    got: (x?.day === day ? GIVE.day : 0) + kinds.reduce((sum, [k, n]) => sum + GIVE[k] * Math.min(n, nth(x, day, ...KEYS[k]) - 1), 0),
-    max: GIVE.day + kinds.reduce((sum, [k, n]) => sum + GIVE[k] * n, 0),
-  };
+// 일일 퀘스트. 오늘 경험치를 얻은 횟수(n)와 하루에 얻을 수 있는 횟수(max), 다 하면 얻는 경험치(xp)입니다. x는 회원 기록입니다.
+export function quests(x) {
+  const day = today(), one = (kind, n, max) => ({ kind, n: Math.min(n, max), max, xp: GIVE[kind] * max });
+  return [one('day', x?.day === day ? 1 : 0, 1), ...['post', 'like', 'talk'].map((k) => one(k, nth(x, day, ...KEYS[k]) - 1, PAID[k]))];
 }
 // 다음 글을 쓸 수 있는 때. 지금 쓸 수 있으면 null입니다. at은 마지막으로 글을 올린 때, gap은 등급마다 기다리는 분입니다.
 export const nextPost = (at, gap = GRADES[0].gap, now = Date.now()) => (at && at.getTime() + gap * 6e4 > now ? new Date(at.getTime() + gap * 6e4) : null);
