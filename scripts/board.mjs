@@ -163,7 +163,7 @@ export function files({ comments: said, older: past, ...all }) {
 export function past([x, comments, search]) {
   if (!x?.posts || !comments) return null;
   const near = new Set(x.posts.map((y) => y.id));
-  // 숨긴 글의 빈 자리를 sync가 만드는 차례(J-POP 듣는 사람들, 소식, 저마다 번호 순)대로 되돌려 놓습니다. 차례가 다르면 바뀐 것이 없어도 다시 배포합니다.
+  // 숨긴 글의 빈 자리를 sync가 만드는 차례(제이팝 듣는 사람들, 소식, 저마다 번호 순)대로 되돌려 놓습니다. 차례가 다르면 바뀐 것이 없어도 다시 배포합니다.
   const back = (list, xs) => { const lost = (x.gone ?? []).filter((y) => y.list === list).map(({ list: _, ...y }) => ({ ...y, gone: true })); return lost.length ? [...xs, ...lost].sort((a, b) => (a.board === b.board ? (a.id < b.id ? -1 : 1) : a.board === 'user' ? -1 : 1)) : xs; };
   return { at: x.at, design: x.design, posts: back('posts', x.posts), pins: x.pins, back: x.back, comments: back('comments', comments), older: search && back('older', search.filter((y) => !near.has(y.id))) };
 }
