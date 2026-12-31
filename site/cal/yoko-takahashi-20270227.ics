@@ -1,0 +1,18 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//YeEul JPOP//KO
+BEGIN:VEVENT
+UID:yoko-takahashi-20270227@yeeul-jpop
+DTSTAMP:20261231T000000Z
+DTSTART:20270227T090000Z
+DTEND:20270227T110000Z
+SUMMARY:타카하시 요코 첫 단독 내한 공연 에반게리온 라
+ 이브 투어 - Nocturne -
+LOCATION:이화여자대학교 대강당\, 서울
+DESCRIPTION:타카하시 요코 (Yoko Takahashi)\n오후 6시 시작\nhttp
+ s://ticket.melon.com/performance/index.htm?prodId=214384\n끝나는 시
+ 각은 확인되지 않아 시작부터 2시간으로 넣었습니다. 
+ 일정이 바뀌어도 내 캘린더에는 반영되지 않으니 공식 
+ 공지를 확인해 주세요.
+END:VEVENT
+END:VCALENDAR

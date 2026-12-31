@@ -1,0 +1,16 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//YeEul JPOP//KO
+BEGIN:VEVENT
+UID:cho-tokimeki-sendenbu-20270306@yeeul-jpop
+DTSTAMP:20261231T000000Z
+DTSTART;VALUE=DATE:20270306
+DTEND;VALUE=DATE:20270307
+SUMMARY:TOKISEN ASIA TOUR 2027 FOREVER WITH YOU
+LOCATION:YES24 원더로크홀\, 서울
+DESCRIPTION:초토키메키♡선전부 (Cho Tokimeki♡Sendenbu)\n시작 
+ 시간과 예매 일정은 아직 발표되지 않음\nhttps://toki-sen.c
+ om/contents/1134966\n일정이 바뀌어도 내 캘린더에는 반영되
+ 지 않으니 공식 공지를 확인해 주세요.
+END:VEVENT
+END:VCALENDAR

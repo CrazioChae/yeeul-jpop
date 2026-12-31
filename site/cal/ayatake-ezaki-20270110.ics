@@ -1,0 +1,17 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//YeEul JPOP//KO
+BEGIN:VEVENT
+UID:ayatake-ezaki-20270110@yeeul-jpop
+DTSTAMP:20261231T000000Z
+DTSTART:20270110T090000Z
+DTEND:20270110T110000Z
+SUMMARY:strangers club vol.8 - 에자키 아야타케 & 전진희
+LOCATION:서보아트스페이스 보이드 홀\, 서울
+DESCRIPTION:에자키 아야타케 (Ayatake Ezaki)\n오후 6시 시작 · 
+ 전진희 합동 공연\nhttps://ticket.melon.com/performance/index.htm?p
+ rodId=214550\n끝나는 시각은 확인되지 않아 시작부터 2시
+ 간으로 넣었습니다. 일정이 바뀌어도 내 캘린더에는 반
+ 영되지 않으니 공식 공지를 확인해 주세요.
+END:VEVENT
+END:VCALENDAR

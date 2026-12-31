@@ -1,0 +1,17 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//YeEul JPOP//KO
+BEGIN:VEVENT
+UID:umamusume-20270313@yeeul-jpop
+DTSTAMP:20261231T000000Z
+DTSTART;VALUE=DATE:20270313
+DTEND;VALUE=DATE:20270315
+SUMMARY:우마무스메 프리티 더비 7th EVENT WORLD TOUR 「THE STAGE
+ 」 서울
+LOCATION:고려대학교 화정체육관\, 서울
+DESCRIPTION:우마무스메 프리티 더비\n오후 6시 시작 · 성우
+  17명 출연\nhttps://ticket.melon.com/performance/index.htm?prodId=2145
+ 03\n일정이 바뀌어도 내 캘린더에는 반영되지 않으니 공
+ 식 공지를 확인해 주세요.
+END:VEVENT
+END:VCALENDAR

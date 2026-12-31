@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-25T04:29:05.064Z",
+  "updatedAt": "2026-12-31T06:15:26.949Z",
   "schemaNote": "내한 공연 항목 예시: { id, artist, title, startDate: 'YYYY-MM-DD', endDate: 'YYYY-MM-DD', venue, city, ticketDate: 'YYYY-MM-DD', ticketUrl, note, source: 아티스트·주최사 공식 공지, checkedAt }",
   "concerts": [
     {
@@ -1555,10 +1555,10 @@
       "city": "서울",
       "venue": "고척스카이돔",
       "ticketDate": "2026-06-17",
-      "ticketUrl": "https://ticket.melon.com/csoon/detail.htm?csoonId=12366",
+      "ticketUrl": "https://ticket.melon.com/performance/index.htm?prodId=213396",
       "note": "오후 6시 시작",
       "source": "https://hehn.fujiikaze.com/pwt/",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-31"
     },
     {
       "id": "kurayamisaka-20270109",
@@ -1571,7 +1571,7 @@
       "ticketUrl": "https://ticket.yes24.com/Perf/60147",
       "note": "오후 6시 30분 시작 · 파란노을 합동 공연. 아티스트 공식 사이트에 매진으로 표시됨",
       "source": "https://kurayamisaka.com/live/",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-31"
     },
     {
       "id": "oyamada-sohei-20270110",
@@ -1581,8 +1581,21 @@
       "city": "서울",
       "venue": "KT&G 상상마당 홍대 라이브홀",
       "ticketUrl": "https://www.ticketlink.co.kr/product/67336",
+      "note": "오후 5시 시작",
       "source": "https://highjinkx.com/aosaka",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-31"
+    },
+    {
+      "id": "ayatake-ezaki-20270110",
+      "artist": "에자키 아야타케 (Ayatake Ezaki)",
+      "title": "strangers club vol.8 - 에자키 아야타케 & 전진희",
+      "startDate": "2027-01-10",
+      "city": "서울",
+      "venue": "서보아트스페이스 보이드 홀",
+      "ticketUrl": "https://ticket.melon.com/performance/index.htm?prodId=214550",
+      "note": "오후 6시 시작 · 전진희 합동 공연",
+      "source": "https://kopis.or.kr/por/db/pblprfr/pblprfrView.do?mt20Id=PF309313",
+      "checkedAt": "2026-12-31"
     },
     {
       "id": "lovely-summer-chan-20270111",
@@ -1593,7 +1606,7 @@
       "venue": "KT&G 상상마당 홍대 라이브홀",
       "ticketUrl": "https://ticket.melon.com/performance/index.htm?prodId=214118",
       "note": "오후 8시 시작 · 이십사일 함께 출연",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-31"
     },
     {
       "id": "kenshi-yonezu-20270114",
@@ -1606,7 +1619,7 @@
       "ticketUrl": "https://nol.yanolja.com/ticket/products/26015024",
       "note": "오후 7시 30분 시작 · 1월 16~17일에도 공연",
       "source": "https://reissuerecords.net/2026/10/22/kenshi-yonezu-2026-2027-world-tour-ghost/",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-31"
     },
     {
       "id": "kenshi-yonezu-20270116",
@@ -1620,7 +1633,7 @@
       "ticketUrl": "https://nol.yanolja.com/ticket/products/26015024",
       "note": "오후 7시 시작",
       "source": "https://reissuerecords.net/2026/10/22/kenshi-yonezu-2026-2027-world-tour-ghost/",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-31"
     },
     {
       "id": "runidre-20270116",
@@ -1631,7 +1644,7 @@
       "venue": "큐브컨벤션센터",
       "ticketUrl": "https://ticket.melon.com/performance/index.htm?prodId=214040",
       "note": "오후 3시 시작",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-31"
     },
     {
       "id": "co-shu-nie-20270116",
@@ -1643,7 +1656,7 @@
       "ticketDate": "2026-11-26",
       "ticketUrl": "https://ticket.29cm.co.kr/catalog/4387663",
       "note": "오후 6시 시작",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-31"
     },
     {
       "id": "cutie-street-20270123",
@@ -1654,7 +1667,7 @@
       "venue": "킨텍스 HALL 9A",
       "ticketUrl": "https://ticket.melon.com/performance/index.htm?prodId=213705",
       "note": "오후 6시 시작",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-31"
     },
     {
       "id": "hump-back-20270123",
@@ -1666,7 +1679,7 @@
       "ticketUrl": "https://ticket.yes24.com/Perf/60207",
       "note": "오후 6시 시작",
       "source": "https://humpback.jp/contents/1073598",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-31"
     },
     {
       "id": "toshiki-soejima-20270123",
@@ -1677,7 +1690,7 @@
       "venue": "마포아트센터 아트홀맥",
       "ticketUrl": "https://nol.yanolja.com/ticket/products/26016824",
       "note": "오후 6시 시작",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-31"
     },
     {
       "id": "cho-q-may-20270123",
@@ -1688,7 +1701,21 @@
       "venue": "YES24 원더로크홀",
       "ticketUrl": "https://ticket.melon.com/performance/index.htm?prodId=214199",
       "note": "오후 7시 시작",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-31"
+    },
+    {
+      "id": "kimchikura-anisama-20270123",
+      "artist": "김치쿠라 × 애니사마",
+      "title": "KIMCHIKURA × ANISAMA SEOUL 2027",
+      "startDate": "2027-01-23",
+      "endDate": "2027-01-24",
+      "city": "서울",
+      "venue": "블루스퀘어 우리WON뱅킹홀",
+      "ticketDate": "2026-11-18",
+      "ticketUrl": "https://nol.yanolja.com/ticket/products/26016535",
+      "note": "오후 4시 시작 · CHiCO with HoneyWorks(이틀 모두), BURNOUT SYNDROMES(23일), RAISE A SUILEN·스즈키 코노미(24일) 등 출연",
+      "source": "https://isekaijoucho.kamitsubaki.jp/contents/1121770",
+      "checkedAt": "2026-12-31"
     },
     {
       "id": "kanekoayano-20270127",
@@ -1698,10 +1725,10 @@
       "city": "서울",
       "venue": "무신사 개러지",
       "ticketDate": "2026-12-17",
-      "ticketUrl": "https://kanekoayano.net/live/9537/",
+      "ticketUrl": "https://nol.yanolja.com/ticket/products/26017705",
       "note": "오후 8시 시작",
       "source": "https://kanekoayano.net/live/9537/",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-31"
     },
     {
       "id": "nanaoakari-20270130",
@@ -1712,7 +1739,7 @@
       "venue": "YES24 라이브홀",
       "ticketUrl": "https://ticket.yes24.com/Perf/60411",
       "note": "오후 6시 시작",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-31"
     },
     {
       "id": "idolish7-20270213",
@@ -1723,7 +1750,7 @@
       "venue": "고려대학교 화정체육관",
       "ticketUrl": "https://ticket.melon.com/performance/index.htm?prodId=214447",
       "note": "오후 2시, 오후 7시 시작",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-31"
     },
     {
       "id": "indigo-la-end-20270213",
@@ -1736,7 +1763,7 @@
       "ticketUrl": "https://ticket.yes24.com/Perf/60869",
       "note": "오후 6시 시작",
       "source": "https://indigolaend.com/live/1437/",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-31"
     },
     {
       "id": "chevon-20270220",
@@ -1747,7 +1774,7 @@
       "venue": "YES24 라이브홀",
       "ticketUrl": "https://ticket.yes24.com/Perf/61610",
       "note": "오후 6시 시작 · 쏜애플 합동 공연",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-31"
     },
     {
       "id": "eir-aoi-20270221",
@@ -1759,7 +1786,7 @@
       "ticketUrl": "https://ticket.yes24.com/Perf/61659",
       "note": "오후 6시 시작",
       "source": "https://aoieir.jp/en/live-en/eir-aoi-live-tour-2026-2027-unbound-seoul-concert-confirmed/",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-31"
     },
     {
       "id": "shinsei-kamattechan-20270221",
@@ -1770,7 +1797,7 @@
       "venue": "YES24 라이브홀",
       "ticketUrl": "https://ticket.melon.com/performance/index.htm?prodId=214468",
       "note": "오후 7시 시작",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-31"
     },
     {
       "id": "koresawa-20270227",
@@ -1781,7 +1808,46 @@
       "venue": "YES24 원더로크홀",
       "ticketUrl": "https://ticket.melon.com/performance/index.htm?prodId=214074",
       "note": "오후 6시 시작",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-31"
+    },
+    {
+      "id": "yoko-takahashi-20270227",
+      "artist": "타카하시 요코 (Yoko Takahashi)",
+      "title": "타카하시 요코 첫 단독 내한 공연 에반게리온 라이브 투어 - Nocturne -",
+      "startDate": "2027-02-27",
+      "city": "서울",
+      "venue": "이화여자대학교 대강당",
+      "ticketDate": "2026-11-26",
+      "ticketUrl": "https://ticket.melon.com/performance/index.htm?prodId=214384",
+      "note": "오후 6시 시작",
+      "source": "https://kopis.or.kr/por/db/pblprfr/pblprfrView.do?mt20Id=PF307661",
+      "checkedAt": "2026-12-31"
+    },
+    {
+      "id": "cho-tokimeki-sendenbu-20270306",
+      "artist": "초토키메키♡선전부 (Cho Tokimeki♡Sendenbu)",
+      "title": "TOKISEN ASIA TOUR 2027 FOREVER WITH YOU",
+      "startDate": "2027-03-06",
+      "city": "서울",
+      "venue": "YES24 원더로크홀",
+      "ticketUrl": "https://toki-sen.com/contents/1134966",
+      "note": "시작 시간과 예매 일정은 아직 발표되지 않음",
+      "source": "https://toki-sen.com/contents/1134966",
+      "checkedAt": "2026-12-31"
+    },
+    {
+      "id": "umamusume-20270313",
+      "artist": "우마무스메 프리티 더비",
+      "title": "우마무스메 프리티 더비 7th EVENT WORLD TOUR 「THE STAGE」 서울",
+      "startDate": "2027-03-13",
+      "endDate": "2027-03-14",
+      "city": "서울",
+      "venue": "고려대학교 화정체육관",
+      "ticketDate": "2026-12-17",
+      "ticketUrl": "https://ticket.melon.com/performance/index.htm?prodId=214503",
+      "note": "오후 6시 시작 · 성우 17명 출연",
+      "source": "https://ts7th.umamusume.jp/en/seoul/",
+      "checkedAt": "2026-12-31"
     },
     {
       "id": "necry-talkie-20270327",
@@ -1793,7 +1859,7 @@
       "ticketUrl": "https://nol.yanolja.com/ticket/products/26015072",
       "note": "오후 5시 시작",
       "source": "https://necrytalkie.jp/live.html",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-31"
     },
     {
       "id": "minami-20270327",
@@ -1805,7 +1871,7 @@
       "venue": "YES24 라이브홀",
       "ticketUrl": "https://ticket.yes24.com/Perf/61530",
       "note": "오후 6시 시작",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-31"
     },
     {
       "id": "the-oral-cigarettes-20270403",
@@ -1817,7 +1883,7 @@
       "ticketUrl": "https://ticket.yes24.com/Perf/61287",
       "note": "오후 6시 시작",
       "source": "https://theoralcigarettes.com/news/detail/3317",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-31"
     },
     {
       "id": "yoasobi-20270417",
@@ -1830,7 +1896,7 @@
       "ticketUrl": "https://ticket.melon.com/performance/index.htm?prodId=214279",
       "note": "오후 7시 30분 시작",
       "source": "https://www.yoasobi-music.jp/live/",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-31"
     },
     {
       "id": "kessoku-band-20270508",
@@ -1840,10 +1906,10 @@
       "city": "고양",
       "venue": "킨텍스 1·2홀",
       "ticketDate": "2026-12-10",
-      "ticketUrl": "https://ticket.melon.com/csoon/detail.htm?csoonId=13451",
+      "ticketUrl": "https://ticket.melon.com/performance/index.htm?prodId=214483",
       "note": "오후 7시 시작",
       "source": "https://bocchi.rocks/kessokuband/schedule/asiatour/",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-31"
     },
     {
       "id": "rubens-20270515",
@@ -1855,7 +1921,7 @@
       "ticketUrl": "https://rubens.jp/news/rubens.jp-news-livetour-osmo",
       "note": "시작 시간과 예매 일정은 아직 발표되지 않음",
       "source": "https://rubens.jp/news/rubens.jp-news-livetour-osmo",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-31"
     },
     {
       "id": "asian-kung-fu-generation-20270522",
@@ -1866,7 +1932,7 @@
       "venue": "킨텍스 HALL 10",
       "ticketUrl": "https://ticket.melon.com/performance/index.htm?prodId=214339",
       "note": "오후 6시 시작",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-31"
     }
   ]
 }

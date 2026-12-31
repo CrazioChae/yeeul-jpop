@@ -809,7 +809,6 @@ dialog.tall .dlg-frame { aspect-ratio: 9 / 16; }
 .cal-item .cal-venue { font-size: var(--t-sm); color: var(--ink-soft); margin-top: 4px; }
 .cal-item h4 a { display: block; color: inherit; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .cal-item h4 a:hover, .cal-go { color: var(--accent-text); }
-.cal-go { display: inline-block; }
 
 .cal-add { margin-top: 10px; }
 .cal-add summary {

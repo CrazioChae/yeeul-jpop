@@ -1,0 +1,17 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//YeEul JPOP//KO
+BEGIN:VEVENT
+UID:kimchikura-anisama-20270123@yeeul-jpop
+DTSTAMP:20261231T000000Z
+DTSTART;VALUE=DATE:20270123
+DTEND;VALUE=DATE:20270125
+SUMMARY:KIMCHIKURA × ANISAMA SEOUL 2027
+LOCATION:블루스퀘어 우리WON뱅킹홀\, 서울
+DESCRIPTION:김치쿠라 × 애니사마\n오후 4시 시작 · CHiCO with
+  HoneyWorks(이틀 모두)\, BURNOUT SYNDROMES(23일)\, RAISE A SUILEN·
+ 스즈키 코노미(24일) 등 출연\nhttps://nol.yanolja.com/ticket/pro
+ ducts/26016535\n일정이 바뀌어도 내 캘린더에는 반영되지 
+ 않으니 공식 공지를 확인해 주세요.
+END:VEVENT
+END:VCALENDAR
