@@ -82,6 +82,9 @@ export async function connect(config, onUser) {
     if (stamp.postAt) me.postAt = new Date();
     if (gain) document.dispatchEvent(new CustomEvent('yeeul-xp', { detail: { from: stamp.xp - gain, to: stamp.xp, gain } }));
   };
+  // 한 사람이 쓴 글이나 댓글. 새것부터 n개씩 나옵니다. 글 번호는 최신순, 댓글 번호는 시각순입니다. off이면 숨긴 것과 삭제한 것이고, 관리자만 볼 수 있습니다.
+  const wrote = (uid, col, after, n, off = false) => rows(col, F.where('uid', '==', uid), F.where('hidden', '==', off), F.orderBy(F.documentId(), col === 'posts' ? 'asc' : 'desc'), ...(after ? [F.startAfter(after)] : []), F.limit(n));
+  const leftOf = async (uid) => (await F.getDocs(F.query(F.collection(db, 'left'), F.where('uid', '==', uid), F.limit(1)))).docs[0];
   const minePosts = () => [F.where('uid', '==', me.uid), F.where('hidden', '==', false)];
   // 댓글에 그 글의 제목과 내 글인지를 붙입니다. 지웠거나 숨긴 글이면 제목이 없습니다.
   const titled = async (xs) => {
@@ -121,7 +124,8 @@ export async function connect(config, onUser) {
           await A.deleteUser(u).catch(() => A.signOut(auth));
           return undefined;
         }
-        await Promise.all(past.map((d) => F.deleteDoc(d.ref)));
+        // 탈퇴한 기록은 30일 보관합니다. 규칙(firestore.rules의 over)이 아직 받지 않으면 그대로 둡니다.
+        await Promise.all(past.map((d) => F.deleteDoc(d.ref).catch((e) => { if (d.ref.parent.id !== 'left') throw e; })));
       }
       let came = null;
       if (me && !banned) {
@@ -255,10 +259,25 @@ export async function connect(config, onUser) {
     retag: (x, tag) => F.updateDoc(ref('posts', x.id), { tag }),
     pin: (x, on) => F.updateDoc(ref('posts', x.id), { pin: on }),
     count: async (col) => (await F.getCountFromServer(F.query(F.collection(db, col), ...minePosts(), F.limit(100)))).data().count,
-    // 내가 쓴 글이나 댓글. 새것부터 20개씩 나옵니다. 글 번호는 최신순, 댓글 번호는 시각순입니다.
-    async mine(col, after) {
-      const xs = await rows(col, ...minePosts(), F.orderBy(F.documentId(), col === 'posts' ? 'asc' : 'desc'), ...(after ? [F.startAfter(after)] : []), F.limit(20));
-      return { items: col === 'posts' ? xs : await titled(xs), last: xs.at(-1)?.id, more: xs.length === 20 };
+    mine: (col, after) => store.wrote(me.uid, col, after, 20),
+    // 별명을 누르면 나오는 창(member.js)에 씁니다. 다른 사람에게도 보이는 글과 댓글만 나옵니다.
+    async wrote(uid, col, after, n = 10) {
+      const xs = await wrote(uid, col, after, n);
+      return { items: col === 'posts' ? xs : await titled(xs), last: xs.at(-1)?.id, more: xs.length === n };
+    },
+    // 별명으로 계정 번호를 찾습니다. 홈페이지 파일에서 읽은 글에는 번호가 없습니다.
+    uidOf: async (name) => (await F.getDoc(nameRef(name))).data()?.uid ?? null,
+    // 관리자: 한 사람의 숨긴 글과 삭제한 글. next로 이어서 읽습니다.
+    async wiped(uid, next = {}) {
+      const got = await Promise.all(['posts', 'comments'].map((col) => (next[col] === null ? [] : wrote(uid, col, next[col], 10, true))));
+      const [posts, comments] = got.map((xs) => (xs.length === 10 ? xs.at(-1).id : null));
+      return { items: got.flat().filter((x) => !x.booked).map((x) => ({ ...x, ...(x.gone && { goneAt: x.goneAt.toDate() }) })).sort((a, b) => b.at - a.at), next: posts || comments ? { posts, comments } : null };
+    },
+    // 관리자: 이 사람의 지금 별명과 등급, 탈퇴한 때(left), 이용 제한(stop: 끝나는 때, 영구 제한이면 'ever'). key가 없으면 제한할 수 없습니다.
+    async member(uid) {
+      const [user, boss] = await Promise.all(['users', 'admins'].map((col) => F.getDoc(ref(col, uid)))), u = user.data(), gone = u ? null : (await leftOf(uid));
+      const key = u?.key ?? gone?.id, ban = key && (await F.getDoc(ref('bans', key))).data(), until = ban && (ban.until?.toDate() ?? 'ever');
+      return { uid, key, name: u?.name ?? gone?.data().name, lv: u && levelOf(xpOf(u)), staff: boss.exists(), left: gone?.data().at.toDate() ?? null, away: !u, stop: until === 'ever' || until > new Date() ? until : null };
     },
     // 별명을 바꾸고, 이미 쓴 글과 댓글의 별명도 바꿉니다. 같은 별명이면 예전 글에 남은 전 별명만 바꿉니다.
     async rename(name) {
@@ -334,12 +353,13 @@ export async function connect(config, onUser) {
     restore: (x) => F.updateDoc(ref(x.col, x.id), { hidden: false, reports: 0, valid: 0 }),
     // days가 0이면 영구 제한입니다. 이미 제한한 사람이면 새 기간으로 바꾸고, 전에 보낸 제보는 지워집니다.
     async ban(x, days) {
-      const key = (await F.getDoc(ref('users', x.uid))).data()?.key;
+      // 탈퇴한 사람은 30일 보관하는 탈퇴 기록에서 찾습니다.
+      const here = (await F.getDoc(ref('users', x.uid))).data()?.key, key = here ?? (await leftOf(x.uid))?.id;
       if (!key) throw new Error('noKey');
       const until = days && Date.now() + days * 864e5;
       await F.setDoc(ref('bans', key), { at: now(), name: x.name, ...(until && { until: F.Timestamp.fromMillis(until) }) });
       // 비상 글쓰기도 막습니다. 실패하면 관리자 페이지의 "이용 제한"을 열 때 맞춥니다.
-      await spare?.('PUT', `stop/${x.uid}`, { k: key, until: until || 0 }).catch((e) => console.warn(e.message));
+      if (here) await spare?.('PUT', `stop/${x.uid}`, { k: key, until: until || 0 }).catch((e) => console.warn(e.message));
     },
     // 관리자가 한 회원의 글과 댓글을 모두 삭제합니다.
     sweep: (x) => trash.member(x.uid, 'admin'),
@@ -372,7 +392,7 @@ export async function connect(config, onUser) {
         const name = await F.getDoc(nameRef(user.data().name));
         if (name.exists() && name.data().uid === own()) batch.delete(name.ref);
         batch.delete(user.ref);
-        batch.set(ref('left', await keyOf(auth.currentUser)), { at: now(), name: user.data().name });
+        batch.set(ref('left', await keyOf(auth.currentUser)), { at: now(), name: user.data().name, uid: own() });
       }
       await batch.commit();
       likes?.clear();
@@ -383,6 +403,6 @@ export async function connect(config, onUser) {
   };
   for (const key of ['join', 'add', 'edit', 'like', 'rename', 'report']) store[key] = guarded(store[key]);
   // 비상 통로에서는 글과 댓글만 씁니다. 나머지는 저장소가 돌아온 뒤에 할 수 있습니다.
-  for (const key of ['edit', 'like', 'rename', 'report', 'mute', 'alerts', 'news', 'inbox', 'mine', 'count', 'hidden', 'gone', 'hide', 'leave']) { const fn = store[key]; store[key] = async (...args) => { if (room) throw new Error('resting'); return fn(...args); }; }
+  for (const key of ['edit', 'like', 'rename', 'report', 'mute', 'alerts', 'news', 'inbox', 'mine', 'wrote', 'wiped', 'member', 'count', 'hidden', 'gone', 'hide', 'leave']) { const fn = store[key]; store[key] = async (...args) => { if (room) throw new Error('resting'); return fn(...args); }; }
   return store;
 }

@@ -35,8 +35,10 @@ export async function connect(config, onUser) {
     };
   };
 
-  // 처리방침에 적은 대로 7일이 지난 탈퇴 기록(left)과 가입 기록(joins), 하루가 지난 문의 횟수 기록(gate), 90일이 지난 신고 기록(reports)을 지웁니다.
+  // 처리방침에 적은 대로 30일이 지난 탈퇴 기록(left)과 7일이 지난 가입 기록(joins), 하루가 지난 문의 횟수 기록(gate), 90일이 지난 신고 기록(reports)을 지웁니다.
   const clean = async (col, days, field = 'at') => { const b = F.writeBatch(db); (await F.getDocs(F.query(F.collection(db, col), F.where(field, '<', F.Timestamp.fromMillis(Date.now() - days * 864e5)), F.limit(100)))).forEach((d) => b.delete(d.ref)); await b.commit(); };
+  // 계정 번호(uid)가 없는 탈퇴 기록은 7일만 보관한다고 알리던 때의 것이라 7일 뒤에 지웁니다. 2027년 1월 10일부터는 모두 30일이므로 이 줄을 빼도 됩니다.
+  const cleanOld = async () => { const b = F.writeBatch(db); (await F.getDocs(F.query(F.collection(db, 'left'), F.where('at', '<', F.Timestamp.fromMillis(Date.now() - 7 * 864e5)), F.limit(100)))).docs.filter((d) => !d.data().uid).forEach((d) => b.delete(d.ref)); await b.commit(); };
 
   // 예약한 소식. 정한 시각이 지난 것은 보이게 하고, 남은 것을 먼저 올라갈 것부터 돌려줍니다. 보통은 자동 실행(scripts/board.mjs)이 먼저 보이게 합니다.
   const booked = async () => {
@@ -67,7 +69,7 @@ export async function connect(config, onUser) {
     if (!u) return onUser({ state: 'out' });
     try {
       const ok = (await Promise.race([F.getDoc(F.doc(db, 'admins', u.uid)), new Promise((_, no) => { setTimeout(() => no(new Error('slow')), 12000); })])).exists();
-      if (ok) { for (const [col, days, field] of [['left', 7], ['joins', 7], ['gate', 1], ['reports', 90, 'createdAt']]) clean(col, days, field).catch(() => {}); booked().catch(() => {}); }
+      if (ok) { cleanOld().catch(() => {}); for (const [col, days, field] of [['left', 30], ['joins', 7], ['gate', 1], ['reports', 90, 'createdAt']]) clean(col, days, field).catch(() => {}); booked().catch(() => {}); }
       onUser({ state: ok ? 'in' : 'denied', email: u.email, uid: u.uid });
     } catch (e) {
       console.warn(e.code ?? e.message);
@@ -85,7 +87,7 @@ export async function connect(config, onUser) {
     })),
     contacts: inbox('contacts'),
     tips: inbox('tips'),
-    // 신고된 글과 댓글. 신고가 많은 것부터 보입니다. 삭제한 것은 커뮤니티의 "숨긴 글"에서 봅니다.
+    // 신고된 글과 댓글. 신고가 많은 것부터 보입니다. 삭제한 것은 커뮤니티의 "숨긴·삭제한 글"에서 봅니다.
     flagged: async () => (await Promise.all(['posts', 'comments'].map((name) => F.getDocs(F.query(F.collection(db, name), F.where('reports', '>', 0), F.orderBy('reports', 'desc'), F.limit(50))))))
       .flatMap(({ docs }, i) => docs.map((d) => ({ id: d.id, col: ['posts', 'comments'][i], ...d.data(), at: d.data().createdAt.toDate() }))).filter((x) => !x.gone).sort((a, b) => b.reports - a.reports || b.at - a.at),
     // 신고한 사람. 나중에 신고한 사람부터 보입니다. 앞의 x.reports명이 지금 남은 신고이고, 나머지(old)는 전에 신고를 지운 뒤에도 기록이 남은 것입니다. n은 최근 90일 동안 신고한 횟수입니다.
@@ -123,8 +125,8 @@ export async function connect(config, onUser) {
       if (spare) quiet(mirror(now));
       return now;
     },
-    // 최근 7일 안에 탈퇴한 사람. 다시 가입하지 못하게 블랙(영구 제한)으로 등록할 수 있습니다.
-    lefts: async () => (await F.getDocs(F.query(F.collection(db, 'left'), F.where('at', '>', F.Timestamp.fromMillis(Date.now() - 7 * 864e5)), F.orderBy('at', 'desc'), F.limit(100)))).docs.map((d) => ({ key: d.id, name: d.data().name ?? '', at: d.data().at.toDate() })),
+    // 최근 30일 안에 탈퇴한 사람. 삭제한 글을 보고, 다시 가입하지 못하게 블랙(영구 제한)으로 등록할 수 있습니다.
+    lefts: async () => (await F.getDocs(F.query(F.collection(db, 'left'), F.where('at', '>', F.Timestamp.fromMillis(Date.now() - 30 * 864e5)), F.orderBy('at', 'desc'), F.limit(100)))).docs.map((d) => ({ key: d.id, uid: d.data().uid, name: d.data().name ?? '', at: d.data().at.toDate() })),
     black: (x) => F.setDoc(F.doc(db, 'bans', x.key), { at: F.serverTimestamp(), name: x.name }),
     async unban(key) {
       await F.deleteDoc(F.doc(db, 'bans', key));

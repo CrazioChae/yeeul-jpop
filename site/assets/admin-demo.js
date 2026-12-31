@@ -20,7 +20,7 @@ export async function connect(_, onUser) {
     { id: '2', topic: '번역·자막 오류 제보', link: '', note: '견본 제보입니다. 두 번째 줄 번역을 확인해 주세요.', state: 'done', at: ago(50) },
   ]);
   let flagged = [
-    { id: '9', col: 'posts', name: '견본 이용자 3', title: '신고된 견본 글', body: '견본 글입니다.', reports: 3, hidden: true, at: ago(9) },
+    { id: '9', col: 'posts', name: '견본 이용자 3', uid: 'c', title: '신고된 견본 글', body: '견본 글입니다.', reports: 3, hidden: true, at: ago(9) },
     { id: '8', col: 'comments', parent: '7', name: '견본 이용자 4', body: '신고된 견본 댓글입니다.', reports: 1, hidden: false, at: ago(12) },
   ];
   let bad = [{ id: '6', col: 'posts', name: '견본 이용자 5', title: '사진을 볼 수 없는 견본 글', body: '견본 글입니다.', photos: 1, hidden: false, at: ago(7) }];
@@ -58,7 +58,7 @@ export async function connect(_, onUser) {
     locked: async () => lockedAt,
     lock: async () => { lockedAt = new Date(); },
     unlock: async () => { lockedAt = null; },
-    lefts: async () => [{ key: 'c', name: '견본 탈퇴자', at: ago(20) }],
+    lefts: async () => [{ key: 'c', uid: 'e', name: '견본 탈퇴자', at: ago(20) }],
     black: async (x) => { bans = [{ ...x, at: new Date(), until: null, appeal: '' }, ...bans]; },
     visits: async () => [...Array(30)].map((_, i) => ({ day: Math.floor((Date.now() + 324e5) / 864e5) - 29 + i, n: i < 4 ? null : i === 29 ? 12 : 18 + ((i * 17) % 29) })),
   };

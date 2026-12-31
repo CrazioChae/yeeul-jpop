@@ -28,7 +28,12 @@ export const flag = (v) => { try { if (v === undefined) return localStorage.getI
 export const staffMark = () => el('span', { className: 'staff-mark', role: 'img', ariaLabel: t('알림/운영자 표시'), title: t('알림/운영자 표시'), innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="m7 12.4 3.4 3.4L17.2 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' });
 export const badge = (lv) => (names[lv - 1] ? el('span', { className: 'lv', textContent: `Lv.${lv} ${names[lv - 1]}` }) : null);
 // 별명과 그 아래의 등급. 관리자는 등급 대신 별명 옆에 파란 체크가 붙습니다. 등급이 생기기 전에 쓴 글은 첫 등급으로 보입니다.
-export const nameTag = (x) => el('span', { className: 'who' }, el('span', { className: 'who-name' }, el('strong', { textContent: x.name }), x.staff ? staffMark() : null), x.staff ? null : badge(x.lv ?? 1));
+// open이 있으면 별명을 눌러 그 사람이 쓴 글을 볼 수 있습니다(member.js). 글 제목 줄 안에 있어도 글이 펼쳐지지 않게 합니다.
+export function nameTag(x, open) {
+  const name = el('strong', { textContent: x.name });
+  const press = open && el('button', { type: 'button', className: 'who-btn', title: t('버튼/쓴 글 보기'), ariaHasPopup: 'dialog', onclick: (e) => { e.preventDefault(); e.stopPropagation(); open(x); } }, name);
+  return el('span', { className: 'who' }, el('span', { className: 'who-name' }, press || name, x.staff ? staffMark() : null), x.staff ? null : badge(x.lv ?? 1));
+}
 // 하루 한도 안내. 글에 있는 N을 이 사람의 하루 횟수로 바꿉니다.
 export const limitText = (key, max) => t(key).replace('(N', `(${max}`);
 
@@ -64,6 +69,9 @@ export function toast(msg, { err = false, cancel = false, icon = err ? '!' : can
     ...(act ? [el('button', { type: 'button', className: 'bd-toast-act', textContent: act[0], onclick: () => { toast(''); act[1](); } })] : []),
     el('button', { type: 'button', className: 'bd-toast-x', ariaLabel: t('메뉴/알림 닫기'), textContent: '✕', onclick: () => toast('') }),
   );
+  // 창이 열려 있으면 흐려진 화면 뒤에 가리지 않게 그 창 안에 보입니다.
+  const over = [...document.querySelectorAll('dialog.bd-modal[open]')].at(-1) ?? document.body;
+  if (out.parentElement !== over) over.append(out);
   out.hidden = false;
   requestAnimationFrame(() => out.classList.add('is-show'));
   if (!stay) toastTimer = setTimeout(() => toast(''), Math.max(2600, msg.length * 130, act ? 7000 : 0)); // 긴 안내는 읽을 시간을 더 둡니다.
@@ -75,7 +83,7 @@ export const say = (key) => toast(key && t(key), { err: ERROR_KEYS.has(key), can
 export function modal(title, body, foot, onclose) {
   toast('');
   const head = el('h2', { className: 'bm-head', id: 'bm-title', textContent: title });
-  const dlg = el('dialog', { className: 'bd-modal', onclick: (e) => { if (e.target === dlg) dlg.close(); }, onclose: () => { dlg.remove(); onclose?.(); } },
+  const dlg = el('dialog', { className: 'bd-modal', onclick: (e) => { if (e.target === dlg) dlg.close(); }, onclose: () => { if (dlg.contains(out)) document.body.append(out); dlg.remove(); onclose?.(); } },
     head, el('div', { className: 'bm-body' }, ...body), el('div', { className: 'bm-foot' }, ...foot));
   dlg.setAttribute('aria-labelledby', 'bm-title');
   document.body.append(dlg);

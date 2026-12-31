@@ -30,6 +30,12 @@ export function filed() {
     words,
     async search(board) { const near = await all('posts', board); return await hasOlder(board) ? [...near, ...await far(near, board)] : near; },
     count: async (id) => (await get('board')).talk[id] ?? 0,
+    // 한 사람이 쓴 글이나 댓글. 파일에는 회원 번호가 없어 별명으로 찾습니다. after는 앞에서 본 개수입니다.
+    async by(name, col, after = 0, n = 10) {
+      const near = [...new Map([...await all('posts'), ...await all('pins')].map((x) => [x.id, x])).values()], posts = [...near, ...await far(near).catch(() => [])], titles = new Map(posts.map((x) => [x.id, x.title]));
+      const xs = (col === 'posts' ? posts : (await get('board-talk')).map(item('comments')).map((x) => ({ ...x, title: titles.get(x.parent) }))).filter((x) => x.name === name).sort((a, b) => b.at - a.at);
+      return { items: xs.slice(after, after + n), last: after + n, more: xs.length > after + n };
+    },
     photos: pictures,
     comments: async (id) => (await get('board-talk')).filter((x) => x.parent === id).map(item('comments')),
   };

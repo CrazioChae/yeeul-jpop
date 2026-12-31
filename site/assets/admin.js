@@ -304,6 +304,10 @@ function reporters(x) {
   return { open, node: el('div', { className: 'ad-told' }, el('h3', { className: 'ad-label', textContent: t('칸 이름/신고한 사람') }), list) };
 }
 
+// 커뮤니티에서 그 사람이 쓴 글과 삭제한 글을 봅니다(member.js).
+const writer = (x) => x.uid && el('a', { className: 'btn btn-ghost', href: `community.html#member=${x.uid}`, target: '_blank', rel: 'noopener', textContent: t('버튼/쓴 글 보기') });
+const toWiped = () => el('a', { className: 'btn btn-ghost', href: 'community.html#hidden', target: '_blank', rel: 'noopener', textContent: t('버튼/삭제한 글 보기') });
+
 /* 협업 문의 */
 async function contacts(live) {
   if (!store) return main.replaceChildren(empty('화면 위쪽/켜지 않았을 때'));
@@ -346,17 +350,18 @@ async function tips(live) {
     const hide = button('숨기기', async () => await sure('숨기기 확인', '숨기기', { red: true }) && run(hide, async () => { await store.hide(x); state.hidden = false; hide.hidden = see.hidden = true; say('글을 숨긴 뒤'); }), RED);
     const see = el('a', { className: 'btn btn-ghost', href: `community.html?post=${x.col === 'posts' ? x.id : x.parent}`, target: '_blank', rel: 'noopener', textContent: t('버튼/글 보기') });
     hide.hidden = see.hidden = x.hidden;
+    const by = writer(x);
     const told = reporters(x);
     const node = line([el('span', { className: 'ad-state', dataset: { state: 'new' }, textContent: `${t('칸 이름/신고 수')} ${x.reports}` }), state], x.title || x.body.split('\n')[0].slice(0, 60), `${t(`칸 이름/${x.col === 'posts' ? '글' : '댓글'}`)} · ${x.name}`, x.at, [
       el('p', { className: 'ad-body', textContent: noSpots(x.body, x.photos) }),
-      told.node, el('div', { className: 'btn-row' }, see, clear, hide)], 'ad-flag');
+      told.node, el('div', { className: 'btn-row' }, see, by, clear, hide)], 'ad-flag');
     node.addEventListener('toggle', () => node.open && told.open());
     node.words = () => `${x.name} ${x.title ?? ''} ${x.body}`;
     return node;
   }));
   sync();
   main.replaceChildren(part('칸 이름/받은 제보', got.countNode, got.nodes, { acts: [seek.node, got.chips] }),
-    part('칸 이름/신고된 글', countNode, [strip('화면 위쪽/제보 안내'), ...pages(list, seek).nodes], { sub: true }), ...badBox(bad, seek));
+    part('칸 이름/신고된 글', countNode, [strip('화면 위쪽/제보 안내'), ...pages(list, seek).nodes], { sub: true, acts: [toWiped()] }), ...badBox(bad, seek));
   return undefined;
 }
 
@@ -414,13 +419,13 @@ async function bans(live) {
     const black = button('블랙 등록', async () => await sure('블랙 확인', '블랙 등록', { who: x.name || x.key, red: true }) && run(black, async () => { await store.black(x); await bans(live); say('블랙으로 등록한 뒤'); }), RED);
     const node = el('div', { className: 'ad-row ad-left-row' },
       names(x.name || x.key, `${t('칸 이름/탈퇴한 때')} · ${fmt.format(x.at)}`),
-      black);
+      el('div', { className: 'btn-row' }, writer(x), black));
     node.words = () => `${x.name} ${x.key}`;
     return node;
   });
   main.replaceChildren(
     part('버튼/이용 제한', countNode, [seek.found, strip('화면 위쪽/이용 제한 안내'), ...pages(list, seek).nodes], { acts: [seek.node] }),
-    part('칸 이름/최근 탈퇴', badgeCount(left.length), pages(el('div', { className: 'ad-list' }, ...(left.length ? left : [empty('알림/탈퇴한 사람이 없을 때')])), seek).nodes, { sub: true }),
+    part('칸 이름/최근 탈퇴', badgeCount(left.length), pages(el('div', { className: 'ad-list' }, ...(left.length ? left : [empty('알림/탈퇴한 사람이 없을 때')])), seek).nodes, { sub: true, acts: [toWiped()] }),
     lockBox(lockedAt));
   return undefined;
 }

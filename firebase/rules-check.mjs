@@ -71,7 +71,7 @@ const leave = (uid, name, { user = true, key = true, left = user, id = leftId(ui
   const db = as(uid), b = F.writeBatch(db);
   if (user) b.delete(F.doc(db, 'users', uid));
   if (key) b.delete(F.doc(db, 'names', keyOf(name)));
-  if (left) b.set(F.doc(db, 'left', id), { at: now(), name, ...x });
+  if (left) b.set(F.doc(db, 'left', id), { at: now(), name, uid, ...x });
   return b.commit();
 };
 
@@ -102,6 +102,8 @@ await no('기록 없이 탈퇴', leave('eve', '이브 1', { left: false }));
 await no('다른 사람 기록으로 탈퇴', leave('eve', '이브 1', { id: leftId('gus') }));
 await no('탈퇴한 때 속이기', leave('eve', '이브 1', { x: { at: old() } }));
 await no('탈퇴하지 않고 기록 만들기', F.setDoc(F.doc(as('eve'), 'left', leftId('eve')), { at: now() }));
+await no('계정 번호를 빼고 탈퇴', (() => { const db = as('eve'), b = F.writeBatch(db); b.delete(F.doc(db, 'users', 'eve')); b.delete(F.doc(db, 'names', '이브1')); b.set(F.doc(db, 'left', leftId('eve')), { at: now(), name: '이브 1' }); return b.commit(); })());
+await no('남의 계정 번호로 탈퇴', leave('eve', '이브 1', { x: { uid: 'gus' } }));
 await yes('탈퇴', leave('eve', '이브 1'));
 await joinedAgo('eve', 30);
 await no('탈퇴하자마자 다시 가입', join_('eve~2', '이브둘'));
@@ -116,6 +118,19 @@ await yes('7일 뒤 가입', join_('eve~2', '이브둘'));
 await no('일반 이용자가 탈퇴 기록 목록 보기', F.getDocs(F.query(F.collection(as('gus'), 'left'), F.limit(100))));
 await yes('관리자가 지난 탈퇴 기록 찾기', F.getDocs(F.query(F.collection(as('boss'), 'left'), F.where('at', '<', F.Timestamp.fromMillis(Date.now() - 7 * 864e5)), F.limit(100))));
 await yes('관리자가 지난 탈퇴 기록 지우기', F.deleteDoc(F.doc(as('boss'), 'left', leftId('eve'))));
+// 계정 번호가 있는 기록은 30일 보관합니다. 그동안 관리자가 번호로 찾아 블랙으로 등록하고, 다시 가입한 사람이 또 탈퇴하면 덮어씁니다.
+{
+  const ref = (by) => F.doc(as(by), 'left', leftId('eve')), ago = (days) => raw((db) => F.setDoc(F.doc(db, 'left', leftId('eve')), { at: F.Timestamp.fromMillis(Date.now() - days * 864e5), name: '이브 1', uid: 'eve' }));
+  const find = (by) => F.getDocs(F.query(F.collection(as(by), 'left'), F.where('uid', '==', 'eve'), F.limit(1)));
+  await ago(8); await yes('관리자가 계정 번호로 탈퇴 기록 찾기', find('boss')); await no('회원이 계정 번호로 탈퇴 기록 찾기', find('gus'));
+  await no('8일 된 기록 본인이 지우기', F.deleteDoc(ref('eve~2'))); await no('8일 된 기록 관리자가 지우기', F.deleteDoc(ref('boss')));
+  await yes('관리자가 남이 관리자인지 보기', F.getDoc(F.doc(as('boss'), 'admins', 'ann'))); await no('회원이 남이 관리자인지 보기', F.getDoc(F.doc(as('cat'), 'admins', 'boss')));
+  await yes('다시 가입한 뒤 또 탈퇴', leave('eve~2', '이브둘'));
+  await ago(30.01); await yes('30일 지난 기록 지우기', F.deleteDoc(ref('boss')));
+  // 별명을 누르면 나오는 창: 남의 글은 보이는 것만, 숨긴 것과 삭제한 것은 관리자만 봅니다.
+  const list = (by, col, off) => F.getDocs(F.query(F.collection(as(by), col), F.where('uid', '==', 'ann'), F.where('hidden', '==', off), F.orderBy(F.documentId(), col === 'posts' ? 'asc' : 'desc'), F.limit(10)));
+  for (const col of ['posts', 'comments']) { await yes(`남이 쓴 ${col} 보기`, list('cat', col, false)); await no(`남이 삭제한 ${col} 보기`, list('cat', col, true)); await yes(`관리자가 삭제한 ${col} 보기`, list('boss', col, true)); }
+}
 // 같은 Google 계정은 탈퇴하지 않았어도 7일에 한 번만 가입합니다.
 {
   const mine = (uid, who = uid) => F.doc(as(uid), 'joins', leftId(who)), days7 = F.Timestamp.fromMillis(Date.now() - 7 * 864e5);

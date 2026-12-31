@@ -12,6 +12,7 @@ import { nextPost } from './limit.js';
 import { coverBox } from './cover-box.js';
 import { $, ask, button, config, el, endFmt, failed, flag, fmt, grades, levelOf, limitText, nameTag, problem, run, say, t, toast } from './ui.js';
 import { appleBadge, musicLinks } from './music.js';
+import { openMember } from './member.js';
 import { openViewer } from './viewer.js';
 import { playerUrl, splitVideos } from './youtube.js';
 import { withPhotos } from './spot.js'; // 비상 글쓰기(spare.js)는 board-firebase.js가 맡습니다.
@@ -238,9 +239,24 @@ function composer({ parent, owner, replyTo, replyUid, mention, onCancel, done })
   return form;
 }
 
-// 이용 제한: 기간을 골라 제한합니다. 칸을 표시하면 그 사람의 글과 댓글도 모두 지웁니다.
-function banTool(x, refresh) {
-  const days = el('select', { ariaLabel: t('칸 이름/제한 기간') }, ...BAN_DAYS.map((d) => el('option', { value: d, textContent: d ? `${d}일` : t('칸 이름/영구 제한') })));
+// 별명을 누르면 그 사람이 쓴 글과 댓글을 봅니다. 로그인하지 않았거나 저장소가 쉴 때는 홈페이지 파일에서 별명으로 찾습니다.
+async function seeMember(x) {
+  let { uid } = x;
+  const on = me && !me.spare;
+  try { if (on) uid ??= await store.uidOf(x.name); } catch (e) { console.warn(e.code ?? e.message); }
+  const boss = on && me.admin && uid && {
+    member: () => store.member(uid),
+    wiped: (next) => store.wiped(uid, next),
+    card: (y, redraw) => card(y, async () => { await redraw(); await load(boardOf(y)); if (!hiddenBox.hidden) await showHidden(); }, { plain: true }),
+    ban: (who, { away, done }) => (uid === me.uid ? [] : banTool({ ...who, uid }, async () => { await load('user'); }, { away, done })),
+  };
+  return openMember({ ...x, uid }, { get: (col, after) => (on && uid ? store.wrote(uid, col, after) : (file ?? read).by(x.name, col, after)), boss });
+}
+const who = (x) => nameTag(x, (y) => seeMember(y));
+
+// 이용 제한: 기간을 골라 제한합니다. 칸을 표시하면 그 사람의 글과 댓글도 모두 지웁니다. away는 탈퇴한 사람이라 글이 이미 삭제된 것이고, done은 제한한 뒤에 할 일입니다.
+function banTool(x, refresh, { away = false, done } = {}) {
+  const days = el('select', { ariaLabel: t('칸 이름/제한 기간') }, ...BAN_DAYS.map((d) => el('option', { value: d, selected: away && !d, textContent: d ? `${d}일` : t('칸 이름/영구 제한') })));
   const all = el('input', { type: 'checkbox' });
   const ok = button(t('버튼/제한하기'), async () => await ask(`${x.name} · ${days.selectedOptions[0].textContent}\n${t(all.checked ? '알림/제한하고 글 지우기 확인' : '알림/이용 제한 확인')}`, t('버튼/제한하기'), { title: t('버튼/이용 제한'), danger: true }) && run(ok, async () => {
     const wipe = all.checked;
@@ -248,10 +264,11 @@ function banTool(x, refresh) {
     if (wipe) { await store.sweep(x); await refresh(); }
     box.hidden = true;
     open.setAttribute('aria-expanded', 'false');
+    await done?.();
     say(wipe ? '알림/제한하고 글을 지운 뒤' : '알림/이용을 제한한 뒤');
   }));
-  const box = el('span', { className: 'bd-ban', hidden: true }, days, el('label', { className: 'bd-check' }, all, el('span', { textContent: t('칸 이름/글 모두 지우기') })), ok);
-  const open = button(t('버튼/이용 제한'), () => { box.hidden = !box.hidden; open.setAttribute('aria-expanded', String(!box.hidden)); if (!box.hidden) days.focus(); }, 'bd-link');
+  const box = el('span', { className: 'bd-ban', hidden: true }, days, away ? null : el('label', { className: 'bd-check' }, all, el('span', { textContent: t('칸 이름/글 모두 지우기') })), ok);
+  const open = button(t(away ? '버튼/블랙 등록' : '버튼/이용 제한'), () => { box.hidden = !box.hidden; open.setAttribute('aria-expanded', String(!box.hidden)); if (!box.hidden) days.focus(); }, 'bd-link');
   open.setAttribute('aria-expanded', 'false');
   return [open, box];
 }
@@ -352,7 +369,7 @@ const avatarOf = (x, small = false) => el('span', {
 });
 
 // 댓글 한 개, 또는 관리자가 보는 숨긴 글 한 개
-function card(x, refresh, { onReply, isSub = false, names } = {}) {
+function card(x, refresh, { onReply, isSub = false, names, plain: still = false } = {}) {
   const { spots, photos } = photoSpots(), post = x.title ? inOrder(withPhotos([{ text: x.body }], x.photos), { photos }, 'bd-body') : [];
   if (spots.length) drawPhotos(spots, () => store.photos(x)).catch((e) => console.warn(e.code ?? e.message));
   const replyBtn = onReply ? button(t('버튼/답글'), onReply, 'bd-link bd-reply-btn') : null;
@@ -361,7 +378,7 @@ function card(x, refresh, { onReply, isSub = false, names } = {}) {
   const content = el('div', { className: 'bd-c-main' },
     x.gone ? el('p', { className: 'bd-gone' }, el('strong', { textContent: t(`칸 이름/삭제 ${GONE[x.goneBy]}`) }), ` · ${fmt.format(x.goneAt)} · ${dayOnly.format(x.goneAt.getTime() + KEEP * 864e5)}${t('칸 이름/완전히 지울 날')}`) : null,
     x.title ? el('h3', { textContent: x.title }) : null,
-    el('div', { className: 'bd-meta' }, nameTag(x), el('time', { dateTime: x.at.toISOString(), textContent: fmt.format(x.at) })),
+    el('div', { className: 'bd-meta' }, still ? nameTag(x) : who(x), el('time', { dateTime: x.at.toISOString(), textContent: fmt.format(x.at) })),
     said.text ? el('p', { className: 'bd-body' }, ...formatCommentBody(said.text, names)) : null,
     ...said.gifs.map(gifBox),
     ...post,
@@ -499,7 +516,7 @@ function headOf(x) {
   drawn.set(x.id, drawNums);
   drawNums();
   return { drawNums, head: {
-    key: dayKey.format(x.at), id: x.id, tag: x.tag ?? '', title: x.title, pics: x.photos ? `${t('칸 이름/사진 이름')} ${x.photos}` : '', who: nameTag(x), date: dayKey.format(x.at).slice(0, 10), at: endFmt.format(x.at), edited: x.editedAt ? t('알림/고친 표시') : '',
+    key: dayKey.format(x.at), id: x.id, tag: x.tag ?? '', title: x.title, pics: x.photos ? `${t('칸 이름/사진 이름')} ${x.photos}` : '', who: who(x), date: dayKey.format(x.at).slice(0, 10), at: endFmt.format(x.at), edited: x.editedAt ? t('알림/고친 표시') : '',
     pin: x.pin ? t('알림/고정 표시') : '', thumb: x.thumb && `data:image/jpeg;base64,${x.thumb}`, nums,
   } };
 }
@@ -788,7 +805,7 @@ async function showHidden() {
     moreRow.hidden = !next;
   }, '알림/불러오지 못했을 때'));
   const moreRow = el('li', { className: 'bd-gone-more', hidden: !next }, more);
-  hiddenBox.replaceChildren(head('버튼/숨긴 글 보기', String(xs.length))[0], ...(xs.length ? xs.map(one) : [none('알림/숨긴 글이 없을 때')]),
+  hiddenBox.replaceChildren(head('칸 이름/숨긴 글', String(xs.length))[0], ...(xs.length ? xs.map(one) : [none('알림/숨긴 글이 없을 때')]),
     goneHead, el('li', { className: 'bd-gone-note', textContent: t('알림/삭제한 글 안내') }), ...(n ? first.items.map(one) : [none('알림/삭제한 글이 없을 때')]), moreRow);
 }
 
@@ -833,8 +850,12 @@ function onUser(u, was) {
 }
 
 // 주소에 #hidden이 들어오면 관리자 숨긴 글 칩을 켭니다(community.html#hidden)
+// #member=계정 번호이면 그 사람의 창을 엽니다(관리자 페이지의 "쓴 글 보기").
 function openHidden() {
-  if (location.hash !== '#hidden' || !me?.admin) return;
+  if (!me?.admin || me.spare) return;
+  const uid = location.hash.match(/^#member=([\w~-]+)$/)?.[1];
+  if (uid) { history.replaceState(null, '', location.pathname + location.search); seeMember({ uid, wiped: true }); return; }
+  if (location.hash !== '#hidden') return;
   toggleHidden(true).then(() => hiddenBox.scrollIntoView({ block: 'nearest' }));
 }
 addEventListener('hashchange', openHidden);

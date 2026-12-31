@@ -420,6 +420,16 @@ test('파일을 읽은 화면은 저장소를 읽은 화면과 같은 모양이�
   assert.deepEqual([await read.count(a.id), await read.count(pinned.id), (await read.comments(a.id)).length], [2, 0, 2]);
   assert.deepEqual((await read.photos(a)).map((x) => x.split('?')[0]), [`data/board/${a.id}_0.jpg`, `data/board/${a.id}_1.jpg`]);
 });
+test('로그인하지 않아도 별명으로 그 사람이 쓴 글과 댓글을 모아 본다', async (t) => {
+  const mine = post(3, { name: '가나' }), db = store([mine, post(9000, { name: '가나', pin: true, title: '고정' }), ...many(POSTS + 12, (i) => post(i + 10, i % 10 ? {} : { name: '가나' })), post(5, { name: '가나', hidden: true, title: '숨긴 글' })], [talk(1, mine.id, { name: '가나' }), talk(2, mine.id)]);
+  const made = files(await sync(db.api, null, { now: NOW }));
+  t.mock.method(globalThis, 'fetch', async (url) => new Response(JSON.stringify(made[url.match(/^data\/(.+)\.json$/)?.[1]] ?? '')));
+  const read = filed(), one = await read.by('가나', 'posts'), two = await read.by('가나', 'posts', one.last), all = [...one.items, ...two.items];
+  assert.deepEqual([one.items.length, one.more, two.more, one.items[0].id], [10, true, false, mine.id]);
+  assert.ok(all.every((x) => x.name === '가나' && x.title !== '숨긴 글') && new Set(all.map((x) => x.id)).size === all.length && all.some((x) => x.title === '고정'));
+  assert.deepEqual((await read.by('가나', 'comments')).items.map((x) => [x.body, x.title]), [['댓글 1', '글 3']]);
+  assert.deepEqual((await read.by('없는 별명', 'posts')).items, []);
+});
 test('게시판 파일은 커밋하지 않고, 동기화 계정의 주소는 규칙과 같다', async () => {
   const [ignore, auto, rules, config] = await Promise.all(['../.gitignore', '../scripts/auto-data.sh', '../firebase/firestore.rules', '../channel.config.json'].map((p) => readFile(new URL(p, import.meta.url), 'utf8')));
   for (const path of ['board.json', 'board-talk.json', 'board-search.json', 'board/']) assert.ok(ignore.split(/\r?\n/).includes(`/site/data/${path}`), path);

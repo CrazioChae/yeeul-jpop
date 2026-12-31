@@ -27,7 +27,7 @@ export async function connect(_, onUser) {
     make({ uid: 'd', name: '견본 이용자 4', title: '작성자가 삭제한 견본 글', tag: '자유', body: '삭제한 뒤 30일 동안 운영자에게만 보입니다.', hidden: true, gone: true, goneBy: 'self', goneAt: new Date(Date.now() - 2 * 864e5) }),
     make({ uid: 'e', name: '견본 탈퇴자', title: '탈퇴하면서 삭제된 견본 글', tag: '자유', body: '되살릴 수 없습니다.', hidden: true, gone: true, goneBy: 'left', goneAt: new Date(Date.now() - 9 * 864e5) }),
   ];
-  const reported = new Set(), ever = new Set();
+  const reported = new Set(), ever = new Set(), stops = new Map();
   const find = (x) => all.find((y) => y.id === x.id);
   const show = (f) => all.filter(f).map((x) => ({ ...x }));
   setTimeout(() => onUser({ state: 'out' }));
@@ -54,6 +54,11 @@ export async function connect(_, onUser) {
     pin: async (x, on) => { find(x).pin = on; },
     count: async (arg) => ['posts', 'comments'].includes(arg) ? show((x) => x.uid === 'me' && x.col === arg).length : show((x) => x.parent === arg && !x.hidden).length,
     mine: async (col) => ({ items: show((x) => x.uid === 'me' && x.col === col).map((x) => ({ ...x, title: x.title ?? show((y) => y.id === x.parent)[0]?.title })) }),
+    async by(name, col) { return this.wrote(show((x) => x.name === name)[0]?.uid, col); },
+    wrote: async (uid, col) => ({ items: show((x) => x.uid === uid && x.col === col && !x.hidden).reverse().map((x) => ({ ...x, title: x.title ?? show((y) => y.id === x.parent)[0]?.title })) }),
+    uidOf: async () => null,
+    wiped: async (uid) => ({ items: show((x) => x.uid === uid && x.hidden), next: null }),
+    member: async (uid) => { const [x] = show((y) => y.uid === uid); return { uid, key: uid, name: x?.name, lv: 1, staff: uid === 'me' && me.admin, left: uid === 'e' ? new Date(Date.now() - 9 * 864e5) : null, away: uid === 'e', stop: stops.get(uid) ?? null }; },
     rename: async (name) => { me.name = name; all.forEach((x) => { if (x.uid === 'me') x.name = name; }); },
     news: async () => [],
     quota: () => (me.admin ? null : quota(record)),
@@ -78,7 +83,7 @@ export async function connect(_, onUser) {
     remove: async (x) => { for (const y of all) if (!y.gone && (y.id === x.id || y.parent === x.id)) Object.assign(y, { hidden: true, gone: true, goneAt: new Date(), goneBy: y.id !== x.id ? 'post' : x.uid === 'me' ? 'self' : 'admin' }); },
     report: async (x) => { if (reported.has(x.id)) throw new Error('already'); reported.add(x.id); },
     restore: async (x) => { all.find((y) => y.id === x.id).hidden = false; },
-    ban: async () => {},
+    ban: async (x, days) => { stops.set(x.uid, days ? new Date(Date.now() + days * 864e5) : 'ever'); },
     sweep: async (x) => { const gone = new Set(show((y) => y.uid === x.uid).map((y) => y.id)); all = all.filter((y) => !gone.has(y.id) && !gone.has(y.parent)); },
     leave: async () => { all = all.filter((x) => x.uid !== 'me'); me.name = ''; onUser({ state: 'out' }); },
   };

@@ -321,13 +321,15 @@ service cloud.firestore {
         && (!existsAfter(/databases/$(db)/documents/users/$(me())) || nameKey(getAfter(/databases/$(db)/documents/users/$(me())).data.name) != key);
     }
 
-    // 탈퇴한 기록: 7일 동안 다시 가입하지 못하게 합니다. 관리자가 그동안 블랙으로 등록할 수 있게 별명도 둡니다. 지난 기록은 본인이나 관리자가 다시 들어올 때 지웁니다.
+    // 탈퇴한 기록: 7일 동안 다시 가입하지 못하게 합니다. 관리자가 삭제한 글(30일 보관)을 보고 그 사람을 블랙으로 등록할 수 있게 별명과 계정 번호(uid)도 30일 둡니다. 지난 기록은 본인이나 관리자가 다시 들어올 때 지웁니다.
     match /left/{id} {
+      // uid가 없는 것은 7일만 보관한다고 알리던 때의 기록입니다.
+      function over(x) { return x.at < request.time - duration.value('uid' in x ? 30 : 7, 'd'); }
       allow get: if google() && /databases/$(db)/documents/left/$(id) == leftPath();
       allow list: if admin() && request.query.limit <= 100;
-      allow create, update: if google() && /databases/$(db)/documents/left/$(id) == leftPath() && request.resource.data.keys().hasOnly(['at', 'name']) && request.resource.data.at == request.time
-        && request.resource.data.name == user().name && exists(/databases/$(db)/documents/users/$(me())) && !existsAfter(/databases/$(db)/documents/users/$(me()));
-      allow delete: if google() && (/databases/$(db)/documents/left/$(id) == leftPath() || admin()) && waited(resource.data);
+      allow create, update: if google() && /databases/$(db)/documents/left/$(id) == leftPath() && request.resource.data.keys().hasOnly(['at', 'name', 'uid']) && request.resource.data.at == request.time
+        && request.resource.data.uid == me() && request.resource.data.name == user().name && exists(/databases/$(db)/documents/users/$(me())) && !existsAfter(/databases/$(db)/documents/users/$(me()));
+      allow delete: if google() && (/databases/$(db)/documents/left/$(id) == leftPath() || admin()) && over(resource.data);
     }
 
     // 가입한 기록: 가입할 때 함께 적고, 7일이 지나야 다시 적습니다. 지난 기록은 본인이나 관리자가 다시 들어올 때 지웁니다.
@@ -482,7 +484,7 @@ service cloud.firestore {
 
     // 관리자는 Firebase 콘솔에서만 정합니다.
     match /admins/{uid} {
-      allow get: if google() && uid == me();
+      allow get: if google() && (uid == me() || admin()); // 관리자는 별명을 누른 사람이 관리자인지도 봅니다.
       allow list: if robot();
     }
   }
