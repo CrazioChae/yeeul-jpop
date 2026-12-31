@@ -543,25 +543,13 @@ page({
   tab: 'concerts',
   title: k.plain('검색 정보/브라우저 탭 제목'),
   desc: k.plain('검색 정보/검색 결과 설명'),
-  body: `<section class="paper-bg hero hero-tab">
+  body: `<section class="paper-bg hero hero-tab hub">
   <div class="wrap">
     <div class="kicker">${k('화면 위쪽/작은 영문 제목')}</div>
     <h1 class="hero-title hero-sub"><span class="line-accent">${k('화면 위쪽/큰 제목')}</span></h1>
     <p class="hero-lead">${k('화면 위쪽/소개 글')}</p>
   </div>
-</section>
-${tearDown()}
-<section class="stage stage-compact">
-  <div class="wrap">
-    <div class="cal-jump cal-jump-stage" role="group" aria-label="공연 일정 이동">
-      <button type="button" id="cal-jump-prev"><span class="cal-jump-way">◀ ${k('달력/이전 일정 버튼')}</span><span class="cal-jump-info"></span></button>
-      <button type="button" id="cal-jump-next"><span class="cal-jump-way">${k('달력/다음 일정 버튼')} ▶</span><span class="cal-jump-info"></span></button>
-    </div>
-  </div>
-</section>
-${tearUp()}
-<section class="paper-bg tab-body cal-sec">
-  <div class="wrap">
+  <div class="wrap cal-sec">
     <div class="cal-toolbar">
       <div class="cal-nav" role="group" aria-label="월 이동">
         <button class="btn btn-ghost btn-sm" id="cal-prev" type="button" aria-label="이전 달">◀</button>
@@ -588,6 +576,10 @@ ${tearUp()}
       </div>
 
       <aside class="cal-side" id="cal-side" aria-label="고른 날짜의 공연 정보">
+        <div class="cal-jump" role="group" aria-label="공연 일정 이동">
+          <button type="button" id="cal-jump-prev"><span class="cal-jump-way">◀ ${k('달력/이전 일정 버튼')}</span><span class="cal-jump-info"></span></button>
+          <button type="button" id="cal-jump-next"><span class="cal-jump-way">${k('달력/다음 일정 버튼')} ▶</span><span class="cal-jump-info"></span></button>
+        </div>
         <p class="cal-pick" id="cal-pick" role="status">${k('달력/날짜 고르기 안내')}</p>
         <div id="cal-day" hidden>
           <div class="cal-side-head">
@@ -622,7 +614,8 @@ ${tearUp()}
     done: k.text('달력/마감 표시'),
     pick: k.text('달력/날짜 고르기 안내'),
     found: k.text('달력/검색한 뒤'),
-    doneLink: k.text('달력/마감한 공연 링크'),
+    link: k.text('달력/공연 제목 링크 설명'),
+    doneLink: k.text('달력/마감한 공연 제목 링크 설명'),
     noJump: k.text('달력/이전·다음 일정이 없을 때'),
     cal: calTexts,
     none: [k.text('일정이 없을 때/등록된 공연이 하나도 없을 때 제목'), k.text('일정이 없을 때/등록된 공연이 하나도 없을 때 설명')],

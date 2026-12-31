@@ -108,29 +108,30 @@ function renderCard(c) {
   else if (dStart != null && dStart <= 0) badge = '공연 중';
   else if (dStart != null) badge = `D-${dStart}`;
 
+  // 제목을 누르면 예매처나 공지로 갑니다. 마감한 공연은 예매처 대신 확인한 자료로 이어 줍니다.
+  const url = done ? c.source || c.ticketUrl : c.ticketUrl;
+  const name = c.title || '공연명 미정';
+  const title = /^https?:\/\//i.test(url ?? '')
+    ? el('a', {
+      href: url,
+      target: '_blank',
+      rel: 'noopener',
+      title: done ? TXT.doneLink ?? '공연 정보 페이지 열기' : TXT.link ?? '예매·공지 페이지 열기',
+    }, name, el('span', { className: 'cal-go', textContent: '\u00a0↗', ariaHidden: 'true' }))
+    : name;
+
   const li = el('li', { className: `cal-item${done ? ' done' : ''}` },
     el('div', { className: 'cal-item-top' },
       el('span', { className: `cal-dday${done ? ' done' : ''}`, textContent: badge }),
       el('span', { className: 'cal-item-date', textContent: dateText }),
     ),
-    el('h4', { textContent: c.title || '공연명 미정' }),
+    el('h4', {}, title),
   );
   if (c.artist) li.append(el('div', { className: 'cal-artist', textContent: c.artist }));
   const loc = [c.city, c.venue].filter(Boolean).join(' · ');
   if (loc) li.append(el('div', { className: 'cal-venue', textContent: loc }));
   if (c.ticketDate && !done) li.append(el('div', { className: 'cal-venue', textContent: `티켓 오픈: ${c.ticketDate}` }));
   if (c.note) li.append(el('div', { className: 'cal-venue', textContent: c.note }));
-  // 마감한 공연은 예매처 대신 확인한 자료로 이어 줍니다.
-  const url = done ? c.source || c.ticketUrl : c.ticketUrl;
-  if (url && /^https?:\/\//i.test(url)) {
-    li.append(el('a', {
-      className: 'cal-ticket',
-      href: url,
-      target: '_blank',
-      rel: 'noopener',
-      textContent: done ? TXT.doneLink ?? '공연 정보 ↗' : '예매·공지 링크 ↗',
-    }));
-  }
   // 등록 창과 일정 파일을 여는 것뿐이라 로그인이나 캘린더 권한이 필요 없습니다.
   if (start && !done && TXT.cal) {
     li.append(el('details', { className: 'cal-add' },
@@ -293,11 +294,15 @@ $('#cal-next').onclick = () => {
 };
 for (const way of ['prev', 'next']) {
   $(`#cal-jump-${way}`).onclick = (e) => {
-    const { iso } = e.currentTarget.dataset;
+    const btn = e.currentTarget;
+    const { iso } = btn.dataset;
     if (!iso) return;
+    const top = btn.getBoundingClientRect().top;
     const [y, m] = iso.split('-').map(Number);
     st.year = y; st.month = m - 1; st.selectedIso = iso;
     draw();
+    // 휴대폰에서는 달력이 위에 있어, 달의 줄 수가 바뀌어도 단추가 손가락 밑에 그대로 있게 합니다.
+    scrollBy({ top: btn.getBoundingClientRect().top - top, behavior: 'instant' });
   };
 }
 $('#cal-today').onclick = () => {
