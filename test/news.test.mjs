@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { findCover } from '../site/assets/cover.js';
 import { open } from '../scripts/text.mjs';
-import { ageOf, coverOf, draftId, faults, foreign, fromOricon, jsonIn, noBox, readPages, sign, spellings, strayNumbers, strayWords, usable, write } from '../scripts/news.mjs';
+import { ageOf, coverOf, draftId, faults, foreign, fromOricon, jsonIn, noBox, readPages, sign, spellings, strayNumbers, strayWords, usable, polish, write } from '../scripts/news.mjs';
 
 test('답에서 JSON만 꺼낸다', () => {
   assert.deepEqual(jsonIn('알겠습니다 {음}\n```json\n{"items":[{"news":"a}"}]}\n```'), { items: [{ news: 'a}' }] });
@@ -120,4 +120,14 @@ test('곡의 싱글 표지를 고르고, 다른 가수의 것은 쓰지 않는�
   assert.equal(await findCover('髭男', '없는 곡'), null, '곡이 없으면 다른 앨범을 넣지 않음');
   assert.equal(await findCover('髭男', ''), null);
   assert.equal(await findCover('없는 가수', 'TATTOO'), null);
+});
+
+test('다듬은 글이 숫자를 빠뜨리거나 검사에 걸리면 쓰지 않는다', async () => {
+  const x = { title: '제목', body: '1월 9일 타이페이 공연이에요. 많이 기다려 주세요.', tag: '정보', artist: 'Ado', work: '' }, source = 'Ado 1月9日 台北', o = { ...opt, artists: 'Ado', spell: spellings('台北=타이베이/타이페이') };
+  const say = (...xs) => async () => JSON.stringify(xs.length > 1 ? xs.shift() : xs[0]), good = { title: '제목', body: '1월 9일 타이베이 공연이에요. 많이 기다려 주세요.', fixes: ['타이페이 → 타이베이'] };
+  assert.deepEqual(await polish(x, source, o, say(good)), { ...x, body: good.body, polished: true });
+  assert.equal((await polish(x, source, o, say({ ...good, body: '타이베이 공연이에요. 많이 기다려 주세요. 정말요.' }, good))).body, good.body, '한 번 더 시킴');
+  assert.equal((await polish(x, source, o, say({ ...good, body: `제목\n\n${good.body}` }))).body, good.body, '내용에 또 적은 제목은 뺌');
+  assert.deepEqual(await polish(x, source, o, say({ ...good, body: '1월 10일 타이베이 공연이에요. 많이 기다려 주세요.' })), { ...x, polished: false });
+  assert.deepEqual(await polish(x, source, o, async () => { throw new Error('Codex 오류: 로그인'); }), { ...x, polished: false });
 });
