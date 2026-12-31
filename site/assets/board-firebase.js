@@ -189,13 +189,14 @@ export async function connect(config, onUser) {
         }
         return got.slice(0, 50);
       };
-      return (await Promise.all([some('posts', F.startAt(soon())), some('comments')])).flat();
+      const [posts, comments] = await Promise.all([some('posts', F.startAt(soon())), some('comments')]);
+      return [...posts, ...await titled(comments)].sort((a, b) => b.at - a.at);
     },
     // 삭제하고 30일이 지나지 않은 글과 댓글. 나중에 삭제한 것부터 보이고, next로 이어서 읽습니다. 관리자만 볼 수 있습니다.
     async gone(next = {}) {
       const got = await Promise.all(['posts', 'comments'].map(async (col) => (next[col] === null ? [] : rows(col, F.where('gone', '==', true), F.orderBy('goneAt', 'desc'), ...(next[col] ? [F.startAfter(next[col])] : []), F.limit(30)))));
       const [posts, comments] = got.map((xs) => (xs.length === 30 ? xs.at(-1).goneAt : null));
-      return { items: got.flat().map((x) => ({ ...x, goneAt: x.goneAt.toDate() })).sort((a, b) => b.goneAt - a.goneAt), next: posts || comments ? { posts, comments } : null };
+      return { items: [...got[0], ...await titled(got[1])].map((x) => ({ ...x, goneAt: x.goneAt.toDate() })).sort((a, b) => b.goneAt - a.goneAt), next: posts || comments ? { posts, comments } : null };
     },
     async add(x) {
       if (room) return room.add(x);
@@ -258,26 +259,26 @@ export async function connect(config, onUser) {
     },
     retag: (x, tag) => F.updateDoc(ref('posts', x.id), { tag }),
     pin: (x, on) => F.updateDoc(ref('posts', x.id), { pin: on }),
-    count: async (col) => (await F.getCountFromServer(F.query(F.collection(db, col), ...minePosts(), F.limit(100)))).data().count,
+    count: async (col, uid = me.uid) => (await F.getCountFromServer(F.query(F.collection(db, col), F.where('uid', '==', uid), F.where('hidden', '==', false), F.limit(100)))).data().count,
     mine: (col, after) => store.wrote(me.uid, col, after, 20),
-    // 별명을 누르면 나오는 창(member.js)에 씁니다. 다른 사람에게도 보이는 글과 댓글만 나옵니다.
+    // 별명을 누르면 나오는 회원 활동 화면(member.js)에 씁니다. 다른 사람에게도 보이는 글과 댓글만 나옵니다.
     async wrote(uid, col, after, n = 10) {
       const xs = await wrote(uid, col, after, n);
       return { items: col === 'posts' ? xs : await titled(xs), last: xs.at(-1)?.id, more: xs.length === n };
     },
     // 별명으로 계정 번호를 찾습니다. 홈페이지 파일에서 읽은 글에는 번호가 없습니다.
     uidOf: async (name) => (await F.getDoc(nameRef(name))).data()?.uid ?? null,
-    // 관리자: 한 사람의 숨긴 글과 삭제한 글. next로 이어서 읽습니다.
+    // 관리자: 한 사람의 숨긴 글과 삭제한 글. next로 이어서 읽습니다. 댓글에는 원글의 제목을 붙입니다.
     async wiped(uid, next = {}) {
-      const got = await Promise.all(['posts', 'comments'].map((col) => (next[col] === null ? [] : wrote(uid, col, next[col], 10, true))));
-      const [posts, comments] = got.map((xs) => (xs.length === 10 ? xs.at(-1).id : null));
-      return { items: got.flat().filter((x) => !x.booked).map((x) => ({ ...x, ...(x.gone && { goneAt: x.goneAt.toDate() }) })).sort((a, b) => b.at - a.at), next: posts || comments ? { posts, comments } : null };
+      const got = await Promise.all(['posts', 'comments'].map((col) => (next[col] === null ? [] : wrote(uid, col, next[col], 30, true))));
+      const [posts, comments] = got.map((xs) => (xs.length === 30 ? xs.at(-1).id : null));
+      return { items: [...got[0], ...await titled(got[1])].filter((x) => !x.booked).map((x) => ({ ...x, ...(x.gone && { goneAt: x.goneAt.toDate() }) })).sort((a, b) => b.at - a.at), next: posts || comments ? { posts, comments } : null };
     },
-    // 관리자: 이 사람의 지금 별명과 등급, 탈퇴한 때(left), 이용 제한(stop: 끝나는 때, 영구 제한이면 'ever'). key가 없으면 제한할 수 없습니다.
+    // 관리자: 이 사람의 지금 별명과 등급, 가입한 때, 출석 일수, 경험치, 탈퇴한 때(left), 이용 제한(stop: 끝나는 때, 영구 제한이면 'ever'). key가 없으면 제한할 수 없습니다.
     async member(uid) {
       const [user, boss] = await Promise.all(['users', 'admins'].map((col) => F.getDoc(ref(col, uid)))), u = user.data(), gone = u ? null : (await leftOf(uid));
       const key = u?.key ?? gone?.id, ban = key && (await F.getDoc(ref('bans', key))).data(), until = ban && (ban.until?.toDate() ?? 'ever');
-      return { uid, key, name: u?.name ?? gone?.data().name, lv: u && levelOf(xpOf(u)), staff: boss.exists(), left: gone?.data().at.toDate() ?? null, away: !u, stop: until === 'ever' || until > new Date() ? until : null };
+      return { uid, key, name: u?.name ?? gone?.data().name, joined: u?.joinedAt.toDate() ?? null, days: u?.days ?? 0, xp: u ? xpOf(u) : 0, staff: boss.exists(), left: gone?.data().at.toDate() ?? null, away: !u, stop: until === 'ever' || until > new Date() ? until : null };
     },
     // 별명을 바꾸고, 이미 쓴 글과 댓글의 별명도 바꿉니다. 같은 별명이면 예전 글에 남은 전 별명만 바꿉니다.
     async rename(name) {
@@ -361,6 +362,11 @@ export async function connect(config, onUser) {
       // 비상 글쓰기도 막습니다. 실패하면 관리자 페이지의 "이용 제한"을 열 때 맞춥니다.
       if (here) await spare?.('PUT', `stop/${x.uid}`, { k: key, until: until || 0 }).catch((e) => console.warn(e.message));
     },
+    // 관리자: 이용 제한을 풉니다(admin-firebase.js의 unban과 같습니다). 비상 글쓰기의 제한도 함께 풉니다.
+    async unban({ uid, key }) {
+      await F.deleteDoc(ref('bans', key));
+      await spare?.('DELETE', `stop/${uid}`).catch((e) => console.warn(e.message));
+    },
     // 관리자가 한 회원의 글과 댓글을 모두 삭제합니다.
     sweep: (x) => trash.member(x.uid, 'admin'),
     // 제한된 사람의 제보. 제한 기록에 한 번만 붙일 수 있고, 제한이 풀리면 함께 지워집니다.
@@ -403,6 +409,6 @@ export async function connect(config, onUser) {
   };
   for (const key of ['join', 'add', 'edit', 'like', 'rename', 'report']) store[key] = guarded(store[key]);
   // 비상 통로에서는 글과 댓글만 씁니다. 나머지는 저장소가 돌아온 뒤에 할 수 있습니다.
-  for (const key of ['edit', 'like', 'rename', 'report', 'mute', 'alerts', 'news', 'inbox', 'mine', 'wrote', 'wiped', 'member', 'count', 'hidden', 'gone', 'hide', 'leave']) { const fn = store[key]; store[key] = async (...args) => { if (room) throw new Error('resting'); return fn(...args); }; }
+  for (const key of ['edit', 'like', 'rename', 'report', 'mute', 'alerts', 'news', 'inbox', 'mine', 'wrote', 'wiped', 'member', 'count', 'hidden', 'gone', 'hide', 'unban', 'leave']) { const fn = store[key]; store[key] = async (...args) => { if (room) throw new Error('resting'); return fn(...args); }; }
   return store;
 }

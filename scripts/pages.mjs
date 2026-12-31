@@ -23,7 +23,7 @@ const MAIL = channel.text('채널 정보/이메일 주소');
 if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(MAIL)) throw new Error(`문구/1-공통.md: 이메일 주소 "${MAIL}"을(를) 확인해 주세요.`);
 
 // c('구역/항목')은 문서의 글을 넣습니다. .plain은 링크 없는 글, .block은 문단과 목록, .body는 "---" 아래 본문 전체입니다.
-const [c, v, m, k, a, p, l, r, b, co, ad, h] = ['공통', '영상', '커뮤니티', '내한공연', '채널소개', '저작권', '법적고지', '개인정보', '게시판', '협업문의', '관리자', '회원'].map((x) => open(x, { name: NAME, mail: MAIL }));
+const [c, v, m, k, a, p, l, r, b, co, ad, h, w] = ['공통', '영상', '커뮤니티', '내한공연', '채널소개', '저작권', '법적고지', '개인정보', '게시판', '협업문의', '관리자', '회원', '회원활동'].map((x) => open(x, { name: NAME, mail: MAIL }));
 const YT = 'https://www.youtube.com/@YeEul_JPOP';
 const AVATAR = 'https://yt3.googleusercontent.com/oKDgw5XksEi5yCONNI82DJJCHRZqFTps6FdJHWFSkItruhHkECJ-wocBwqp6_2s_LdZxzDCg=s900-c-k-c0x00ffffff-no-rj';
 
@@ -87,7 +87,6 @@ const boardHtml = `<ul class="bd-news" id="board-news-list" aria-label="${b.plai
           <template id="board-privacy">${b('안내/개인정보 안내')}</template>
           <template id="leave-guide">${b.block('알림/탈퇴 안내')}</template>
         </section>
-        <ul class="bd-list bd-hidden-list" id="board-hidden" hidden></ul>
         <p class="bd-empty" id="board-fail" hidden>${b('알림/회원 글을 불러오지 못했을 때')}</p>
         <p class="bd-note bd-saved" id="board-saved" role="status" hidden>${b('알림/저장해 둔 글을 보일 때')}</p>
         <dialog class="live-dlg nt-dlg why-dlg" id="lyrics-why" aria-labelledby="lyrics-why-title">
@@ -161,7 +160,7 @@ const postsHtml = `<section id="posts" aria-label="${m.plain('화면 위쪽/큰 
           <p data-for="user" data-guide hidden>${b('안내/사용자 게시판 설명')}</p>` : ''}
         </div>
         <div class="cb-bar">
-          <div class="cb-tags" id="cb-tags" role="group" aria-label="${m.plain('글쓰기/말머리 칸 이름')}">${[['', tagAll], ...TAGS.map((x) => [x, x])].map(([val, label], i) => `<button type="button" data-tag="${escText(val)}" aria-pressed="${i === 0}"${val && !usedTags.has(val) ? ' hidden' : ''}>${escText(label)}</button>`).join('')}${boardOn ? `<span class="cb-tag-div" id="board-hidden-div" hidden aria-hidden="true"></span><button type="button" class="cb-tag-hidden" id="board-hidden-tab" aria-pressed="false" hidden>${b('버튼/숨긴 글 보기')}</button>` : ''}</div>
+          <div class="cb-tags" id="cb-tags" role="group" aria-label="${m.plain('글쓰기/말머리 칸 이름')}">${[['', tagAll], ...TAGS.map((x) => [x, x])].map(([val, label], i) => `<button type="button" data-tag="${escText(val)}" aria-pressed="${i === 0}"${val && !usedTags.has(val) ? ' hidden' : ''}>${escText(label)}</button>`).join('')}${boardOn ? `<span class="cb-tag-div" id="board-hidden-div" hidden aria-hidden="true"></span><a class="cb-tag-hidden" id="board-hidden-tab" href="member.html#archive" hidden>${b('버튼/숨긴 글 보기')}</a>` : ''}</div>
           <div class="cb-actions">${boardOn ? `
             <button class="btn btn-ghost btn-sm bd-news-btn" type="button" id="board-news" aria-expanded="false" aria-controls="board-news-list" hidden></button>
             <a class="btn btn-accent btn-sm" id="board-news-go" href="admin.html#news" hidden>${b('버튼/소식 쓰기')}</a>` : ''}
@@ -533,6 +532,31 @@ if (boardOn) page({
   // 아이폰은 홈 화면에 추가한 화면에서만 알림을 받을 수 있어 me.webmanifest를 둡니다.
   head: '\n<meta name="robots" content="noindex">\n<link rel="manifest" href="me.webmanifest">\n<link rel="apple-touch-icon" href="assets/icon-192.png">\n<link rel="stylesheet" href="assets/board.css">',
   script: '<script type="module" src="assets/me.js"></script>',
+});
+
+/* 회원 활동. 별명을 누르면 들어갑니다. */
+if (boardOn) page({
+  file: 'member.html',
+  tab: 'community',
+  title: w.plain('검색 정보/브라우저 탭 제목'),
+  desc: w.plain('검색 정보/검색 결과 설명'),
+  body: `<section class="paper-bg hero hero-tab">
+  <div class="wrap">
+    <div class="mb-top">
+      <a class="mb-back" id="member-back" href="community.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 12H6m5-5-5 5 5 5"/></svg><span>${w('활동/커뮤니티로')}</span></a>
+      <div class="mb-scope" id="member-scope" role="group" aria-label="${w.plain('활동/보기 범위')}" hidden><button type="button" aria-pressed="true">${w('활동/회원 보기')}</button><button type="button" aria-pressed="false">${w('활동/보관함 보기')}</button></div>
+    </div>
+    <div class="kicker" id="member-kicker">${w('활동/회원 영문 제목')}</div>
+    <h1 class="hero-title hero-sub"><span class="line-accent" id="member-title">${w('활동/회원 제목')}</span></h1>
+    <p class="hero-lead" id="member-lead">${w('활동/회원 소개')}</p>
+  </div>
+</section>
+<section class="paper-bg tab-body">
+  <div class="wrap"><div class="tool me" id="member-view"></div></div>
+</section>`,
+  texts: { board: { ...(klipyKey && { klipyKey }), tags: boardTags, tagNow, words: boardTexts.words, t: { ...boardTexts.t, ...Object.fromEntries(w.keys('활동').map((x) => [x, w.text(x)])) } } },
+  head: '\n<meta name="robots" content="noindex">\n<link rel="stylesheet" href="assets/board.css">',
+  script: '<script type="module" src="assets/member.js"></script>',
 });
 
 /* 3. 내한 공연 */

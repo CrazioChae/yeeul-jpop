@@ -2,7 +2,7 @@
 import { coverBox } from './cover-box.js';
 import { plain } from './letters.js';
 import { noSpots } from './spot.js';
-import { ask, flag, modal, problem, toast } from './ui.js';
+import { ask, flag, memberUrl, modal, problem, toast } from './ui.js';
 import { visitsBox } from './visits.js';
 import { canBook, whenBox } from './when.js';
 import { ACCENTS, DEFAULT, OPTIONS, markAdmin, paint, sanitize } from './design.js';
@@ -305,8 +305,8 @@ function reporters(x) {
 }
 
 // 커뮤니티에서 그 사람이 쓴 글과 삭제한 글을 봅니다(member.js).
-const writer = (x) => x.uid && el('a', { className: 'btn btn-ghost', href: `community.html#member=${x.uid}`, target: '_blank', rel: 'noopener', textContent: t('버튼/쓴 글 보기') });
-const toWiped = () => el('a', { className: 'btn btn-ghost', href: 'community.html#hidden', target: '_blank', rel: 'noopener', textContent: t('버튼/삭제한 글 보기') });
+const writer = (x) => x.uid && el('a', { className: 'btn btn-ghost', href: memberUrl(x), target: '_blank', rel: 'noopener', textContent: t('버튼/쓴 글 보기') });
+const toWiped = () => el('a', { className: 'btn btn-ghost', href: 'member.html#archive', target: '_blank', rel: 'noopener', textContent: t('버튼/삭제한 글 보기') });
 
 /* 협업 문의 */
 async function contacts(live) {

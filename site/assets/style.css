@@ -1153,7 +1153,7 @@ html[data-theme="dark"] .sub-date { color: #6fdcae; }
 
 /* 별명과 그 아래의 등급 */
 .who { display: inline-grid; justify-items: start; gap: 2px; min-width: 0; max-width: 100%; }
-.who-btn { min-width: 0; max-width: 100%; margin: -6px 0; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; overflow: hidden; text-overflow: ellipsis; }
+.who-btn { display: block; min-width: 0; text-decoration: none; max-width: 100%; margin: -6px 0; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; overflow: hidden; text-overflow: ellipsis; }
 .who-btn:hover strong { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
 .who-name { display: flex; align-items: center; gap: 5px; max-width: 100%; }
 

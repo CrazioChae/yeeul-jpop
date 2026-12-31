@@ -1,5 +1,5 @@
 // 사진 크게 보기. 화살표 단추, 방향키, 손가락으로 밀기로 넘기고 Esc나 바깥을 눌러 닫습니다.
-import { el } from './community.js';
+import { el } from './ui.js';
 let box, img, prev, next, count, srcs = [], at = 0;
 
 function show(i) {
