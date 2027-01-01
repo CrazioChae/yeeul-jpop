@@ -5,13 +5,13 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-TOYYHxRERi6H1mSmpCddyjuNTjqQ+cbBAIpDJaWKvQA=' 'sha256-7dtlvxxdICPuvnWOJs5o7eqrt5zwY6zmytk4LhoYEzk=' https://www.gstatic.com/firebasejs/ https://apis.google.com/js/ https://apis.google.com/_/scs/; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://i.ytimg.com https://yt3.ggpht.com https://yt3.googleusercontent.com https://*.mzstatic.com https://tenor.com https://*.tenor.com https://*.giphy.com https://*.klipy.com https://i.gifer.com https://i.imgur.com; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://itunes.apple.com https://api.klipy.com https://yeeul-home-default-rtdb.asia-southeast1.firebasedatabase.app; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://yeeul-home.firebaseapp.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>제보하기 | 제이팝듣는예을이</title>
-<meta name="description" content="제이팝듣는예을이에게 곡 추천, 내한 공연 소식, 번역·자막 오류, 채널 사칭·도용을 알려 주는 곳입니다.">
+<meta name="description" content="제이팝듣는예을이에게 곡 추천, 공연 소식, 번역·자막 오류, 채널 사칭·도용을 알려 주는 곳입니다.">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#f6f5f1">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="제이팝듣는예을이">
 <meta property="og:title" content="제보하기 | 제이팝듣는예을이">
-<meta property="og:description" content="제이팝듣는예을이에게 곡 추천, 내한 공연 소식, 번역·자막 오류, 채널 사칭·도용을 알려 주는 곳입니다.">
+<meta property="og:description" content="제이팝듣는예을이에게 곡 추천, 공연 소식, 번역·자막 오류, 채널 사칭·도용을 알려 주는 곳입니다.">
 <meta property="og:image" content="https://yt3.googleusercontent.com/oKDgw5XksEi5yCONNI82DJJCHRZqFTps6FdJHWFSkItruhHkECJ-wocBwqp6_2s_LdZxzDCg=s900-c-k-c0x00ffffff-no-rj">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32,7 +32,7 @@
         <small>YEEUL J-POP</small>
       </span>
     </a>
-    <nav class="topnav" aria-label="주 메뉴"><a href="community.html">커뮤니티</a><a href="./">영상</a><a href="concerts.html">내한 공연</a><a href="about.html" aria-current="page">채널 소개</a></nav>
+    <nav class="topnav" aria-label="주 메뉴"><a href="community.html">커뮤니티</a><a href="./">영상</a><a href="concerts.html">공연</a><a href="about.html" aria-current="page">채널 소개</a></nav>
     <div class="top-actions">
       <button class="mobile-btn" id="mobile-preview-btn" type="button" aria-label="모바일 화면으로 보기" title="모바일 화면(390px)으로 보기">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
@@ -64,12 +64,12 @@
     </header>
 <div class="tool"><form id="rform">
 <div class="quick"><strong id="quick-name">빠른 주제 선택</strong>
-<div class="quick-pills" role="group" aria-labelledby="quick-name"><button class="quick-pill" type="button" data-pick="곡 추천·콘텐츠 제보" aria-pressed="false">🎵 곡 추천 · 콘텐츠</button><button class="quick-pill" type="button" data-pick="내한 공연·방송 소식 제보" aria-pressed="false">🎤 내한 공연 · 소식</button><button class="quick-pill" type="button" data-pick="번역·자막 오류 제보" aria-pressed="false">✏️ 번역 · 자막 오류</button><button class="quick-pill" type="button" data-pick="채널 사칭·도용" aria-pressed="false">🚨 도용 · 사칭</button></div></div>
+<div class="quick-pills" role="group" aria-labelledby="quick-name"><button class="quick-pill" type="button" data-pick="곡 추천·콘텐츠 제보" aria-pressed="false">🎵 곡 추천 · 콘텐츠</button><button class="quick-pill" type="button" data-pick="공연·방송 소식 제보" aria-pressed="false">🎤 공연 · 소식</button><button class="quick-pill" type="button" data-pick="번역·자막 오류 제보" aria-pressed="false">✏️ 번역 · 자막 오류</button><button class="quick-pill" type="button" data-pick="채널 사칭·도용" aria-pressed="false">🚨 도용 · 사칭</button></div></div>
 <div class="f-two">
-<label><span>제보 주제 <em class="must">필수</em></span><select id="rtopic" required><option value="">제보 주제를 선택해 주세요</option><option value="곡 추천·콘텐츠 제보">곡 추천·콘텐츠 제보</option><option value="내한 공연·방송 소식 제보">내한 공연·방송 소식 제보</option><option value="번역·자막 오류 제보">번역·자막 오류 제보</option><option value="채널 사칭·도용">채널 사칭·도용</option><option value="기타 제보">기타 제보</option></select></label>
+<label><span>제보 주제 <em class="must">필수</em></span><select id="rtopic" required><option value="">제보 주제를 선택해 주세요</option><option value="곡 추천·콘텐츠 제보">곡 추천·콘텐츠 제보</option><option value="공연·방송 소식 제보">공연·방송 소식 제보</option><option value="번역·자막 오류 제보">번역·자막 오류 제보</option><option value="채널 사칭·도용">채널 사칭·도용</option><option value="기타 제보">기타 제보</option></select></label>
 <label><span>관련 주소 <small>(영상·게시물 링크, 선택)</small></span><input id="rlink" type="url" autocomplete="off" maxlength="500" placeholder="https://"></label>
 </div>
-<label><span>제보 내용 <em class="must">필수</em></span><textarea id="rnote" rows="5" maxlength="1000" required placeholder="예: 내한 공연 일정 제보합니다 / 이 노래 가사 번역 추천해요"></textarea></label>
+<label><span>제보 내용 <em class="must">필수</em></span><textarea id="rnote" rows="5" maxlength="1000" required placeholder="예: 공연 일정 제보합니다 / 이 노래 가사 번역 추천해요"></textarea></label>
 <div class="form-foot"><div class="btn-row"><button class="btn btn-accent" id="rsend">제보 보내기</button><button class="btn btn-ghost" type="button" id="rcopy" hidden>내용 복사하기</button></div></div>
 </form><div class="out" id="rout" role="status"></div></div>
   </div>
@@ -81,7 +81,7 @@
     <nav class="footer-nav" aria-label="하단 바로가기">
       <a href="community.html">커뮤니티</a>
       <a href="./">영상</a>
-      <a href="concerts.html">내한 공연</a>
+      <a href="concerts.html">공연</a>
       <a href="about.html">채널 소개 · 정책 안내</a>
     </nav>
     <p class="footer-copy">© 2023–2026 제이팝듣는예을이.</p>
@@ -91,7 +91,7 @@
 <button class="scroll-top" id="scroll-top" type="button" aria-label="맨 위로 이동">
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
 </button>
-<nav class="bottom-nav" aria-label="하단 탭 메뉴"><a href="community.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span>커뮤니티</span></a><a href="./"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><polygon points="10 9 16 12 10 15 10 9" fill="currentColor" stroke="none"/></svg><span>영상</span></a><a href="concerts.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2.5"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><circle cx="12" cy="15.5" r="1.5" fill="currentColor" stroke="none"/></svg><span>내한 공연</span></a><a href="about.html" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg><span>채널 소개</span></a></nav>
+<nav class="bottom-nav" aria-label="하단 탭 메뉴"><a href="community.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span>커뮤니티</span></a><a href="./"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><polygon points="10 9 16 12 10 15 10 9" fill="currentColor" stroke="none"/></svg><span>영상</span></a><a href="concerts.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2.5"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><circle cx="12" cy="15.5" r="1.5" fill="currentColor" stroke="none"/></svg><span>공연</span></a><a href="about.html" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg><span>채널 소개</span></a></nav>
 <section class="live" id="live" aria-label="LIVE" hidden>
   <div class="live-in">
     <div class="live-bar">

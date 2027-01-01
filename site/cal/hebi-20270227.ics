@@ -1,0 +1,17 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//YeEul JPOP//KO
+BEGIN:VEVENT
+UID:hebi-20270227@yeeul-jpop
+DTSTAMP:20270102T000000Z
+DTSTART;VALUE=DATE:20270227
+DTEND;VALUE=DATE:20270301
+SUMMARY:2027 Hebi 1st CONCERT : PROLOGUE
+LOCATION:올림픽공원 올림픽홀\, 서울
+DESCRIPTION:헤비 (Hebi)\n27일 오후 6시\, 28일 오후 5시 시작 ·
+  멤버십 선예매 1월 5일 오후 7시\, 일반 예매 1월 7일 오
+ 후 7시\nhttps://ticket.melon.com/performance/index.htm?prodId=214574\n
+ 일정이 바뀌어도 내 캘린더에는 반영되지 않으니 공식 
+ 공지를 확인해 주세요.
+END:VEVENT
+END:VCALENDAR

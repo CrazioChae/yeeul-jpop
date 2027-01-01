@@ -23,7 +23,7 @@ const MAIL = channel.text('채널 정보/이메일 주소');
 if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(MAIL)) throw new Error(`문구/1-공통.md: 이메일 주소 "${MAIL}"을(를) 확인해 주세요.`);
 
 // c('구역/항목')은 문서의 글을 넣습니다. .plain은 링크 없는 글, .block은 문단과 목록, .body는 "---" 아래 본문 전체입니다.
-const [c, v, m, k, a, p, l, r, b, co, ad, h, w] = ['공통', '영상', '커뮤니티', '내한공연', '채널소개', '저작권', '법적고지', '개인정보', '게시판', '협업문의', '관리자', '회원', '회원활동'].map((x) => open(x, { name: NAME, mail: MAIL }));
+const [c, v, m, k, a, p, l, r, b, co, ad, h, w] = ['공통', '영상', '커뮤니티', '공연', '채널소개', '저작권', '법적고지', '개인정보', '게시판', '협업문의', '관리자', '회원', '회원활동'].map((x) => open(x, { name: NAME, mail: MAIL }));
 const YT = 'https://www.youtube.com/@YeEul_JPOP';
 const AVATAR = 'https://yt3.googleusercontent.com/oKDgw5XksEi5yCONNI82DJJCHRZqFTps6FdJHWFSkItruhHkECJ-wocBwqp6_2s_LdZxzDCg=s900-c-k-c0x00ffffff-no-rj';
 
@@ -213,7 +213,7 @@ const TABS = [
   {
     key: 'concerts',
     href: 'concerts.html',
-    label: c('메뉴/내한 공연'),
+    label: c('메뉴/공연'),
     icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2.5"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><circle cx="12" cy="15.5" r="1.5" fill="currentColor" stroke="none"/></svg>',
   },
   {
@@ -356,7 +356,7 @@ ${body}
     <nav class="footer-nav" aria-label="하단 바로가기">
       <a href="community.html">${c('메뉴/커뮤니티')}</a>
       <a href="./">${c('메뉴/영상')}</a>
-      <a href="concerts.html">${c('메뉴/내한 공연')}</a>
+      <a href="concerts.html">${c('메뉴/공연')}</a>
       <a href="about.html">${c('화면 맨 아래/채널 소개 링크')}</a>
     </nav>
     <p class="footer-copy">${c('화면 맨 아래/저작권 표시')}</p>
@@ -559,7 +559,7 @@ if (boardOn) page({
   script: '<script type="module" src="assets/member.js"></script>',
 });
 
-/* 3. 내한 공연 */
+/* 3. 공연 */
 const calTexts = { add: k.text('달력/내 캘린더 버튼'), google: k.text('달력/구글 캘린더 버튼'), file: k.text('달력/다른 캘린더 버튼'), timed: k.text('달력/캘린더에 적는 끝나는 시각 안내'), changed: k.text('달력/캘린더에 적는 변경 안내') };
 
 page({
@@ -596,7 +596,7 @@ page({
         <div class="cal-weekdays" aria-hidden="true">
           <span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span>
         </div>
-        <div class="cal-days" id="cal-days" role="group" aria-label="월간 내한 공연 달력"></div>
+        <div class="cal-days" id="cal-days" role="group" aria-label="월간 공연 달력"></div>
       </div>
 
       <aside class="cal-side" id="cal-side" aria-label="고른 날짜의 공연 정보">

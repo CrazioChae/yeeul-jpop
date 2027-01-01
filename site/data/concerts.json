@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-31T06:15:26.949Z",
-  "schemaNote": "내한 공연 항목 예시: { id, artist, title, startDate: 'YYYY-MM-DD', endDate: 'YYYY-MM-DD', venue, city, ticketDate: 'YYYY-MM-DD', ticketUrl, note, source: 아티스트·주최사 공식 공지, checkedAt }",
+  "updatedAt": "2027-01-01T16:22:20.687Z",
+  "schemaNote": "공연 항목 예시: { id, artist, title, startDate: 'YYYY-MM-DD', endDate: 'YYYY-MM-DD', venue, city, ticketDate: 'YYYY-MM-DD', ticketUrl, note, source: 아티스트·주최사 공식 공지, checkedAt }",
   "concerts": [
     {
       "id": "chilldspot-20260109",
@@ -1202,6 +1202,18 @@
       "checkedAt": "2026-12-25"
     },
     {
+      "id": "dazbee-20261031",
+      "artist": "다즈비 (DAZBEE)",
+      "title": "DAZBEE ORCHESTRA CONCERT : SYMPHONIA",
+      "startDate": "2026-10-31",
+      "city": "서울",
+      "venue": "롯데콘서트홀",
+      "ticketDate": "2026-09-30",
+      "ticketUrl": "https://ticket.melon.com/performance/index.htm?prodId=213959",
+      "source": "https://ticket.melon.com/csoon/detail.htm?csoonId=12930",
+      "checkedAt": "2027-01-02"
+    },
+    {
       "id": "kano-miyu-20261101",
       "artist": "카노 미유 (KANO MIYU)",
       "title": "KANO MIYU Birthday Live: 1999 ep 2026 Concert",
@@ -1822,6 +1834,20 @@
       "note": "오후 6시 시작",
       "source": "https://kopis.or.kr/por/db/pblprfr/pblprfrView.do?mt20Id=PF307661",
       "checkedAt": "2026-12-31"
+    },
+    {
+      "id": "hebi-20270227",
+      "artist": "헤비 (Hebi)",
+      "title": "2027 Hebi 1st CONCERT : PROLOGUE",
+      "startDate": "2027-02-27",
+      "endDate": "2027-02-28",
+      "city": "서울",
+      "venue": "올림픽공원 올림픽홀",
+      "ticketDate": "2027-01-07",
+      "ticketUrl": "https://ticket.melon.com/performance/index.htm?prodId=214574",
+      "note": "27일 오후 6시, 28일 오후 5시 시작 · 멤버십 선예매 1월 5일 오후 7시, 일반 예매 1월 7일 오후 7시",
+      "source": "https://ticket.melon.com/performance/index.htm?prodId=214574",
+      "checkedAt": "2027-01-02"
     },
     {
       "id": "cho-tokimeki-sendenbu-20270306",

@@ -16,7 +16,7 @@ export async function connect(_, onUser) {
     { id: '3', name: '견본 매니저', company: '견본 레이블', email: 'sample3@example.com', tel: '', type: '아티스트·음원 소개', message: '신곡 소개를 문의드립니다.', state: 'done', at: ago(400 * 24) },
   ]);
   const tips = inbox([
-    { id: '1', topic: '내한 공연·방송 소식 제보', link: 'https://example.com/live', note: '견본 제보입니다. 공연 일정이 바뀐 것 같습니다.', state: 'new', at: ago(4) },
+    { id: '1', topic: '공연·방송 소식 제보', link: 'https://example.com/live', note: '견본 제보입니다. 공연 일정이 바뀐 것 같습니다.', state: 'new', at: ago(4) },
     { id: '2', topic: '번역·자막 오류 제보', link: '', note: '견본 제보입니다. 두 번째 줄 번역을 확인해 주세요.', state: 'done', at: ago(50) },
   ]);
   let flagged = [

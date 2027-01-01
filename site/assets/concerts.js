@@ -265,7 +265,7 @@ function draw() {
     if (st.loadFailed) {
       showEmpty(TXT.failed ?? ['일정을 불러오지 못했습니다', '잠시 뒤 페이지를 새로 고쳐 다시 시도해 주세요.']);
     } else if (st.concerts.length === 0) {
-      showEmpty(TXT.none ?? ['내한 공연 일정을 준비 중입니다', '곧 J-POP 아티스트의 내한 공연과 예매 일정이 업데이트됩니다. 놓친 공연 소식이 있다면 제보해 주세요.']);
+      showEmpty(TXT.none ?? ['공연 일정을 준비 중입니다', '곧 J-POP 아티스트의 공연과 예매 일정이 업데이트됩니다. 놓친 공연 소식이 있다면 제보해 주세요.']);
     } else if (st.selectedIso) {
       showEmpty(TXT.noneOnDay ?? ['선택한 날짜에 등록된 공연이 없습니다', '공연 이름이 적힌 날짜를 눌러 주세요.']);
     } else {
