@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { appendFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { findCover } from '../site/assets/cover.js';
@@ -127,10 +128,17 @@ const ask = (prompt, { web = false, ms = 4 * 6e4 } = {}) => sh(['-z', prompt, '-
 
 /* Codex: 다듬기에만 씁니다. 읽고 답하는 것 말고는 아무 도구도 주지 않습니다. */
 const NO_TOOLS = ['shell_tool', 'unified_exec', 'apps', 'plugins', 'browser_use', 'browser_use_external', 'in_app_browser', 'computer_use', 'image_generation', 'view_image', 'multi_agent'];
+// Claude 앱이 설치한 Codex는 앱 전용 폴더에 있어 %APPDATA%에서 보이지 않습니다. 두 곳을 모두 찾습니다.
+export function codexPath({ APPDATA = '', LOCALAPPDATA = '' } = process.env) {
+  const packs = join(LOCALAPPDATA, 'Packages'), own = existsSync(packs) ? readdirSync(packs).filter((x) => x.startsWith('Claude_')).map((x) => join(packs, x, 'LocalCache/Roaming')) : [];
+  const at = [APPDATA, ...own].map((x) => join(x, 'npm/node_modules/@openai/codex/bin/codex.js')).find((x) => existsSync(x));
+  if (!at) throw new Error('Codex를 찾지 못했습니다. npm install -g @openai/codex 로 설치해 주세요.');
+  return at;
+}
 export const askCodex = async (prompt) => {
   const file = `${WORK}codex.txt`;
   await rm(file, { force: true });
-  await sh([join(process.env.APPDATA ?? '', 'npm/node_modules/@openai/codex/bin/codex.js'), 'exec', '--ignore-user-config', '--ignore-rules', '--ephemeral', '--skip-git-repo-check', '-s', 'read-only', ...NO_TOOLS.flatMap((x) => ['--disable', x]), '-c', 'model_reasoning_effort=high', '--color', 'never', '-o', file, '-'], 4 * 6e4, { cmd: process.execPath, name: 'Codex', input: prompt });
+  await sh([codexPath(), 'exec', '--ignore-user-config', '--ignore-rules', '--ephemeral', '--skip-git-repo-check', '-s', 'read-only', ...NO_TOOLS.flatMap((x) => ['--disable', x]), '-c', 'model_reasoning_effort=high', '--color', 'never', '-o', file, '-'], 4 * 6e4, { cmd: process.execPath, name: 'Codex', input: prompt });
   return readFile(file, 'utf8');
 };
 

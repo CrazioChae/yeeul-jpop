@@ -163,7 +163,7 @@ export async function connect(config, onUser) {
       const uid = auth.currentUser.uid, user = await F.getDoc(F.doc(db, 'users', uid)), now = F.serverTimestamp();
       if (!user.exists()) throw new Error('noName');
       const id = `${String(9999999999999 - (when ?? Date.now())).padStart(13, '0')}${[...crypto.getRandomValues(new Uint8Array(8))].map((n) => 'abcdefghijkmnpqrstuvwxyz23456789'[n % 32]).join('')}`;
-      const stamp = await limits(F, db).write(uid, `posts_${id}`, true), batch = F.writeBatch(db);
+      const { stamp } = await limits(F, db).write(uid, `posts_${id}`, true), batch = F.writeBatch(db);
       batch.set(F.doc(db, 'posts', id), { uid, name: user.data().name, staff: true, board: 'news', title, tag, body, sources, ...(cover && { cover }), createdAt: when ? F.Timestamp.fromMillis(when) : now, hidden: !!when, ...(when && { booked: true }), reports: 0 });
       batch.update(user.ref, stamp);
       if (draft?.id) batch.update(F.doc(db, 'drafts', draft.id), { state: 'posted', doneAt: now, ...(when && { post: id }) });

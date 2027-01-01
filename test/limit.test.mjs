@@ -1,7 +1,7 @@
+import { readdir, readFile } from 'node:fs/promises';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { people } from '../site/assets/visits.js';
-import { readFile } from 'node:fs/promises';
 import { DAILY, GIVE, GRADES, PAID, levelOf, limits, nextPost, nth, quests, quota, trusted, writeMax, xpOf } from '../site/assets/limit.js';
 import { heldLikes } from '../site/assets/likes.js';
 import { dayNo } from '../site/assets/design.js';
@@ -121,4 +121,9 @@ test('문구의 말머리와 규칙의 말머리가 같다', async () => {
 
 test('방문자 수는 쉼표를 넣어 보인다', () => {
   assert.deepEqual([people(0), people(4999)], ['0명', '4,999명']);
+});
+
+test('글을 저장하는 곳은 모두 회원 기록에 적을 것(stamp)만 꺼내 쓴다', async () => {
+  const dir = new URL('../site/assets/', import.meta.url);
+  for (const f of (await readdir(dir)).filter((x) => x.endsWith('.js'))) assert.doesNotMatch(await readFile(new URL(f, dir), 'utf8'), /const \w+ = await limits?(\(F, db\))?\.write\(/, f);
 });

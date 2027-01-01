@@ -1,10 +1,13 @@
 // 아티스트 소식 초안: 출처와 날짜, 숫자를 확인하고 서명하는 부분
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { findCover } from '../site/assets/cover.js';
 import { open } from '../scripts/text.mjs';
-import { ageOf, coverOf, draftId, faults, foreign, fromOricon, jsonIn, noBox, readPages, sign, spellings, strayNumbers, strayWords, usable, polish, write } from '../scripts/news.mjs';
+import { ageOf, coverOf, draftId, faults, foreign, fromOricon, jsonIn, noBox, readPages, sign, spellings, strayNumbers, strayWords, usable, polish, codexPath, write } from '../scripts/news.mjs';
 
 test('답에서 JSON만 꺼낸다', () => {
   assert.deepEqual(jsonIn('알겠습니다 {음}\n```json\n{"items":[{"news":"a}"}]}\n```'), { items: [{ news: 'a}' }] });
@@ -130,4 +133,13 @@ test('다듬은 글이 숫자를 빠뜨리거나 검사에 걸리면 쓰지 않�
   assert.equal((await polish(x, source, o, say({ ...good, body: `제목\n\n${good.body}` }))).body, good.body, '내용에 또 적은 제목은 뺌');
   assert.deepEqual(await polish(x, source, o, say({ ...good, body: '1월 10일 타이베이 공연이에요. 많이 기다려 주세요.' })), { ...x, polished: false });
   assert.deepEqual(await polish(x, source, o, async () => { throw new Error('Codex 오류: 로그인'); }), { ...x, polished: false });
+});
+
+test('Claude 앱 전용 폴더에 설치한 Codex도 찾는다', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'codex-')), bin = join(dir, 'Packages/Claude_x/LocalCache/Roaming/npm/node_modules/@openai/codex/bin');
+  const env = { APPDATA: join(dir, 'none'), LOCALAPPDATA: dir };
+  assert.throws(() => codexPath(env), /^Error: Codex/);
+  await mkdir(bin, { recursive: true }); await writeFile(join(bin, 'codex.js'), '');
+  assert.equal(codexPath(env), join(bin, 'codex.js'));
+  await rm(dir, { recursive: true });
 });
